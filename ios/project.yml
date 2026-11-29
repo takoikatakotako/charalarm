@@ -198,7 +198,7 @@ targets:
           ADMOB_CONFIG: ca-app-pub-3940256099942544/2934735716
           ADMOB_REWARDED: ca-app-pub-3940256099942544/1712485313
           SUBSCRIPTION_PRODUCT_ID: charalarm.staging.monthly.subscription
-          REVENUECAT_API_KEY: ""
+          REVENUECAT_API_KEY: appl_GesmGNDsuSxAJEwOPvPoMDpTwWh
         Release:
           CODE_SIGN_ENTITLEMENTS: Charalarm/CharalarmRelease.entitlements
           API_ENDPOINT: https://api.charalarm-staging.swiswiswift.com
@@ -208,7 +208,7 @@ targets:
           ADMOB_CONFIG: ca-app-pub-3940256099942544/2934735716
           ADMOB_REWARDED: ca-app-pub-3940256099942544/1712485313
           SUBSCRIPTION_PRODUCT_ID: charalarm.staging.monthly.subscription
-          REVENUECAT_API_KEY: ""
+          REVENUECAT_API_KEY: appl_GesmGNDsuSxAJEwOPvPoMDpTwWh
 
   CharalarmProduction:
     templates: [CharalarmApp]
@@ -247,7 +247,7 @@ targets:
           ADMOB_CONFIG: ca-app-pub-5587141252700968/1355204268
           ADMOB_REWARDED: ""
           SUBSCRIPTION_PRODUCT_ID: charalarm.production.monthly.subscription
-          REVENUECAT_API_KEY: ""
+          REVENUECAT_API_KEY: appl_dNttgRwTiwhvBjDEkCeRnAUWspi
         Release:
           CODE_SIGN_ENTITLEMENTS: Charalarm/CharalarmRelease.entitlements
           API_ENDPOINT: https://api3.charalarm.com
@@ -257,7 +257,7 @@ targets:
           ADMOB_CONFIG: ca-app-pub-5587141252700968/1355204268
           ADMOB_REWARDED: ""
           SUBSCRIPTION_PRODUCT_ID: charalarm.production.monthly.subscription
-          REVENUECAT_API_KEY: ""
+          REVENUECAT_API_KEY: appl_dNttgRwTiwhvBjDEkCeRnAUWspi
 
   # 主な画面をたどって画面写真を残す UI テスト（デザインの見直し用）
   CharalarmUITests:

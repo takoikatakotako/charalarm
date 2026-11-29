@@ -43,9 +43,15 @@ Staging と App Store の sandbox は別の概念。TestFlight の購入は Prod
 Webhook 認証が空なら API は 503、不一致なら 401 を返す。
 テストイベントの 200 だけでは購入連携の完了にはならない。`TEST` イベントではプレミアム状態を変更しない。
 
-2026-11-19 のリポジトリ確認では、Staging / Production の Public SDK Key と、
-各環境の Terraform から渡す Webhook 用 SSM パラメータ名は未設定。
-ダッシュボード側の App・商品・認証情報の登録状況は別途確認する。
+2026-11-29 時点の状況:
+
+- RevenueCat の App は Development（`Charalarm Develop`）・Staging（`Charalarm Staging`）・Production（`Charalarm Production`）の 3 つ。
+  In-App Purchase Key はどれも同じ鍵（Z9ATHYAHB5）を使う。
+- どの App も月額商品を Entitlement `premium` と Offering `default` のパッケージ `$rc_monthly` に紐付け済み。
+- Public SDK Key は `ios/project.yml` に設定済み。
+- Webhook 用の SSM パラメータは `/charalarm/{dev,staging,production}/revenuecat-webhook-authorization`。
+  Terraform にも設定済み（Staging / Production は 5.0 リリースのときに Apply）。
+- RevenueCat の Integrations の Webhook は未設定。
 
 ## 確認項目
 
