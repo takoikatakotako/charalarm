@@ -40,10 +40,12 @@ variable "resource_base_url" {
   type = string
 }
 
-# ずんだもん会話用 LLM (デフォルト OpenAI) の API キーを保持する SSM パラメータ名。
+# 会話用 LLM を OpenAI にするときの API キーを保持する SSM パラメータ名。
 # 秘密値は SSM Parameter Store (SecureString) に手動投入し、名前だけを渡す。
+# 会話を Gemini にした環境では空にする（OpenAI のキーを読まない）。
 variable "openai_api_key_ssm_parameter_name" {
-  type = string
+  type    = string
+  default = ""
 }
 
 # RevenueCat の Webhook に設定する Authorization ヘッダの値を保持する SSM パラメータ名。
