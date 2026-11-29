@@ -52,6 +52,9 @@ module "api" {
   resource_base_url             = "https://${local.resource_domain2}"
 
   openai_api_key_ssm_parameter_name = "/charalarm/staging/openai-api-key"
+
+  # RevenueCat の Webhook の Authorization ヘッダの値 (RevenueCat 側と同じ文字列)
+  revenuecat_webhook_authorization_ssm_parameter_name = "/charalarm/staging/revenuecat-webhook-authorization"
 }
 
 

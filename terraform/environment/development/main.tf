@@ -74,6 +74,9 @@ module "api" {
   # Firebase App Check。まずは記録だけ (ログの app check の result を見て、enforce にする)
   app_check_project_number = "983259461023"
   app_check_mode           = "monitor"
+
+  # RevenueCat の Webhook の Authorization ヘッダの値 (RevenueCat 側と同じ文字列)
+  revenuecat_webhook_authorization_ssm_parameter_name = "/charalarm/dev/revenuecat-webhook-authorization"
 }
 
 
