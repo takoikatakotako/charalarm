@@ -51,7 +51,20 @@ module "api" {
   root_domain_zone_id           = module.root_domain.zone_id
   resource_base_url             = "https://${local.resource_domain2}"
 
-  openai_api_key_ssm_parameter_name = "/charalarm/staging/openai-api-key"
+  # 会話は Vertex AI の Gemini（OpenAI は使わない）。認証は Workload Identity 連携
+  llm_provider = "gemini"
+  llm_model    = "gemini-3.1-flash-lite"
+
+  # 会話・TTS は sandbox の Vertex AI を使う (gcp-iac の terraform/sandbox/charalarm.tf)
+  gcp_project           = "sandbox-492513"
+  gcp_credential_config = local.gcp_credential_config
+
+  # 天気 (WeatherKit REST API)。鍵は development と同じ「Charalarm WeatherKit」の .p8 を
+  # SecureString で Parameter Store に手で置いてある
+  weatherkit_team_id                        = "5RH346BQ66"
+  weatherkit_service_id                     = "com.swiswiswift.charalarm.weatherkit"
+  weatherkit_key_id                         = "F965S53HW8"
+  weatherkit_private_key_ssm_parameter_name = "/charalarm/staging/weatherkit-private-key"
 
   # RevenueCat の Webhook の Authorization ヘッダの値 (RevenueCat 側と同じ文字列)
   revenuecat_webhook_authorization_ssm_parameter_name = "/charalarm/staging/revenuecat-webhook-authorization"
@@ -99,4 +112,24 @@ module "platform_application" {
 ##############################################################
 module "dynamodb" {
   source = "../../modules/dynamodb"
+}
+
+
+##############################################################
+# Vertex AI (Gemini) の credential config
+##############################################################
+# API Lambda の実行ロールの AWS 認証情報を、Workload Identity 連携で
+# GCP の charalarm-tts SA のトークンに交換する。秘密値は含まない。
+locals {
+  gcp_credential_config = jsonencode({
+    type                              = "external_account"
+    audience                          = "//iam.googleapis.com/projects/870183222406/locations/global/workloadIdentityPools/charalarm-aws/providers/staging"
+    subject_token_type                = "urn:ietf:params:aws:token-type:aws4_request"
+    token_url                         = "https://sts.googleapis.com/v1/token"
+    service_account_impersonation_url = "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/charalarm-tts@sandbox-492513.iam.gserviceaccount.com:generateAccessToken"
+    credential_source = {
+      environment_id                 = "aws1"
+      regional_cred_verification_url = "https://sts.{region}.amazonaws.com?Action=GetCallerIdentity&Version=2011-06-15"
+    }
+  })
 }
