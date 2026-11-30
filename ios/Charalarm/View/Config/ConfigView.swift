@@ -4,10 +4,6 @@ struct ConfigView: View {
     /// WeatherKit のデータ提供元のページ（Apple Weather の表記と一緒に出す）
     private static let weatherLegalAttributionURL = URL(string: "https://weatherkit.apple.com/legal-attribution.html")!
 
-    #if DEBUG
-    private static let debugConversationCharaID = "jp.zunko.zundamon"
-    #endif
-
     @State var viewState: ConfigViewState
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -15,12 +11,6 @@ struct ConfigView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(String(localized: "config-user-info")) {
-                    NavigationLink(String(localized: "config-user-info")) {
-                        UserInfoView(viewState: UserInfoViewState())
-                    }
-                }
-
                 Section {
                     NavigationLink(String(localized: "config-background")) {
                         BackgroundSelectionView()
@@ -87,6 +77,7 @@ struct ConfigView: View {
                 }
 
                 Section(String(localized: "config-premium-plan")) {
+                    LabeledContent(String(localized: "config-premium-plan-status"), value: viewState.premiumPlanStatus)
                     Button(String(localized: "config-about-premium-plan")) {
                         viewState.subscriptionButtonTapped()
                     }
@@ -105,26 +96,15 @@ struct ConfigView: View {
                     if let url = URL(string: OfficialTwitterUrlString) {
                         Link(String(localized: "config-official-twitter"), destination: url)
                     }
-
-                    #if DEBUG
-                    // ずんだもん会話の開発用動線（本番の動線はホーム画面の電話ボタン）
-                    // Stub: 返答はオウム返し（キャラの会話の設定はサーバから取得する）
-                    NavigationLink("[DEBUG] ずんだもんと通話 (Stub)") {
-                        ConversationView(charaID: Self.debugConversationCharaID, textGenerationRepository: StubTextGenerationRepository())
-                    }
-                    #endif
-
-                    // 同梱した時守しおりの VRM の表示確認（サーバに登録していなくても見られる）。
-                    // TestFlight で試すため Release ビルドでも出す。5.0.0 のリリース前に外す
-                    if let shioriModelURL = URL(string: "\(Variables.resourceEndpoint)/com.charalarm.shiori/shiori.vrm") {
-                        NavigationLink("[試作] VRM プレビュー（時守しおり）") {
-                            CharaVRMView(charaID: "com.charalarm.shiori", modelFileURL: shioriModelURL, framing: .full)
-                        }
-                    }
                 }
 
                 Section(String(localized: "config-application-info")) {
                     LabeledContent(String(localized: "config-version-info"), value: viewState.versionString)
+                        // Release ビルドでは、バージョンを 5 回タップするとデバッグの項目が出る
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            viewState.versionTapped()
+                        }
                     NavigationLink(String(localized: "config-license")) {
                         LicenceView()
                     }
@@ -132,6 +112,15 @@ struct ConfigView: View {
                         if let settingsUrl = URL(string: UIApplication.openSettingsURLString) {
                             openURL(settingsUrl)
                         }
+                    }
+                }
+
+                if viewState.isShowingDebug {
+                    Section {
+                        NavigationLink(String(localized: "config-debug")) {
+                            DebugView(viewState: DebugViewState())
+                        }
+                        .accessibilityIdentifier("config-debug")
                     }
                 }
 

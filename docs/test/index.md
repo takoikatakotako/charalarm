@@ -64,4 +64,4 @@ Staging環境のアプリで以下の内容のテストを行い、Appleの審�
 - Q: VoIP Push通知が届かない
 
 TestFlight 版か確認する (Xcode から入れた版は Sandbox の APNs になり、環境の SNS と合わない)。
-設定画面のユーザー情報で、VoIP のトークンと SNS エンドポイントが入っているかも確認する。
+設定画面のデバッグ (TestFlight など Release ビルドでは、バージョンを 5 回タップすると出る) で、VoIP のトークンと SNS エンドポイントが入っているかも確認する。

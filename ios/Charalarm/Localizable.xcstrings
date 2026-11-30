@@ -668,16 +668,6 @@
         }
       }
     },
-    "AuthToken" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AuthToken"
-          }
-        }
-      }
-    },
     "background-bedroom" : {
       "comment" : "Home screen background: bedroom",
       "localizations" : {
@@ -1328,6 +1318,22 @@
         }
       }
     },
+    "config-debug" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debug"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバッグ"
+          }
+        }
+      }
+    },
     "config-developer-info" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1544,6 +1550,54 @@
         }
       }
     },
+    "config-premium-plan-not-subscribed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not subscribed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未加入"
+          }
+        }
+      }
+    },
+    "config-premium-plan-status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入状況"
+          }
+        }
+      }
+    },
+    "config-premium-plan-subscribed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入中"
+          }
+        }
+      }
+    },
     "config-reset" : {
       "localizations" : {
         "en" : {
@@ -1641,22 +1695,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "オンにすると、キャラが予定を確かめるときに、今日の予定のタイトルと時刻をサーバ（Google の Gemini）に送ります。保存はしません。"
-          }
-        }
-      }
-    },
-    "config-user-info" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "User Info"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ユーザー情報"
           }
         }
       }
@@ -2995,26 +3033,6 @@
         }
       }
     },
-    "PremiumPlan" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PremiumPlan"
-          }
-        }
-      }
-    },
-    "PremiumPlan@UserDefaults" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PremiumPlan@UserDefaults"
-          }
-        }
-      }
-    },
     "profile-appearance-3d" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3264,12 +3282,6 @@
           }
         }
       }
-    },
-    "PushToken" : {
-
-    },
-    "PushTokenEndpoint" : {
-
     },
     "Reset" : {
       "localizations" : {
@@ -4209,50 +4221,7 @@
         }
       }
     },
-    "user-info-user-info" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "User Info"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ユーザー情報"
-          }
-        }
-      }
-    },
-    "user-info-user-name" : {
-      "comment" : "UserInfoView",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "User Name"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ユーザー名"
-          }
-        }
-      }
-    },
-    "user-info-user-nfo" : {
-
-    },
     "VOICEVOX:ずんだもん" : {
-
-    },
-    "VoIPPushToken" : {
-
-    },
-    "VoIPPushTokenEndpoint" : {
 
     },
     "ずんだもん" : {

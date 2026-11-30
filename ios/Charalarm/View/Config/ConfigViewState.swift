@@ -100,6 +100,28 @@ import SwiftUI
         return getVersion()
     }
 
+    /// プレミアムプランの加入状況（端末に記録しているもの。広告の有無もこれで決まる）
+    var premiumPlanStatus: String {
+        return userDefaultsRepository.getEnablePremiumPlan()
+            ? String(localized: "config-premium-plan-subscribed")
+            : String(localized: "config-premium-plan-not-subscribed")
+    }
+
+    /// デバッグの項目を出すか。Debug ビルドでは常に出し、Release ビルドではバージョンを 5 回タップすると出す
+    #if DEBUG
+    private(set) var isShowingDebug = true
+    #else
+    private(set) var isShowingDebug = false
+    #endif
+    private var versionTapCount = 0
+
+    func versionTapped() {
+        versionTapCount += 1
+        if versionTapCount >= 5 {
+            isShowingDebug = true
+        }
+    }
+
     var charaDomain: String {
         return userDefaultsRepository.getCharaID() ?? ""
     }

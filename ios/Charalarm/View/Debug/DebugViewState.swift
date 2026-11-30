@@ -1,7 +1,6 @@
 import SwiftUI
 
-@MainActor @Observable final class UserInfoViewState {
-    private var tapCount: Int = 0
+@MainActor @Observable final class DebugViewState {
     var userInfo: UserInfo?
     var showingAlert = false
     var alertMessage: String? {
@@ -14,19 +13,8 @@ import SwiftUI
     private let keychainRepository = KeychainRepository()
     private let userDefaultsRepository = UserDefaultsRepository()
 
-    var showHidenInfos: Bool {
-        return tapCount > 4
-    }
-
     var userID: String {
         return keychainRepository.getUserID() ?? "Not Found..."
-    }
-
-    var premiumPlan: String {
-        guard let premiumPlan = userInfo?.premiumPlan else {
-            return "Loading"
-        }
-        return premiumPlan ? "有効" : "無効"
     }
 
     var authToken: String {
@@ -38,18 +26,25 @@ import SwiftUI
         }
     }
 
-    var pushToken: String? {
-        return "temp"
-        // return appDelegate?.model.pushToken
+    /// サーバに記録されているプレミアムプラン
+    var premiumPlanAtServer: String {
+        guard let premiumPlan = userInfo?.premiumPlan else {
+            return "Loading"
+        }
+        return premiumPlan ? "有効" : "無効"
     }
 
-    var voipPushToken: String? {
-        return "temp"
-        // return appDelegate?.model.voipPushToken
-    }
-
+    /// 端末に記録されているプレミアムプラン（広告や上限はこちらを見る）
     var premiumPlanAtUserDefaults: String {
         return userDefaultsRepository.getEnablePremiumPlan() ? "有効" : "無効"
+    }
+
+    var pushTokenSNSEndpoint: String {
+        return userInfo?.iOSPlatformInfo.pushTokenSNSEndpoint ?? "Loading"
+    }
+
+    var voIPPushTokenSNSEndpoint: String {
+        return userInfo?.iOSPlatformInfo.voIPPushTokenSNSEndpoint ?? "Loading"
     }
 
     func fetchUserInfo() {
@@ -66,9 +61,5 @@ import SwiftUI
                 alertMessage = "ユーザー情報の取得に失敗しました"
             }
         }
-    }
-
-    func tapHidenButton() {
-        tapCount += 1
     }
 }
