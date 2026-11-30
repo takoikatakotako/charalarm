@@ -10,14 +10,6 @@ struct OpenURLRepository {
         }
     }
 
-    var characterAdditionRequestURL: URL {
-        if let lanuageCode = Locale.current.language.languageCode?.identifier, lanuageCode == "ja" {
-            return URL(string: CharalarmCharacterAdditionRequestURLForJapanese)!
-        } else {
-            return URL(string: CharalarmCharacterAdditionRequestURLForEnglish)!
-        }
-    }
-
     var terms: URL {
         return URL(string: CharalarmTermsURLForJapanese)!
     }

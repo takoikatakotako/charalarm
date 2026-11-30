@@ -5,7 +5,6 @@ import SwiftUI
     var showingAlert = false
     var alertMessage = ""
     let apiRepository: APIRepository = APIRepository()
-    let openURLRepository: OpenURLRepository = OpenURLRepository()
 
     func fetchCharacters() {
         Task { @MainActor in

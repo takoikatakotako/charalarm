@@ -16,10 +16,6 @@ let CharalarmAppStoreUrlString: String = "https://apps.apple.com/jp/app/charalar
 let CharalarmInqueryURLForJapanese = "https://docs.google.com/forms/d/e/1FAIpQLSeRuA47YOx33uo-_k1wjYUtbqAaqzzU3r9syGi1q2QRSba-gQ/viewform"
 let CharalarmInqueryURLForEnglish = "https://docs.google.com/forms/d/1FYVxMW99ayunG8tUkHAK6jIoWu0iCIhbRL_Z-us__KU/viewform"
 
-// キャラクター追加のリクエスト
-let CharalarmCharacterAdditionRequestURLForJapanese = "https://docs.google.com/forms/d/e/1FAIpQLScuMalb8MkEiCGDXtSUHSyybhDNBw5_8e3WUgLB9fWkfCaOyA/viewform"
-let CharalarmCharacterAdditionRequestURLForEnglish = "https://docs.google.com/forms/d/e/1FAIpQLSfBYcqxUBdJBTKQdZHRfWKx22KIOGwC5yH1C61jHslnNQCjMQ/viewform"
-
 // 利用規約
 let CharalarmTermsURLForJapanese = "https://charalarm.com/docs/teams/"
 

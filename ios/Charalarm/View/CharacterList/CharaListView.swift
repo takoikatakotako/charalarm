@@ -3,7 +3,6 @@ import SwiftUI
 struct CharaListView: View {
     @State var viewState: CharacterListViewState
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
         NavigationStack {
@@ -17,16 +16,6 @@ struct CharaListView: View {
                         }
                     }
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    openURL(viewState.openURLRepository.characterAdditionRequestURL)
-                } label: {
-                    CharacterListBanner()
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
             }
             .onAppear {
                 viewState.fetchCharacters()

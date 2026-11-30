@@ -916,39 +916,6 @@
         }
       }
     },
-    "character-pr" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PR"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PR"
-          }
-        }
-      }
-    },
-    "character-request" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please request your favorite character. Contact Us! !"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "好きなキャラクターのリクエストをしてください。お問い合わせはこちら！！"
-          }
-        }
-      }
-    },
     "character-voice" : {
       "extractionState" : "manual",
       "localizations" : {
