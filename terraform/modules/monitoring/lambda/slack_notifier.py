@@ -21,6 +21,7 @@ def _get_webhook_url() -> str:
 def _format_alarm(alarm: dict, subject: str) -> str:
     name = alarm.get("AlarmName") or subject or "Unknown alarm"
     state = alarm.get("NewStateValue", "UNKNOWN")
+    description = alarm.get("AlarmDescription") or ""
     reason = alarm.get("NewStateReason", "")
     time = alarm.get("StateChangeTime", "")
 
@@ -31,6 +32,9 @@ def _format_alarm(alarm: dict, subject: str) -> str:
     }.get(state, ":grey_question:")
 
     parts = [f"{emoji} *{name}* — `{state}`"]
+    # 何が起きて何をすればいいかは説明に書いてある。ALARM のときだけ出す
+    if description and state == "ALARM":
+        parts.append(description)
     if reason:
         parts.append(reason)
     if time:

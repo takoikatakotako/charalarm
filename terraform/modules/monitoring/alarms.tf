@@ -63,3 +63,26 @@ resource "aws_cloudwatch_metric_alarm" "batch_heartbeat" {
     FunctionName = var.batch_function_name
   }
 }
+
+##################################################
+# Batch Lambda のエラー発生
+##################################################
+# 毎分のアラームの処理と、話題のニュース (trendNews) の失敗をまとめて見る。
+# Lambda が最初から出している Errors を使うので、メトリクスフィルタやカスタムメトリクスは使わない。
+resource "aws_cloudwatch_metric_alarm" "batch_errors" {
+  alarm_name          = "${var.name_prefix}-batch-errors"
+  alarm_description   = "Batch Lambda でエラーが発生しています。話題のニュースなら X API のクレジット切れ (402) が多いので、batch のログ (/aws/lambda/${var.batch_function_name}) で \"trend news\" を確認し、console.x.com でクレジットを足してください"
+  namespace           = "AWS/Lambda"
+  metric_name         = "Errors"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+
+  dimensions = {
+    FunctionName = var.batch_function_name
+  }
+}
