@@ -108,12 +108,12 @@ final class ScreenTourTests: XCTestCase {
         app.launch()
 
         // はじめてならチュートリアル、登録済みならホームが出る
-        let tutorialStart = app.buttons["電話をしてもらう"].firstMatch
+        let tutorialStart = app.staticTexts["キャラームにようこそ！"].firstMatch
         let topCharaButton = app.buttons["キャラ"].firstMatch
         XCTAssertTrue(waitForAny([tutorialStart, topCharaButton], timeout: 30), "チュートリアルもホームも出ませんでした")
 
         if tutorialStart.exists {
-            tourTutorial(start: tutorialStart)
+            tourTutorial()
         }
 
         // ホーム（キャラのダウンロードを待つ）
@@ -207,32 +207,40 @@ final class ScreenTourTests: XCTestCase {
     }
 
     /// チュートリアルの7画面
-    private func tourTutorial(start: XCUIElement) {
+    /// チュートリアルをたどる。順番は ようこそ → プライバシーポリシー → 電話 → アラームの説明 → キャラ一覧 → ATT → 通知
+    private func tourTutorial() {
         snap("01-tutorial-intro")
-        start.tap()
-
-        require(app.buttons["answer"], "チュートリアルの着信")
-        sleep(1)
-        snap("02-tutorial-call")
-        app.buttons["answer"].firstMatch.tap()
-
-        // 電話に出て、ずんだもんが話し終わると「次へ」が出る
-        require(app.buttons["次へ"], "チュートリアルの通話のあと", timeout: 15).tap()
-
-        require(text(containing: "無事に電話がかかってきましたか"), "チュートリアル3")
-        snap("03-tutorial-third")
         app.buttons["次へ"].firstMatch.tap()
 
-        require(text(containing: "キャラクター一覧から着信を受けられる"), "チュートリアル4")
-        snap("04-tutorial-chara-list")
-        app.buttons["次へ"].firstMatch.tap()
-
-        require(app.buttons["プライバシーポリシーに同意する"], "チュートリアル5")
-        snap("05-tutorial-privacy")
+        require(app.buttons["プライバシーポリシーに同意する"], "チュートリアル（プライバシーポリシー）")
+        snap("02-tutorial-privacy")
         app.buttons["プライバシーポリシーに同意する"].firstMatch.tap()
 
-        // ユーザー登録（development の API）が終わると次の画面に移る
-        require(text(containing: "カスタマイズした広告を表示"), "チュートリアル6", timeout: 30)
+        // ユーザー登録（development の API）が終わると電話がかかってくる
+        require(app.buttons["answer"], "チュートリアルの着信", timeout: 30)
+        sleep(1)
+        snap("03-tutorial-call")
+        app.buttons["answer"].firstMatch.tap()
+
+        // 結衣さんが話し終わるとマイクの説明が出る。巡回ではマイクを使わずに進む（許可済みなら説明は出ない）
+        let later = app.buttons["あとで"].firstMatch
+        if later.waitForExistence(timeout: 30) {
+            snap("03b-tutorial-call-permission")
+            later.tap()
+        }
+
+        // 返事のセリフを話し終わると「次へ」が出る
+        require(app.buttons["次へ"], "チュートリアルの通話のあと", timeout: 40).tap()
+
+        require(text(containing: "無事に電話がかかってきましたか"), "チュートリアル（アラームの説明）")
+        snap("04-tutorial-third")
+        app.buttons["次へ"].firstMatch.tap()
+
+        require(text(containing: "キャラクター一覧から着信を受けられる"), "チュートリアル（キャラ一覧）")
+        snap("05-tutorial-chara-list")
+        app.buttons["次へ"].firstMatch.tap()
+
+        require(text(containing: "カスタマイズした広告を表示"), "チュートリアル（トラッキング）")
         snap("06-tutorial-tracking")
         app.buttons["次へ"].firstMatch.tap()
         // トラッキングの許可のダイアログを閉じるきっかけ（割り込みの監視はアプリを触ったときに動く）

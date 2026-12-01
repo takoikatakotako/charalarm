@@ -55,12 +55,12 @@ import AVFoundation
             request.shouldReportPartialResults = true
             self.request = request
 
-            let inputNode = engine.inputNode
-            let format = inputNode.outputFormat(forBus: 0)
-            inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
-                request.append(buffer)
-                let level = Self.level(of: buffer)
-                Task { @MainActor in self?.level = level }
+            // マイクの準備ができるまで少し待つ（電話の音声に切り替えた直後は 0Hz・0ch のことがある）。
+            // 準備ができていない形のまま installTap すると、catch できない例外で落ちる
+            guard await installInputTap(request: request) else {
+                CharalarmLogger.breadcrumb("チュートリアルの聞き取り: マイクの準備ができなかった")
+                stop()
+                return ""
             }
             engine.prepare()
             try engine.start()
@@ -92,6 +92,26 @@ import AVFoundation
             stop()
             return ""
         }
+    }
+
+    /// マイクの入力に tap を付ける。入力の形が有効になるまで 3 回まで試す
+    private func installInputTap(request: SFSpeechAudioBufferRecognitionRequest) async -> Bool {
+        let inputNode = engine.inputNode
+        for attempt in 1...3 {
+            let format = inputNode.outputFormat(forBus: 0)
+            if format.sampleRate > 0, format.channelCount > 0 {
+                inputNode.removeTap(onBus: 0)
+                inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+                    request.append(buffer)
+                    let level = Self.level(of: buffer)
+                    Task { @MainActor in self?.level = level }
+                }
+                return true
+            }
+            CharalarmLogger.breadcrumb("チュートリアルの聞き取り: マイクの準備待ち（\(attempt)回目）rate=\(format.sampleRate) ch=\(format.channelCount)")
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        return false
     }
 
     /// 聞くのをやめる（画面を離れたときなど）
