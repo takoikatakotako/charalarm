@@ -65,72 +65,24 @@ resource "aws_cloudwatch_metric_alarm" "batch_heartbeat" {
 }
 
 ##################################################
-# 話題のニュース (batch の trendNews) を作れなかった
+# Batch Lambda のエラー発生
 ##################################################
-# batch は JSON でログを出すので、msg で数える。失敗すると Lambda が自動でやり直すため、
-# 1 日に数回出ることがある。1 時間に 1 回でも出たら通知する。
-# 「解消」の通知は出さない (次の回まで動かないだけで、直ったわけではないため)。
-# 失敗が続けば、次の回 (翌日) にまた通知が来る。
-locals {
-  batch_log_group_name    = "/aws/lambda/${var.batch_function_name}"
-  trend_news_metric_space = "Charalarm/${var.name_prefix}"
-}
-
-resource "aws_cloudwatch_log_metric_filter" "trend_news_failed" {
-  count          = var.trend_news_alarm_enabled ? 1 : 0
-  name           = "${var.name_prefix}-trend-news-failed"
-  log_group_name = local.batch_log_group_name
-  pattern        = "{ $.msg = \"trend news failed\" }"
-
-  metric_transformation {
-    name          = "TrendNewsFailures"
-    namespace     = local.trend_news_metric_space
-    value         = "1"
-    default_value = "0"
-  }
-}
-
-resource "aws_cloudwatch_metric_alarm" "trend_news_failed" {
-  count               = var.trend_news_alarm_enabled ? 1 : 0
-  alarm_name          = "${var.name_prefix}-trend-news-failed"
-  alarm_description   = "話題のニュースを作れませんでした。前のニュースのまま配信されています。batch のログ (/aws/lambda/${var.batch_function_name}) で \"trend news failed\" を確認してください"
-  namespace           = local.trend_news_metric_space
-  metric_name         = "TrendNewsFailures"
+# 毎分のアラームの処理と、話題のニュース (trendNews) の失敗をまとめて見る。
+# Lambda が最初から出している Errors を使うので、メトリクスフィルタやカスタムメトリクスは使わない。
+resource "aws_cloudwatch_metric_alarm" "batch_errors" {
+  alarm_name          = "${var.name_prefix}-batch-errors"
+  alarm_description   = "Batch Lambda でエラーが発生しています。話題のニュースなら X API のクレジット切れ (402) が多いので、batch のログ (/aws/lambda/${var.batch_function_name}) で \"trend news\" を確認し、console.x.com でクレジットを足してください"
+  namespace           = "AWS/Lambda"
+  metric_name         = "Errors"
   statistic           = "Sum"
-  period              = 3600
+  period              = 300
   evaluation_periods  = 1
-  threshold           = 1
-  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
-}
 
-# X API がクレジット切れ (402 Payment Required) を返した
-resource "aws_cloudwatch_log_metric_filter" "x_api_payment_required" {
-  count          = var.trend_news_alarm_enabled ? 1 : 0
-  name           = "${var.name_prefix}-x-api-payment-required"
-  log_group_name = local.batch_log_group_name
-  pattern        = "{ $.msg = \"trend news search failed\" && $.error = \"*status 402*\" }"
-
-  metric_transformation {
-    name          = "XAPIPaymentRequired"
-    namespace     = local.trend_news_metric_space
-    value         = "1"
-    default_value = "0"
+  dimensions = {
+    FunctionName = var.batch_function_name
   }
-}
-
-resource "aws_cloudwatch_metric_alarm" "x_api_payment_required" {
-  count               = var.trend_news_alarm_enabled ? 1 : 0
-  alarm_name          = "${var.name_prefix}-x-api-payment-required"
-  alarm_description   = "X API のクレジットが尽きました (402)。話題のニュースを作れません。console.x.com でクレジットを足してください"
-  namespace           = local.trend_news_metric_space
-  metric_name         = "XAPIPaymentRequired"
-  statistic           = "Sum"
-  period              = 3600
-  evaluation_periods  = 1
-  threshold           = 1
-  comparison_operator = "GreaterThanOrEqualToThreshold"
-  treat_missing_data  = "notBreaching"
-  alarm_actions       = [aws_sns_topic.alerts.arn]
 }
