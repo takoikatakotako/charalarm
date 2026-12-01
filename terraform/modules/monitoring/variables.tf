@@ -45,3 +45,9 @@ variable "create_dashboard" {
   description = "CloudWatch Dashboard を作成するか (コスト削減のため development/staging では false)"
   default     = true
 }
+
+variable "trend_news_alarm_enabled" {
+  type        = bool
+  description = "話題のニュース (batch の trendNews) の失敗を通知するか。ニュースを動かしている環境だけ true にする"
+  default     = false
+}

@@ -12,6 +12,9 @@ module "monitoring" {
   worker_function_name = module.worker.function_name
   batch_function_name  = module.batch.function_name
 
+  # 話題のニュース (X API) の失敗を通知する
+  trend_news_alarm_enabled = true
+
   api_function_names = [
     module.api.function_name,
     module.admin_api.function_name,
