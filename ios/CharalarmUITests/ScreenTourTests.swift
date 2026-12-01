@@ -42,6 +42,42 @@ final class ScreenTourTests: XCTestCase {
         snap("app-icon-yui-default")
     }
 
+    /// チュートリアルの電話。出る → 結衣さんのセリフ → マイクの説明 → 許可 → 聞き取り → 返事 → 次へ。
+    /// Simulator では話せないので、聞き取れなかったときのセリフまで進む。
+    func testTutorialCall() {
+        app.launchArguments.append("--ui-test-tutorial-call")
+        app.launch()
+        require(app.staticTexts["井上結衣"], "チュートリアルの着信", timeout: 30)
+        snap("tutorial-call-incoming")
+
+        require(app.buttons["answer"], "出るボタン").tap()
+        require(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'もしもし'")).element, "結衣さんのセリフ", timeout: 10)
+        snap("tutorial-call-greeting")
+
+        let allow = app.buttons["マイクを使う"]
+        if allow.waitForExistence(timeout: 30) {
+            snap("tutorial-call-permission")
+            allow.tap()
+            // 音声認識とマイクの許可のダイアログ（2 つ）を SpringBoard で許可する
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            for _ in 0..<2 {
+                for label in ["許可", "OK", "Allow"] {
+                    let button = springboard.buttons[label]
+                    if button.waitForExistence(timeout: 5) {
+                        button.tap()
+                        break
+                    }
+                }
+            }
+            if app.staticTexts["話しかけてみよう"].waitForExistence(timeout: 10) {
+                snap("tutorial-call-listening")
+            }
+        }
+
+        require(app.buttons["次へ"], "話し終わったあとの次へ", timeout: 40)
+        snap("tutorial-call-finished")
+    }
+
     private func openAppIconSelection() {
         require(app.navigationBars["設定"], "設定", timeout: 30)
         require(app.buttons["config-app-icon"], "設定のアプリアイコン").tap()

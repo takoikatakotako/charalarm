@@ -33,8 +33,9 @@ struct TutorialAcceptPrivacyPolicyView: View {
         } message: {
             Text(viewState.alertMessage)
         }
+        // 電話の体験では声を文字にして扱うので、同意してから電話を受ける
         .navigationDestination(isPresented: $viewState.accountCreated) {
-            TutorialRequireTrackingView()
+            TutorialCallView()
         }
     }
 }
