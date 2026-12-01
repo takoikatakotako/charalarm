@@ -8,9 +8,9 @@ struct TutorialIntroductionView: View {
             messages: [String(localized: "tutorial-this-is-an-app"), String(localized: "tutorial-let-us-try-it-now")]
         ) {
             NavigationLink {
-                TutorialCallView()
+                TutorialAcceptPrivacyPolicyView()
             } label: {
-                TutorialButtonContent(text: String(localized: "tutorial-get-a-call"))
+                TutorialButtonContent(text: String(localized: "common-next"))
             }
         }
     }
