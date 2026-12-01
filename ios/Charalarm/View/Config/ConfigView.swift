@@ -114,13 +114,15 @@ struct ConfigView: View {
                     }
                     #endif
 
+                    #if DEBUG
                     // 同梱した時守しおりの VRM の表示確認（サーバに登録していなくても見られる）。
-                    // TestFlight で試すため Release ビルドでも出す。5.0.0 のリリース前に外す
+                    // 開発中のキャラなので Debug ビルドだけに出す
                     if let shioriModelURL = URL(string: "\(Variables.resourceEndpoint)/com.charalarm.shiori/shiori.vrm") {
-                        NavigationLink("[試作] VRM プレビュー（時守しおり）") {
+                        NavigationLink("[DEBUG] VRM プレビュー（時守しおり）") {
                             CharaVRMView(charaID: "com.charalarm.shiori", modelFileURL: shioriModelURL, framing: .full)
                         }
                     }
+                    #endif
                 }
 
                 Section(String(localized: "config-application-info")) {
