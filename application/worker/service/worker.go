@@ -1,6 +1,8 @@
 package service
 
 import (
+	"strconv"
+
 	"github.com/takoikatakotako/charalarm/infrastructure"
 	entity2 "github.com/takoikatakotako/charalarm/infrastructure/notification"
 	"github.com/takoikatakotako/charalarm/infrastructure/queue"
@@ -22,6 +24,9 @@ func (s *CallWorkerService) PublishPlatformApplication(alarmInfo queue.IOSVoIPPu
 	iOSVoIPPushSNSMessage.CharaID = alarmInfo.CharaID
 	iOSVoIPPushSNSMessage.CharaName = alarmInfo.CharaName
 	iOSVoIPPushSNSMessage.VoiceFileURL = alarmInfo.VoiceFileURL
+	if alarmInfo.Conversation != nil {
+		iOSVoIPPushSNSMessage.Conversation = strconv.FormatBool(*alarmInfo.Conversation)
+	}
 	iOSVoIPPushSNSMessage.SetCall(alarmInfo.Call)
 
 	// メッセージを送信
