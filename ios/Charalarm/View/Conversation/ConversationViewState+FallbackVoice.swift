@@ -23,6 +23,8 @@ extension ConversationViewState {
             try? await Task.sleep(for: Constants.firstSpeechTimeout)
             guard let self, !Task.isCancelled, !self.hasStartedSpeaking, !self.isFinished, !self.isStopped else { return }
             CharalarmLogger.breadcrumb("会話: 話し出せないまま時間切れ。録音ボイスを流す")
+            // このタスクの中から流すので、参照を先に外す（playFallbackVoiceIfNeeded が自分自身をキャンセルしないように）
+            self.fallbackTimeoutTask = nil
             self.mainTask?.cancel()
             self.mainTask = nil
             self.text = "ごめんなさい、うまくつながりませんでした。"
@@ -34,7 +36,9 @@ extension ConversationViewState {
     func playFallbackVoiceIfNeeded(reason: String) async {
         guard usesFallbackVoice, !didPlayFallbackVoice, let url = fallbackVoiceFileURL else { return }
         didPlayFallbackVoice = true
+        // 見張りを止める。時間切れから呼ばれたときは、上で参照を外してあるので自分自身は止めない
         fallbackTimeoutTask?.cancel()
+        fallbackTimeoutTask = nil
         stopRingtone()
 
         let fileRepository = FileRepository()

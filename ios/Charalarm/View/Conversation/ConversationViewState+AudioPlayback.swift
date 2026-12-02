@@ -102,7 +102,6 @@ extension ConversationViewState {
 
     func playVoice(_ audioData: Data) async throws {
         status = .playingVoice
-        hasStartedSpeaking = true
         try prepareAudioEngine()
         let buffer = try Self.makeVoiceBuffer(from: audioData)
         // 合成を待っているあいだにエンジンが止まっていることがあるので、流す直前にも確かめる
@@ -116,6 +115,8 @@ extension ConversationViewState {
                 }
             }
             voicePlayerNode.play()
+            // 準備がすべて通って、実際に流し始めたところで「話し出した」とする（準備で失敗したら録音ボイスに切り替えられるように）
+            hasStartedSpeaking = true
             mouthTrack = VRMMouthTrack(buffer: buffer)
         }
     }
