@@ -11,6 +11,8 @@ type IOSVoIPPushSNSMessage struct {
 	CharaID      string `json:"charaID"`
 	CharaName    string `json:"charaName"`
 	VoiceFileURL string `json:"voiceFileURL"`
+	// Conversation はキャラが会話できるか ("true")。会話できないキャラでは入れない
+	Conversation string `json:"conversation,omitempty"`
 
 	// アラームの電話（AI 会話）の設定。アラームに設定が無ければ入れない（アプリ共通の設定を使う）
 	CallTimeLimit string `json:"callTimeLimit,omitempty"` // 秒

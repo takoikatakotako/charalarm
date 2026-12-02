@@ -411,3 +411,79 @@ func TestBatchService_QueryDynamoDBAndSendMessage_CharaWithoutVoice(t *testing.T
 		assert.Contains(t, alarmInfo.VoiceFileURL, "/"+alarmInfo.CharaID+"/")
 	}
 }
+
+func TestBatchService_QueryDynamoDBAndSendMessage_ConversationFlag(t *testing.T) {
+	// 会話できるキャラのアラームには Conversation を付け、会話できないキャラには付けない。
+	// ボイスを指定したアラーム (キャラ情報を読まない道) でも付くことを確かめる。
+
+	repo := infrastructure.AWS{Profile: "local"}
+	_ = repo.PurgeQueue()
+	batchService := Batch{AWS: repo}
+
+	const conversationCharaID = "com.example.conversation"
+	const alarmOnlyCharaID = "com.example.alarmonly"
+	calls := []database.CharaCall{{Message: "もしもし", VoiceFileName: "call-1.caf"}}
+	require.NoError(t, repo.UpsertChara(database.Chara{CharaID: conversationCharaID, Enable: true, Name: "会話できる", Calls: calls, ConversationType: database.ConversationTypeVoicevox}))
+	require.NoError(t, repo.UpsertChara(database.Chara{CharaID: alarmOnlyCharaID, Enable: true, Name: "アラーム専用", Calls: calls, ConversationType: database.ConversationTypeNone}))
+	defer func() {
+		_ = repo.DeleteChara(conversationCharaID)
+		_ = repo.DeleteChara(alarmOnlyCharaID)
+	}()
+
+	// ほかのテストのアラームと重ならない時刻にする
+	const hour = 4
+	const minute = 1
+	wantConversation := map[string]bool{}
+	for _, c := range []struct {
+		charaID       string
+		voiceFileName string
+		conversation  bool
+	}{
+		{conversationCharaID, "call-1.caf", true},
+		{conversationCharaID, "", true},
+		{alarmOnlyCharaID, "call-1.caf", false},
+	} {
+		userID := uuid.New().String()
+		require.NoError(t, createUser(userID, uuid.New().String(), "iOS"))
+		require.NoError(t, createPlatformEndpoint(userID, uuid.New().String()))
+		user, err := getUser(userID)
+		require.NoError(t, err)
+
+		alarmID := uuid.New().String()
+		wantConversation[alarmID] = c.conversation
+		require.NoError(t, createAlarm(database.Alarm{
+			AlarmID:        alarmID,
+			UserID:         userID,
+			Type:           "IOS_VOIP_PUSH_NOTIFICATION",
+			Target:         user.IOSPlatformInfo.VoIPPushTokenSNSEndpoint,
+			Enable:         true,
+			Name:           "Alarm Name",
+			Hour:           hour,
+			Minute:         minute,
+			Time:           fmt.Sprintf("%02d-%02d", hour, minute),
+			TimeDifference: 0,
+			CharaID:        c.charaID,
+			CharaName:      "キャラ",
+			VoiceFileName:  c.voiceFileName,
+			Sunday:         true,
+		}))
+	}
+
+	require.NoError(t, batchService.QueryDynamoDBAndSendMessage(hour, minute, time.Sunday))
+
+	messages, err := receiveMessage()
+	require.NoError(t, err)
+	// 前の実行のアラームが残っていても良いように、このテストで作ったアラームだけを見る
+	seen := 0
+	for _, message := range messages {
+		alarmInfo := queue.IOSVoIPPushAlarmInfoSQSMessage{}
+		require.NoError(t, json.Unmarshal([]byte(*message.Body), &alarmInfo))
+		want, ok := wantConversation[alarmInfo.AlarmID]
+		if !ok {
+			continue
+		}
+		seen++
+		assert.Equal(t, want, alarmInfo.Conversation, alarmInfo.CharaID)
+	}
+	assert.Equal(t, len(wantConversation), seen)
+}

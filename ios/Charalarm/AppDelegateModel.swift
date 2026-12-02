@@ -5,6 +5,8 @@ class AppDelegateModel {
     private(set) var charaID: String = ""
     private(set) var charaName: String = ""
     private(set) var voiceFileURL: String = ""
+    /// サーバが「会話できるキャラ」と知らせてきたか
+    private(set) var conversation = false
     /// 鳴ったアラームの電話の設定。nil ならアプリ共通の設定
     private(set) var callSettings: CallSettings?
     private var audioPlayer = AVAudioPlayer()
@@ -34,6 +36,10 @@ class AppDelegateModel {
 
     func setVoiceFileURL(voiceFileURL: String) {
         self.voiceFileURL = voiceFileURL
+    }
+
+    func setConversation(_ conversation: Bool) {
+        self.conversation = conversation
     }
 
     func setCallSettings(_ callSettings: CallSettings?) {
@@ -91,9 +97,13 @@ class AppDelegateModel {
         }
     }
 
-    /// 会話画面で電話に出るか。会話できるキャラか、サーバが録音ボイスを付けてこなかった（会話キャラ）とき
+    /// 会話画面で電話に出るか。
+    /// サーバが会話できるキャラと知らせてきたとき、端末に保存したキャラ情報で会話できるとき、
+    /// サーバが録音ボイスを付けてこなかった（会話キャラ）とき
     private var answersWithConversation: Bool {
-        ConversationCapability.isCapable(charaID: charaID) || (!charaID.isEmpty && voiceFileURL.isEmpty)
+        conversation
+            || ConversationCapability.isCapable(charaID: charaID)
+            || (!charaID.isEmpty && voiceFileURL.isEmpty)
     }
 
     // VoIP Pushを受信

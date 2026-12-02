@@ -73,17 +73,12 @@ enum ConversationTopic {
     }
 }
 
-/// 端末内音声合成で会話できるキャラかどうかの判定。
-/// 現状はずんだもん専用。将来は四国めたん等の VOICEVOX キャラを追加する。
+/// 端末に保存したキャラ情報で、会話できるキャラかどうかを判定する。
+/// 着信のときは、まずサーバが VoIP の中身で知らせる `conversation` を見る（`AppDelegateModel`）。
+/// これは、その知らせが無い古いサーバのときの予備。
 enum ConversationCapability {
-    /// 会話対応キャラの charaID 一覧。
-    static let capableCharaIDs: Set<String> = ["jp.zunko.zundamon"]
-
     static func isCapable(charaID: String?) -> Bool {
         guard let charaID = charaID else { return false }
-        if capableCharaIDs.contains(charaID) {
-            return true
-        }
         // キャラを選んだときに端末に保存した情報（会話できるか）を見る
         return (try? LocalCharaResourceUseCase().loadCharaResource(charaID: charaID))?.supportsConversation == true
     }
