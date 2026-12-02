@@ -199,8 +199,8 @@ final class ConversationViewState: NSObject {
                 text += "\n\n[DEBUG] \(error)"
                 #endif
             }
-            // うまくつながらなかったときも、着信音を鳴らしっぱなしにしない
-            stopRingtone()
+            // 着信音を鳴らしっぱなしにしない（録音ボイスに切り替えたあとは、同じプレーヤーなので止めない）
+            if !didPlayFallbackVoice { stopRingtone() }
             // アラームの電話で一言も話せなかったら、代わりに録音ボイスを流す（起こすのが先）
             if !Task.isCancelled, !hasStartedSpeaking {
                 await playFallbackVoiceIfNeeded(reason: "error")
