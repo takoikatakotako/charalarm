@@ -24,21 +24,14 @@ extension ConversationViewState {
             try? await Task.sleep(for: Constants.firstSpeechTimeout)
             guard let self, !Task.isCancelled, !self.hasStartedSpeaking, !self.isFinished, !self.isStopped else { return }
             CharalarmLogger.breadcrumb("会話: 話し出せないまま時間切れ。録音ボイスを流す")
-            // 会話のタスクを止め、終わり切るのを待つ（最大 2 秒）。
-            // 待たずに流すと、止めたタスクがあとで stopRingtone() を呼び、流し始めた録音ボイスまで止めてしまう。
-            // キャンセルに反応しない待ち（許可のダイアログなど）で止まっていることもあるので、待つのは少しだけにする
-            let conversationTask = self.mainTask
+            // 会話のタスクを止める。終わるのは待たない
+            // （許可のダイアログなど、キャンセルに反応しない待ちで止まっていることがあるため）。
+            // 止めたタスクがあとから動いても録音ボイスを止めないよう、次のようにしてある:
+            // - onAppear() の最後の stopRingtone() は、録音ボイスに切り替えたあと (didPlayFallbackVoice) は呼ばない
+            // - 着信音を流すタスクは、下の playFallbackVoiceIfNeeded の stopRingtone() で止める
+            // - キャラの声は別のプレーヤーで、キャンセル済みのタスクは流す前の isFinished の確認で止まる
+            self.mainTask?.cancel()
             self.mainTask = nil
-            conversationTask?.cancel()
-            if let conversationTask {
-                await withTaskGroup(of: Void.self) { group in
-                    group.addTask { await conversationTask.value }
-                    group.addTask { try? await Task.sleep(for: .seconds(2)) }
-                    await group.next()
-                    group.cancelAll()
-                }
-            }
-            guard !Task.isCancelled, !self.isFinished else { return }
             self.text = "ごめんなさい、うまくつながりませんでした。"
             await self.playFallbackVoiceIfNeeded(reason: "timeout", cancelsTimeout: false)
         }
