@@ -483,7 +483,9 @@ func TestBatchService_QueryDynamoDBAndSendMessage_ConversationFlag(t *testing.T)
 			continue
 		}
 		seen++
-		assert.Equal(t, want, alarmInfo.Conversation, alarmInfo.CharaID)
+		// 会話できないキャラでも false を送る (サーバで会話を止めたキャラを、端末の古い情報で会話させないため)
+		require.NotNil(t, alarmInfo.Conversation, alarmInfo.CharaID)
+		assert.Equal(t, want, *alarmInfo.Conversation, alarmInfo.CharaID)
 	}
 	assert.Equal(t, len(wantConversation), seen)
 }

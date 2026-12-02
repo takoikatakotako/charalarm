@@ -109,8 +109,9 @@ extension AppDelegate: PKPushRegistryDelegate {
             model.setCharaID(charaID: dataDictionary["charaID"] ?? "")
             model.setCharaName(charaName: charaNeme)
             model.setVoiceFileURL(voiceFileURL: voiceFileURL)
-            // 会話できるキャラか（サーバがキャラ情報を見て入れる）。古いサーバは入れない
-            model.setConversation(dataDictionary["conversation"] == "true")
+            // 会話できるキャラか（サーバがキャラ情報を見て "true" / "false" を入れる）。
+            // 入っていない（古いサーバ・キャラ情報を読めなかった）ときは nil
+            model.setConversation(dataDictionary["conversation"].flatMap(Bool.init))
             // アラームの電話の設定（長さ・話す内容）。設定の無い古いアラームは nil（アプリ共通の設定を使う）
             model.setCallSettings(CallSettings(payload: dataDictionary))
         }

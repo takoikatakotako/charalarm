@@ -16,8 +16,9 @@ type Batch struct {
 	AWS                            infrastructure.AWS
 	Environment                    environment.Environment
 	randomCharaNameAndVoiceFileURL map[string]CharaNameAndVoiceFilePath
-	// conversationCharas はキャラごとに会話できるか (メモ化)。VoIP の中身で端末に伝える
-	conversationCharas map[string]bool
+	// conversationCharas はキャラごとに会話できるか (メモ化)。VoIP の中身で端末に伝える。
+	// nil は「キャラ情報を読めなかったので分からない」
+	conversationCharas map[string]*bool
 }
 
 type CharaNameAndVoiceFilePath struct {
@@ -54,8 +55,8 @@ func (b *Batch) QueryDynamoDBAndSendMessage(hour int, minute int, weekday time.W
 	b.randomCharaNameAndVoiceFileURL = map[string]CharaNameAndVoiceFilePath{}
 	voiceFilePath := b.createVoiceFileURL(resourceBaseURL, randomChara.CharaID, randomVoiceFileName)
 	b.randomCharaNameAndVoiceFileURL["RANDOM"] = CharaNameAndVoiceFilePath{CharaID: randomChara.CharaID, CharaName: randomChara.Name, VoiceFilePath: voiceFilePath}
-	b.conversationCharas = map[string]bool{
-		randomChara.CharaID: randomChara.ConversationTypeOf() != database.ConversationTypeNone,
+	b.conversationCharas = map[string]*bool{
+		randomChara.CharaID: conversationOf(randomChara),
 	}
 
 	// 変換してSQSに送信
@@ -119,7 +120,7 @@ func (b *Batch) forIOSVoIPPushNotification(resourceBaseURL string, alarm databas
 			if err != nil {
 				return err
 			}
-			b.conversationCharas[chara.CharaID] = chara.ConversationTypeOf() != database.ConversationTypeNone
+			b.conversationCharas[chara.CharaID] = conversationOf(chara)
 			charaCallVoicesCount := len(chara.Calls)
 			if charaCallVoicesCount == 0 && chara.ConversationTypeOf() != database.ConversationTypeNone {
 				// 会話できるキャラは録音ボイスを使わず端末で会話するので、ボイスがなくてもそのキャラで鳴らす
@@ -156,13 +157,14 @@ func (b *Batch) forIOSVoIPPushNotification(resourceBaseURL string, alarm databas
 	return b.AWS.SendAlarmInfoToVoIPPushQueue(alarmInfo)
 }
 
-// isConversationChara はキャラが会話できるかを返す。読めなければ会話しない (録音ボイスで鳴らす) ことにする
-func (b *Batch) isConversationChara(charaID string) bool {
+// isConversationChara はキャラが会話できるかを返す。
+// キャラ情報を読めなければ nil (分からない) にして、端末に保存した情報で決めてもらう
+func (b *Batch) isConversationChara(charaID string) *bool {
 	if charaID == "" {
-		return false
+		return nil
 	}
 	if b.conversationCharas == nil {
-		b.conversationCharas = map[string]bool{}
+		b.conversationCharas = map[string]*bool{}
 	}
 	if conversation, ok := b.conversationCharas[charaID]; ok {
 		return conversation
@@ -170,10 +172,16 @@ func (b *Batch) isConversationChara(charaID string) bool {
 	chara, err := b.AWS.GetChara(charaID)
 	if err != nil {
 		slog.Warn("failed to get chara for conversation flag", slog.String("charaID", charaID), slog.String("error", err.Error()))
-		b.conversationCharas[charaID] = false
-		return false
+		b.conversationCharas[charaID] = nil
+		return nil
 	}
-	conversation := chara.ConversationTypeOf() != database.ConversationTypeNone
+	conversation := conversationOf(chara)
 	b.conversationCharas[charaID] = conversation
 	return conversation
+}
+
+// conversationOf はキャラが会話できるか (会話のタイプが none 以外か) を返す
+func conversationOf(chara database.Chara) *bool {
+	conversation := chara.ConversationTypeOf() != database.ConversationTypeNone
+	return &conversation
 }
