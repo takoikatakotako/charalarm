@@ -9,6 +9,8 @@ import FirebaseAuth
     var callUUID: UUID?
     /// 鳴ったアラームの電話の設定。nil ならアプリ共通の設定
     var callSettings: CallSettings?
+    /// 会話がうまくいかなかったときに代わりに流す録音ボイス
+    var fallbackVoiceFileURL: URL?
 
     private let apiRepository = APIRepository()
     private let appUseCase = AppUseCase()
@@ -145,6 +147,7 @@ import FirebaseAuth
             charaName = isRetired ? MyCharaRemovalMigration.fallbackCharaName : call.charaName
             callUUID = call.callUUID
             callSettings = call.callSettings
+            fallbackVoiceFileURL = call.fallbackVoiceFileURL
             // 会話対応キャラは音声会話画面へ、それ以外は従来の録音再生へ
             type = call.conversation ? .conversation : .calling
         } else if type == .conversation || type == .calling {

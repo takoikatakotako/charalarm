@@ -102,6 +102,7 @@ extension ConversationViewState {
 
     func playVoice(_ audioData: Data) async throws {
         status = .playingVoice
+        hasStartedSpeaking = true
         try prepareAudioEngine()
         let buffer = try Self.makeVoiceBuffer(from: audioData)
         // 合成を待っているあいだにエンジンが止まっていることがあるので、流す直前にも確かめる

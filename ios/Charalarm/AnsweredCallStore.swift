@@ -9,6 +9,8 @@ struct AnsweredCall: Equatable {
     let conversation: Bool
     /// 鳴ったアラームの電話の設定。nil ならアプリ共通の設定
     let callSettings: CallSettings?
+    /// 録音ボイスの URL。会話キャラでも、うまく話し出せなかったときに代わりに流す。無ければ nil
+    var fallbackVoiceFileURL: URL?
 }
 
 /// 通話中の電話を、電話が終わるまで持っておく。

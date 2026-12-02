@@ -17,5 +17,7 @@ extension ConversationViewState {
         static let maxUserTurns = 3
         static let conversationTimerInterval: TimeInterval = 1.0
         static let ringtoneAssetName = "ringtone"
+        /// アラームの電話で、画面が出てからこれだけたってもキャラが話し出さなければ、録音ボイスを流す
+        static let firstSpeechTimeout: Duration = .seconds(20)
     }
 }

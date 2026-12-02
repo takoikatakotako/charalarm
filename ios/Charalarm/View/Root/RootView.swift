@@ -21,7 +21,8 @@ struct RootView: View {
                 ConversationView(
                     charaID: viewState.charaID ?? "",
                     mode: .callKit(callUUID: viewState.callUUID),
-                    callSettings: viewState.callSettings ?? .appDefault
+                    callSettings: viewState.callSettings ?? .appDefault,
+                    fallbackVoiceFileURL: viewState.fallbackVoiceFileURL
                 )
             } else if viewState.type == .error {
                 ErrorView(viewState: ErrorViewState())
