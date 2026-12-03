@@ -25,8 +25,13 @@ data "aws_iam_policy_document" "github_actions_deploy" {
 
   statement {
     effect = "Allow"
+    # 別アカウント (management) の ECR のイメージで Lambda を更新するときは、呼び出す側にも
+    # イメージを読む権限 (GetDownloadUrlForLayer など) が要る。無いと UpdateFunctionCode が
+    # "Lambda does not have permission to access the ECR image" で失敗する
     actions = [
       "ecr:BatchGetImage",
+      "ecr:GetDownloadUrlForLayer",
+      "ecr:BatchCheckLayerAvailability",
       "ecr:PutImage",
     ]
     resources = ["*"]
