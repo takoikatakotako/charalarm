@@ -78,6 +78,27 @@ final class ScreenTourTests: XCTestCase {
         snap("tutorial-call-finished")
     }
 
+    /// カレンダーを使う前に、予定を送ることの説明と同意の画面が出る（#254）。
+    /// 「使わない」なら iOS の許可は聞かずにオフのまま。「同意」なら iOS の許可に進む
+    func testCalendarConsent() {
+        app.launchArguments.append("--ui-test-settings")
+        app.launch()
+        require(app.navigationBars["設定"], "設定", timeout: 30)
+
+        let toggle = app.switches["電話の最初に今日の予定を話す"].firstMatch
+        for _ in 0..<5 where !toggle.isHittable {
+            app.swipeUp()
+        }
+        require(toggle, "今日の予定を話すスイッチ")
+        toggle.switches.firstMatch.tap()
+
+        require(app.buttons["calendar-consent-decline"], "カレンダーの同意の画面")
+        snap("calendar-consent")
+        app.buttons["calendar-consent-decline"].tap()
+        XCTAssertTrue(app.buttons["calendar-consent-decline"].waitForNonExistence(timeout: 5), "同意の画面が閉じませんでした")
+        XCTAssertEqual(toggle.value as? String, "0", "使わないを選んだのにオンになりました")
+    }
+
     private func openAppIconSelection() {
         require(app.navigationBars["設定"], "設定", timeout: 30)
         require(app.buttons["config-app-icon"], "設定のアプリアイコン").tap()

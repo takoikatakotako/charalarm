@@ -780,6 +780,193 @@
         }
       }
     },
+    "calendar-consent-agree" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agree and Use Calendar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同意してカレンダーを使う"
+          }
+        }
+      }
+    },
+    "calendar-consent-change-body" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can choose which calendars to use, or stop using your schedule, at any time in Settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使うカレンダーや、予定を使うかどうかは、設定からいつでも変えられます。"
+          }
+        }
+      }
+    },
+    "calendar-consent-change-title" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can change this later"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとから変えられます"
+          }
+        }
+      }
+    },
+    "calendar-consent-decline" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使わない"
+          }
+        }
+      }
+    },
+    "calendar-consent-store-body" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your events are not stored on Charalarm's server and are not kept in logs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定は Charalarm のサーバに保存せず、ログにも残しません。"
+          }
+        }
+      }
+    },
+    "calendar-consent-store-title" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not stored"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存しません"
+          }
+        }
+      }
+    },
+    "calendar-consent-title" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use your schedule in conversations"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の予定を会話に使います"
+          }
+        }
+      }
+    },
+    "calendar-consent-what-body" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only the titles and times of today's events. We don't read locations, attendees, or notes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日の予定のタイトルと時刻だけです。場所・参加者・メモは読みません。"
+          }
+        }
+      }
+    },
+    "calendar-consent-what-title" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What we send"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送るもの"
+          }
+        }
+      }
+    },
+    "calendar-consent-where-body" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To create what the character says on calls and in “Today's Schedule,” we send them through Charalarm's server to Google's Gemini (Vertex AI)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクターが電話や「今日の予定」で話す内容を作るために、Charalarm のサーバを通して Google の Gemini（Vertex AI）に送ります。"
+          }
+        }
+      }
+    },
+    "calendar-consent-where-title" : {
+      "comment" : "Calendar consent",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where it goes and why"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送り先と目的"
+          }
+        }
+      }
+    },
     "calendar-selection-allow" : {
       "extractionState" : "manual",
       "localizations" : {

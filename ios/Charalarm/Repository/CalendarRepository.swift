@@ -10,13 +10,24 @@ struct CalendarRepository {
 
     private let userDefaultsRepository = UserDefaultsRepository()
 
-    /// 予定を読める（ユーザーがすべての予定へのアクセスを許可している）
+    /// 予定を読める（予定を送ることに同意していて、すべての予定へのアクセスも許可している）。
+    /// iOS で許可していても、アプリの説明に同意していなければ読まない（予定をサーバに送らない）
     var isAuthorized: Bool {
-        EKEventStore.authorizationStatus(for: .event) == .fullAccess
+        hasConsent && EKEventStore.authorizationStatus(for: .event) == .fullAccess
     }
 
-    /// カレンダーへのアクセスを求める。許可されれば true
+    /// 今の版の説明（予定のタイトルと時刻をサーバ経由で Gemini に送る）に同意しているか
+    var hasConsent: Bool {
+        userDefaultsRepository.getCalendarConsentVersion() >= CalendarConsent.currentVersion
+    }
+
+    /// カレンダーへのアクセスを求める。許可されれば true。
+    /// まだ同意していなければ、先に説明と同意の画面を出す。同意しなければ iOS の許可は聞かずに false
     func requestAccess() async -> Bool {
+        if !hasConsent {
+            guard await CalendarConsent.present() else { return false }
+            userDefaultsRepository.setCalendarConsentVersion(CalendarConsent.currentVersion)
+        }
         do {
             return try await Self.eventStore.requestFullAccessToEvents()
         } catch {

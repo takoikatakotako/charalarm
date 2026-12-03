@@ -23,10 +23,11 @@ import SwiftUI
             return
         }
         Task { @MainActor in
-            let granted = await CalendarRepository().requestAccess()
+            let calendarRepository = CalendarRepository()
+            let granted = await calendarRepository.requestAccess()
             useCalendarInConversation = granted
             UserDefaultsRepository().setUseCalendarInConversation(granted)
-            if !granted {
+            if !granted, calendarRepository.hasConsent {
                 alertMessage = String(localized: "config-calendar-access-denied")
                 showingAlert = true
             }
@@ -44,10 +45,11 @@ import SwiftUI
             return
         }
         Task { @MainActor in
-            let granted = await CalendarRepository().requestAccess()
+            let calendarRepository = CalendarRepository()
+            let granted = await calendarRepository.requestAccess()
             mentionScheduleOnCall = granted
             UserDefaultsRepository().setMentionScheduleOnCall(granted)
-            if !granted {
+            if !granted, calendarRepository.hasConsent {
                 alertMessage = String(localized: "config-calendar-access-denied")
                 showingAlert = true
             }

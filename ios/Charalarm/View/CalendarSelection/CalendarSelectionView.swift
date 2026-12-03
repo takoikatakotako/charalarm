@@ -42,8 +42,8 @@ struct CalendarSelectionView: View {
                             isAuthorized = await calendarRepository.requestAccess()
                             if isAuthorized {
                                 reload()
-                            } else if let url = URL(string: UIApplication.openSettingsURLString) {
-                                // 一度断っていると許可のダイアログが出ないので、設定アプリを開く
+                            } else if calendarRepository.hasConsent, let url = URL(string: UIApplication.openSettingsURLString) {
+                                // 一度断っていると許可のダイアログが出ないので、設定アプリを開く（同意しなかったときは開かない）
                                 openURL(url)
                             }
                         }

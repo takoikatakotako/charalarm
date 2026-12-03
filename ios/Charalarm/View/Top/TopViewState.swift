@@ -192,7 +192,8 @@ struct TopConversationChara: Identifiable {
         guard calendarRepository.isAuthorized else {
             if await calendarRepository.requestAccess() {
                 await startWithRewardedAdIfNeeded(.todaySchedule, topic: .todaySchedule)
-            } else {
+            } else if calendarRepository.hasConsent {
+                // 同意したが iOS の許可がない。同意しなかったときは何も出さない
                 alert = .calendarNotAuthorized
             }
             return
