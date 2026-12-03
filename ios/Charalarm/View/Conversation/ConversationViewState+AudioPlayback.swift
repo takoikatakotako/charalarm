@@ -101,6 +101,8 @@ extension ConversationViewState {
     }
 
     func playVoice(_ audioData: Data) async throws {
+        // 録音ボイスに切り替えたあとは、どのタスク（つなぎの一言など、会話とは別のタスクも）からもキャラの声を流さない
+        guard !didPlayFallbackVoice else { return }
         status = .playingVoice
         try prepareAudioEngine()
         let buffer = try Self.makeVoiceBuffer(from: audioData)

@@ -500,7 +500,7 @@ final class ConversationViewState: NSObject {
 
         isBargedIn = false
         var currentAudioData: Data? = try await synthesizeVoice(from: chunks[0])
-        guard !isFinished, !isStopped else { return }
+        guard !isFinished, !isStopped, !didPlayFallbackVoice else { return }
         // 着信音を流したまま聞くと、着信音を話しかけと取り違えるので、止めてから聞く
         stopRingtone()
         if interruptible {
@@ -516,7 +516,7 @@ final class ConversationViewState: NSObject {
 
         var playedCount = 0
         for i in 0..<chunks.count {
-            guard !isFinished, !isStopped, !isBargedIn else { break }
+            guard !isFinished, !isStopped, !isBargedIn, !didPlayFallbackVoice else { break }
             // 次のチャンクを並行合成しつつ現在のチャンクを再生（レイテンシ隠蔽）
             async let nextAudio: Data? = i + 1 < chunks.count ? synthesizeVoice(from: chunks[i + 1]) : nil
             if let audioData = currentAudioData {

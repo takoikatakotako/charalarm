@@ -29,7 +29,8 @@ extension ConversationViewState {
             // 止めたタスクがあとから動いても録音ボイスを止めないよう、次のようにしてある:
             // - onAppear() の最後の stopRingtone() は、録音ボイスに切り替えたあと (didPlayFallbackVoice) は呼ばない
             // - 着信音を流すタスクは、下の playFallbackVoiceIfNeeded の stopRingtone() で止める
-            // - キャラの声は別のプレーヤーで、キャンセル済みのタスクは流す前の isFinished の確認で止まる
+            // - キャラの声は、録音ボイスに切り替えたあとは流さない（synthesizeAndPlayVoiceInChunks と playVoice で
+            //   didPlayFallbackVoice を確かめる）。つなぎの一言のように、会話とは別のタスクで流すものも止まる
             self.mainTask?.cancel()
             self.mainTask = nil
             self.text = "ごめんなさい、うまくつながりませんでした。"
