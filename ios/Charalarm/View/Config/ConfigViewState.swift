@@ -25,8 +25,9 @@ import SwiftUI
         Task { @MainActor in
             let calendarRepository = CalendarRepository()
             let granted = await calendarRepository.requestAccess()
-            useCalendarInConversation = granted
             UserDefaultsRepository().setUseCalendarInConversation(granted)
+            // 同意して予定を読めるようになったら、もう片方のスイッチも保存した値に合わせて出し直す
+            reloadCalendarSettings()
             if !granted, calendarRepository.hasConsent {
                 alertMessage = String(localized: "config-calendar-access-denied")
                 showingAlert = true
@@ -47,13 +48,24 @@ import SwiftUI
         Task { @MainActor in
             let calendarRepository = CalendarRepository()
             let granted = await calendarRepository.requestAccess()
-            mentionScheduleOnCall = granted
             UserDefaultsRepository().setMentionScheduleOnCall(granted)
+            // 同意して予定を読めるようになったら、もう片方のスイッチも保存した値に合わせて出し直す
+            reloadCalendarSettings()
             if !granted, calendarRepository.hasConsent {
                 alertMessage = String(localized: "config-calendar-access-denied")
                 showingAlert = true
             }
         }
+    }
+
+    /// カレンダーを使う 2 つのスイッチの表示を、保存した値と「予定を読めるか」から出し直す。
+    /// 同意する前は、保存した値がオンでも予定は送らないのでオフと出す。同意したら（どの画面で同意しても）、
+    /// 保存した値どおりに出さないと、オフに見えるのに予定を送ることになる
+    func reloadCalendarSettings() {
+        let userDefaultsRepository = UserDefaultsRepository()
+        let isAuthorized = CalendarRepository().isAuthorized
+        useCalendarInConversation = userDefaultsRepository.getUseCalendarInConversation() && isAuthorized
+        mentionScheduleOnCall = userDefaultsRepository.getMentionScheduleOnCall() && isAuthorized
     }
 
     /// キャラと会話する言語。キャラが話せなければ、そのキャラの言語で会話する

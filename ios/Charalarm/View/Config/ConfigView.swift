@@ -154,6 +154,10 @@ struct ConfigView: View {
             .bannerAd(isShowing: viewState.isShowingADs, adUnitID: Variables.admobConfigUnitID)
             .navigationTitle(String(localized: "config-config"))
             .navigationBarTitleDisplayMode(.inline)
+            // カレンダーの選択画面などで同意して戻ってきたとき、カレンダーのスイッチを出し直す
+            .onAppear {
+                viewState.reloadCalendarSettings()
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     CloseBarButton {
