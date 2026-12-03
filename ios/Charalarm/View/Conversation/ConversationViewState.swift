@@ -37,8 +37,8 @@ final class ConversationViewState: NSObject {
     // MARK: - Mode
 
     /// 起動モード（アプリ内単体 or CallKit 着信フロー）。
-    private let mode: ConversationMode
-    private let topic: ConversationTopic
+    let mode: ConversationMode
+    let topic: ConversationTopic
 
     private let callController = CXCallController()
 
@@ -91,6 +91,13 @@ final class ConversationViewState: NSObject {
     var conversationStartTime: Date?
     /// 電話の設定（長さ・話す内容）。アラームの電話はアラームごと、それ以外はアプリ共通の設定
     let callSettings: CallSettings
+    /// 会話がうまくいかなかったときに代わりに流す録音ボイス（アラームの電話のとき）
+    let fallbackVoiceFileURL: URL?
+    /// キャラが一度でも話し出したか。話し出せないまま時間がたったら録音ボイスを流す
+    var hasStartedSpeaking = false
+    /// 録音ボイスを流したか（二度流さない）
+    var didPlayFallbackVoice = false
+    var fallbackTimeoutTask: Task<Void, Never>?
     /// 上限の時間になった。次の区切りでお別れに進む
     var isTimeUp = false
     /// 電話を切る・画面を閉じるのを頼んだ（手動の終了と時間切れが重なっても二度頼まない）
@@ -106,12 +113,14 @@ final class ConversationViewState: NSObject {
         topic: ConversationTopic = .call,
         textToSpeechRepository: TextToSpeechRepository? = nil,
         textGenerationRepository: TextGenerationRepository = BackendTextGenerationRepository(),
-        callSettings: CallSettings = .appDefault
+        callSettings: CallSettings = .appDefault,
+        fallbackVoiceFileURL: URL? = nil
     ) {
         self.charaID = charaID
         self.mode = mode
         self.topic = topic
         self.callSettings = callSettings
+        self.fallbackVoiceFileURL = fallbackVoiceFileURL
         self.textToSpeechRepository = textToSpeechRepository
         self.textGenerationRepository = textGenerationRepository
     }
@@ -167,6 +176,7 @@ final class ConversationViewState: NSObject {
 
     func onAppear() {
         guard status == .idle else { return }
+        startFallbackTimeout()
         mainTask = Task {
             do {
                 try await startConversation()
@@ -189,8 +199,12 @@ final class ConversationViewState: NSObject {
                 text += "\n\n[DEBUG] \(error)"
                 #endif
             }
-            // うまくつながらなかったときも、着信音を鳴らしっぱなしにしない
-            stopRingtone()
+            // 着信音を鳴らしっぱなしにしない（録音ボイスに切り替えたあとは、同じプレーヤーなので止めない）
+            if !didPlayFallbackVoice { stopRingtone() }
+            // アラームの電話で一言も話せなかったら、代わりに録音ボイスを流す（起こすのが先）
+            if !Task.isCancelled, !hasStartedSpeaking {
+                await playFallbackVoiceIfNeeded(reason: "error")
+            }
         }
     }
 
@@ -206,6 +220,8 @@ final class ConversationViewState: NSObject {
 
     /// 画面が閉じられる際のクリーンアップ（CallKit 終話で RootView が .top に戻ったとき等）。
     func teardown() {
+        fallbackTimeoutTask?.cancel()
+        fallbackTimeoutTask = nil
         cleanupResources()
     }
 
@@ -484,7 +500,7 @@ final class ConversationViewState: NSObject {
 
         isBargedIn = false
         var currentAudioData: Data? = try await synthesizeVoice(from: chunks[0])
-        guard !isFinished, !isStopped else { return }
+        guard !isFinished, !isStopped, !didPlayFallbackVoice else { return }
         // 着信音を流したまま聞くと、着信音を話しかけと取り違えるので、止めてから聞く
         stopRingtone()
         if interruptible {
@@ -500,7 +516,7 @@ final class ConversationViewState: NSObject {
 
         var playedCount = 0
         for i in 0..<chunks.count {
-            guard !isFinished, !isStopped, !isBargedIn else { break }
+            guard !isFinished, !isStopped, !isBargedIn, !didPlayFallbackVoice else { break }
             // 次のチャンクを並行合成しつつ現在のチャンクを再生（レイテンシ隠蔽）
             async let nextAudio: Data? = i + 1 < chunks.count ? synthesizeVoice(from: chunks[i + 1]) : nil
             if let audioData = currentAudioData {

@@ -13,6 +13,7 @@ struct ConversationView: View {
         mode: ConversationMode = .standalone,
         topic: ConversationTopic = .call,
         callSettings: CallSettings = .appDefault,
+        fallbackVoiceFileURL: URL? = nil,
         textGenerationRepository: TextGenerationRepository = BackendTextGenerationRepository()
     ) {
         self.topic = topic
@@ -21,7 +22,8 @@ struct ConversationView: View {
             mode: mode,
             topic: topic,
             textGenerationRepository: textGenerationRepository,
-            callSettings: callSettings
+            callSettings: callSettings,
+            fallbackVoiceFileURL: fallbackVoiceFileURL
         ))
     }
 
