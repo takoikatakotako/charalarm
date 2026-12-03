@@ -58,9 +58,17 @@ jobs:
               --image-ids imageTag=${{ github.event.inputs.image_tag }} \
               --query 'images[].imageManifest' \
               --output text)
-            aws ecr put-image \
+            # 同じイメージにもうタグが付いていれば ImageAlreadyExistsException になるので、そのときは何もしない
+            if ! output=$(aws ecr put-image \
               --registry-id 448049807848 \
               --repository-name $REPO \
               --image-tag stg \
-              --image-manifest "$MANIFEST"
+              --image-manifest "$MANIFEST" 2>&1); then
+              if echo "$output" | grep -q ImageAlreadyExistsException; then
+                echo "$REPO: stg のタグはすでにこのイメージに付いている"
+              else
+                echo "$output" >&2
+                exit 1
+              fi
+            fi
           done
