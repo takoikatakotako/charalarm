@@ -27,31 +27,26 @@ jobs:
           role-session-name: github-action-role-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # 1 つずつ順に更新する。裏で並べて動かす (&) と、失敗しても wait が拾わず成功になってしまう
       - name: Update Lambda functions
         run: |
-          aws lambda update-function-code \
-            --function-name charalarm-api \
-            --image-uri ${{ env.ECR_REGISTRY }}/charalarm-api:${{ github.event.inputs.image_tag }} \
-            --region ${{ env.AWS_REGION }} &
-
-          aws lambda update-function-code \
-            --function-name batch-function2 \
-            --image-uri ${{ env.ECR_REGISTRY }}/charalarm-batch:${{ github.event.inputs.image_tag }} \
-            --region ${{ env.AWS_REGION }} &
-
-          aws lambda update-function-code \
-            --function-name worker-function2 \
-            --image-uri ${{ env.ECR_REGISTRY }}/charalarm-worker:${{ github.event.inputs.image_tag }} \
-            --region ${{ env.AWS_REGION }} &
-
-          wait
+          for pair in charalarm-api:charalarm-api batch-function2:charalarm-batch worker-function2:charalarm-worker; do
+            function_name="${pair%%:*}"
+            repository="${pair##*:}"
+            aws lambda update-function-code \
+              --function-name "$function_name" \
+              --image-uri "${{ env.ECR_REGISTRY }}/${repository}:${{ github.event.inputs.image_tag }}" \
+              --region ${{ env.AWS_REGION }} \
+              --query '[FunctionName,LastUpdateStatus]' --output text
+          done
 
       - name: Wait for Lambda updates to complete
         run: |
-          aws lambda wait function-updated --function-name charalarm-api --region ${{ env.AWS_REGION }} &
-          aws lambda wait function-updated --function-name batch-function2 --region ${{ env.AWS_REGION }} &
-          aws lambda wait function-updated --function-name worker-function2 --region ${{ env.AWS_REGION }} &
-          wait
+          for function_name in charalarm-api batch-function2 worker-function2; do
+            aws lambda wait function-updated --function-name "$function_name" --region ${{ env.AWS_REGION }}
+            aws lambda get-function-configuration --function-name "$function_name" --region ${{ env.AWS_REGION }} \
+              --query '[FunctionName,LastUpdateStatus,CodeSha256]' --output text
+          done
           echo "All Lambda functions updated successfully!"
 
       - name: Tag images as prod
