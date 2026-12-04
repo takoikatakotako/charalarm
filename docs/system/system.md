@@ -9,7 +9,7 @@ Charalarm のサーバは AWS のサーバーレスで動いています。会�
 
 ```mermaid
 flowchart LR
-    App[iOS アプリ] --> APIGW[API Gateway] --> API[Lambda: api]
+    App[iOS アプリ] --> CF[CloudFront] --> API[Lambda: api（関数 URL）]
     API --> DB[(DynamoDB)]
     API --> Gemini[Vertex AI: Gemini]
     API --> WK[WeatherKit]
@@ -29,7 +29,7 @@ API と admin_api は Lambda Web Adapter で Echo をそのまま動かしてい
 
 ## API (application/api)
 
-API Gateway + Lambda + DynamoDB。アプリからのリクエストを受けます。エンドポイントは [API エンドポイント](../development/api-endpoint.md)。
+CloudFront + Lambda（関数 URL）+ DynamoDB。アプリからのリクエストを受けます（API Gateway は使っていない）。エンドポイントは [API エンドポイント](../development/api-endpoint.md)。
 
 - ユーザー・アラーム・キャラ・お知らせの読み書き
 - `/chat`: キャラとの会話。人格プロンプトをサーバで付け、Gemini に投げて返事を返す (同期)。電話の最初のひとことでは、端末から来た今日の予定・天気の地域を使い、天気は WeatherKit REST から取る (地域ごとに 1 時間キャッシュ)

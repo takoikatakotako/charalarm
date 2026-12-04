@@ -26,7 +26,7 @@ charalarm/
 **iOS**: Swift, SwiftUI, Combine, Firebase, CallKit, PushKit, WKWebView + three-vrm (VRM 表示)
 **Backend**: Go 1.27, Echo v4, AWS SDK v2
 **外部サービス**: Gemini (Vertex AI。会話・音声合成・ニュース選び), WeatherKit REST (天気), X API News (話題のニュース), RevenueCat (課金)
-**Infra**: Lambda, DynamoDB, SQS, SNS, S3, CloudFront, API Gateway, EventBridge
+**Infra**: Lambda (関数 URL), DynamoDB, SQS, SNS, S3, CloudFront, EventBridge
 **IaC**: Terraform
 **CI/CD**: GitHub Actions (OIDC認証)
 **Test**: Moto (AWS モック)
@@ -34,7 +34,7 @@ charalarm/
 ## アーキテクチャ概要
 
 ```
-iOS App → API Gateway → Lambda (API) → DynamoDB
+iOS App → CloudFront → Lambda 関数 URL (API) → DynamoDB
                           │  /chat, /tts → Gemini (Vertex AI) / WeatherKit
                                           ↓
 EventBridge (毎分) → Lambda (Batch) → SQS → Lambda (Worker) → SNS → iOS VoIP Push
