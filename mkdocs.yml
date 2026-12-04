@@ -24,8 +24,11 @@ nav:
       - iOS: development/ios.md
       - アプリアイコン: development/app-icons.md
       - サブスクリプション: development/subscription.md
+      - 無料とプレミアム・広告: development/premium-and-ads.md
       - 端末内TTS設計: on-device-tts-architecture.md
       - TTSの権利・ライセンス: development/tts-rights-and-licensing.md
+      - 送るデータの一覧: development/privacy-data.md
+      - 審査への備え（生成 AI）: development/app-review.md
       - キャラクター:
           - キャラクター: development/chara.md
           - 結衣: development/chara-yui.md

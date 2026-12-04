@@ -39,6 +39,13 @@ variable "llm_model" {
   default = "gemini-3.1-flash-lite"
 }
 
+# 話題のニュースを決まった時刻に作るか。false ならルールを止める (X API の費用を抑えるため)。
+# 止めていても、batch の Lambda を {"job":"trendNews"} で手で呼べば作れる
+variable "trend_news_schedule_enabled" {
+  type    = bool
+  default = true
+}
+
 # 話題のニュースを作る時刻 (UTC)。既定は日本時間 4・10・16・22 時
 variable "trend_news_schedule_expression" {
   type    = string
