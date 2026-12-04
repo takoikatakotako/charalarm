@@ -51,9 +51,11 @@ import SwiftUI
             return
         }
         Task { @MainActor in
-            let granted = await CalendarRepository().requestAccess()
+            let calendarRepository = CalendarRepository()
+            let granted = await calendarRepository.requestAccess()
             callSettings.schedule = granted
-            if !granted {
+            // 同意したが iOS の許可がないときだけ案内する（同意しなかったときは何も出さない）
+            if !granted, calendarRepository.hasConsent {
                 alertMessage = String(localized: "config-calendar-access-denied")
                 showingAlert = true
             }

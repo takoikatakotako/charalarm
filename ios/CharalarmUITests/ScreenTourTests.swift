@@ -78,6 +78,65 @@ final class ScreenTourTests: XCTestCase {
         snap("tutorial-call-finished")
     }
 
+    /// カレンダーを使う前に、予定を送ることの説明と同意の画面が出る（#254）。
+    /// 「使わない」なら iOS の許可は聞かずにオフのまま。「同意」なら iOS の許可に進む
+    func testCalendarConsent() {
+        app.launchArguments.append("--ui-test-settings")
+        app.launch()
+        require(app.navigationBars["設定"], "設定", timeout: 30)
+
+        let toggle = app.switches["電話の最初に今日の予定を話す"].firstMatch
+        for _ in 0..<5 where !toggle.isHittable {
+            app.swipeUp()
+        }
+        require(toggle, "今日の予定を話すスイッチ")
+        toggle.switches.firstMatch.tap()
+
+        require(app.buttons["calendar-consent-decline"], "カレンダーの同意の画面")
+        snap("calendar-consent")
+        app.buttons["calendar-consent-decline"].tap()
+        XCTAssertTrue(app.buttons["calendar-consent-decline"].waitForNonExistence(timeout: 5), "同意の画面が閉じませんでした")
+        XCTAssertEqual(toggle.value as? String, "0", "使わないを選んだのにオンになりました")
+    }
+
+    /// iOS の許可は出していて、カレンダーを使う 2 つのスイッチを両方オンにしていた人が、片方から同意したら、
+    /// もう片方も保存した値どおり（オン）に出し直す。オフに見えるのに予定を送らないように
+    func testCalendarConsentResyncsBothToggles() {
+        app.launchArguments += [
+            "--ui-test-settings",
+            "-USE_CALENDAR_IN_CONVERSATION", "YES",
+            "-MENTION_SCHEDULE_ON_CALL", "YES"
+        ]
+        app.launch()
+        require(app.navigationBars["設定"], "設定", timeout: 30)
+
+        let useCalendar = app.switches["会話で今日の予定を使う"].firstMatch
+        let mentionSchedule = app.switches["電話の最初に今日の予定を話す"].firstMatch
+        for _ in 0..<5 where !mentionSchedule.isHittable {
+            app.swipeUp()
+        }
+        require(mentionSchedule, "今日の予定を話すスイッチ")
+        // 同意する前は、保存した値がオンでもオフと出す
+        XCTAssertEqual(useCalendar.value as? String, "0")
+        XCTAssertEqual(mentionSchedule.value as? String, "0")
+
+        mentionSchedule.switches.firstMatch.tap()
+        require(app.buttons["calendar-consent-agree"], "カレンダーの同意の画面").tap()
+        // iOS のカレンダーの許可のダイアログが出たら許可する（同意の画面が閉じたあとに出る。許可済みなら出ない）
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allowFullAccess = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["フルアクセスを許可", "Allow Full Access"])).firstMatch
+        if allowFullAccess.waitForExistence(timeout: 10) {
+            allowFullAccess.tap()
+        }
+
+        // 同意したら、触っていないほうのスイッチも保存した値どおりオンに戻る
+        let predicate = NSPredicate(format: "value == '1'")
+        expectation(for: predicate, evaluatedWith: mentionSchedule)
+        expectation(for: predicate, evaluatedWith: useCalendar)
+        waitForExpectations(timeout: 10)
+        snap("calendar-consent-resynced")
+    }
+
     private func openAppIconSelection() {
         require(app.navigationBars["設定"], "設定", timeout: 30)
         require(app.buttons["config-app-icon"], "設定のアプリアイコン").tap()
