@@ -71,6 +71,10 @@ class VoicevoxRepository: TextToSpeechRepository {
     }
 
     private func synthesizeNow(text: String) throws -> Data {
+        // 解放したあと（通話を終えたあと）は合成しない。解放は同じロックの中で行う
+        guard let synthesizer else {
+            throw VoicevoxError.synthesizerNotReady
+        }
         let voicevoxTtsOptions = voicevox_make_default_tts_options()
         let cText = strdup(text)
         defer { free(cText) }
@@ -92,9 +96,12 @@ class VoicevoxRepository: TextToSpeechRepository {
     }
 
     func cleanupSynthesizer() {
-        if let synthesizer = synthesizer {
-            voicevox_synthesizer_delete(synthesizer)
-            self.synthesizer = nil
+        // 合成の最中に解放しないよう、合成と同じロックを取る
+        synthesisLock.withLock {
+            if let synthesizer = synthesizer {
+                voicevox_synthesizer_delete(synthesizer)
+                self.synthesizer = nil
+            }
         }
     }
 

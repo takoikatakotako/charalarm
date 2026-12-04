@@ -107,6 +107,7 @@ final class ConversationViewState: NSObject {
     /// 相づちの声と、流している相づち (#324)
     var backchannelVoices: BackchannelVoices?
     var backchannelTask: Task<Void, Never>?
+    var backchannelPrepareTask: Task<Void, Never>?
     /// サーバが返事と一緒に作った最初の文の声。その返事を流すときに使う (#324)
     var prefetchedVoice: ChatFirstVoice?
 
@@ -557,6 +558,10 @@ final class ConversationViewState: NSObject {
     private func cleanupResources() {
         mainTask?.cancel()
         mainTask = nil
+        // 相づちの用意を止める。合成の最中なら、合成器の解放はその合成が終わるまで待つ (VoicevoxRepository のロック)
+        backchannelPrepareTask?.cancel()
+        backchannelPrepareTask = nil
+        backchannelTask?.cancel()
 
         if let engineConfigurationObserver {
             NotificationCenter.default.removeObserver(engineConfigurationObserver)

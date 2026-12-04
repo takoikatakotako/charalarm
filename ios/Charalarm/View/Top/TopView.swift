@@ -169,6 +169,14 @@ struct TopView: View {
         .onAppear {
             viewState.onAppear()
             viewState.preloadRewardedAd()
+            #if DEBUG
+            // 年齢の確認の UI テスト: 話題のニュースから会話を始める入口を、ニュースが無くても試せるように
+            if ProcessInfo.processInfo.arguments.contains("--ui-test-trend-news") {
+                Task {
+                    await viewState.readTrendNews([TrendNews(id: "ui-test", title: "UI テスト", summary: "UI テストのニュース")])
+                }
+            }
+            #endif
         }
         .alert(
             viewState.alert?.message ?? "",

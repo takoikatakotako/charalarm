@@ -37,12 +37,14 @@ import Foundation
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var loaded: [Data] = []
         for (index, phrase) in phrases.enumerated() {
+            // 通話を終えたら、残りは合成しない（合成器はもう解放されている）
+            guard !Task.isCancelled else { return }
             let file = directory.appendingPathComponent("\(index).wav")
             if let data = Self.freshData(at: file) {
                 loaded.append(data)
                 continue
             }
-            guard let data = try? await synthesize(phrase) else { continue }
+            guard let data = try? await synthesize(phrase), !Task.isCancelled else { continue }
             try? data.write(to: file, options: .atomic)
             loaded.append(data)
         }

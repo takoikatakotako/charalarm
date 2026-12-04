@@ -116,6 +116,24 @@ final class ScreenTourTests: XCTestCase {
         app.buttons["通話を終了"].tap()
     }
 
+    /// 話題のニュースから始める会話にも、年齢の確認が出る（読み上げのあとそのまま会話になるので）
+    func testAgeConfirmationBeforeTrendNews() throws {
+        app.launchArguments += ["--ui-test-reset-age-confirmation", "--ui-test-trend-news"]
+        app.launch()
+
+        let tutorialStart = app.staticTexts["キャラームにようこそ！"].firstMatch
+        let ageConfirmation = app.buttons["age-confirmation-start"].firstMatch
+        XCTAssertTrue(waitForAny([tutorialStart, ageConfirmation], timeout: 60), "チュートリアルも年齢の確認も出ませんでした")
+        if tutorialStart.exists {
+            throw XCTSkip("登録済みのユーザーで試す（先に testScreenTour でチュートリアルを終える）")
+        }
+        snap("age-confirmation-trend-news")
+        // キャンセルしたら、読み上げ（会話）は始まらない
+        app.buttons["キャンセル"].firstMatch.tap()
+        XCTAssertTrue(ageConfirmation.waitForNonExistence(timeout: 5), "確認が閉じませんでした")
+        XCTAssertFalse(app.buttons["通話を終了"].waitForExistence(timeout: 3), "キャンセルしたのにニュースの会話が始まりました")
+    }
+
     func testCalendarConsent() {
         app.launchArguments.append("--ui-test-settings")
         app.launch()

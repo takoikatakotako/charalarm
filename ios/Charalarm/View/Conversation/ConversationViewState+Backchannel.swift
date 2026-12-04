@@ -8,7 +8,8 @@ extension ConversationViewState {
             try await repository.synthesize(text: text)
         }
         backchannelVoices = voices
-        Task { await voices.prepare() }
+        // 通話を終えたら止められるよう持っておく（cleanupResources で止めてから合成器を解放する）
+        backchannelPrepareTask = Task { await voices.prepare() }
     }
 
     /// ユーザーが話し終えたら、返事を待つあいだに相づちを流す。返事の声を流す前に終わるのを待つこと

@@ -174,6 +174,8 @@ struct TopConversationChara: Identifiable {
     /// 話題のニュースを、キャラに読んでもらう
     @MainActor
     func readTrendNews(_ news: [TrendNews]) async {
+        // 読み上げのあとそのまま会話になるので、電話と同じく年齢の確認と残りを先に確かめる
+        guard await confirmAgeIfNeeded(), await hasCallsLeft() else { return }
         if needsRewardedAd(for: .trendNews) {
             // 話題の画面（シート）が閉じきってから聞く
             try? await Task.sleep(for: .milliseconds(600))
@@ -323,6 +325,8 @@ struct TopConversationChara: Identifiable {
             return
         }
 
+        // どの入口から来ても、年齢の確認に答えていなければ会話を始めない（入口で聞いているので、ふつうはそのまま通る）
+        guard await confirmAgeIfNeeded() else { return }
         isPreparingCall = true
         defer { isPreparingCall = false }
         do {
