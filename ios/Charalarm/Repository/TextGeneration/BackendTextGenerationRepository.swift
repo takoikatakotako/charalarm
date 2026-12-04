@@ -16,9 +16,22 @@ struct BackendTextGenerationRepository: TextGenerationRepository {
         charaID: String,
         language: ConversationLanguage,
         inputs: [ChatMessage],
-        todayEvents todayEventsPolicy: TodayEventsPolicy,
+        todayEvents: TodayEventsPolicy,
         onFiller: @escaping @MainActor (String) -> Void
     ) async throws -> String {
+        try await generateResponseWithVoice(
+            charaID: charaID, language: language, inputs: inputs, todayEvents: todayEvents, wantsVoice: false, onFiller: onFiller
+        ).text
+    }
+
+    func generateResponseWithVoice(
+        charaID: String,
+        language: ConversationLanguage,
+        inputs: [ChatMessage],
+        todayEvents todayEventsPolicy: TodayEventsPolicy,
+        wantsVoice: Bool,
+        onFiller: @escaping @MainActor (String) -> Void
+    ) async throws -> GeneratedResponse {
         guard let userID = keychainRepository.getUserID(),
               let authToken = keychainRepository.getAuthToken() else {
             throw ConversationError.notAuthenticated
@@ -50,10 +63,11 @@ struct BackendTextGenerationRepository: TextGenerationRepository {
 
         let response = try await apiRepository.postChat(
             userID: userID, authToken: authToken, charaID: charaID, language: language,
-            capabilities: capabilities, todayEvents: todayEvents, weatherRegion: weatherRegion, messages: inputs, context: .current()
+            capabilities: capabilities, todayEvents: todayEvents, weatherRegion: weatherRegion, messages: inputs, context: .current(),
+            voice: wantsVoice
         )
         guard response.type == "toolCall", let calls = response.calls, !calls.isEmpty else {
-            return response.message
+            return GeneratedResponse(text: response.message, firstVoice: response.firstVoice)
         }
 
         // 道具を使うあいだのひとことを先に話してもらい、そのあいだに道具を実行する
@@ -66,9 +80,9 @@ struct BackendTextGenerationRepository: TextGenerationRepository {
 
         let finalResponse = try await apiRepository.postChat(
             userID: userID, authToken: authToken, charaID: charaID, language: language,
-            capabilities: capabilities, messages: messages, context: .current()
+            capabilities: capabilities, messages: messages, context: .current(), voice: wantsVoice
         )
-        return finalResponse.message
+        return GeneratedResponse(text: finalResponse.message, firstVoice: finalResponse.firstVoice)
     }
 
     /// 端末の道具を実行する。知らない道具はエラーとして返す

@@ -101,6 +101,10 @@ class AppDelegateModel {
     /// サーバの知らせ（true / false）があればそれに従う。サーバで会話を止めたキャラは、端末の古い情報があっても録音ボイスで出る。
     /// 知らせが無いとき（古いサーバなど）だけ、端末に保存したキャラ情報と、録音ボイスが付いていないかで決める
     private var answersWithConversation: Bool {
+        // 年齢の確認（13歳以上）に答えていない人は、会話せず録音ボイスで出る
+        guard AgeConfirmation.isConfirmed else {
+            return false
+        }
         if let conversation {
             return conversation
         }

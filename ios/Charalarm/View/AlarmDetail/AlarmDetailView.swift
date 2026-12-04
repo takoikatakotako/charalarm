@@ -61,7 +61,16 @@ struct AlarmDetailView: View {
                     Text(viewState.selectedCharaCall?.message ?? String(localized: "alarm-random"))
                 }
 
-                morningCallSection
+                // アラーム専用のキャラは電話でお話ししないので、電話の設定を出さない (#252)。ランダムのときは出す
+                if viewState.selectedChara?.supportsConversation ?? true {
+                    morningCallSection
+                } else {
+                    Section {
+                        Text(String(localized: "alarm-chara-alarm-only"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                }
 
                 if viewState.type == .edit {
                     Section {

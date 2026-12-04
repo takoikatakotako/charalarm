@@ -8,6 +8,8 @@ enum VoicevoxError: Error, LocalizedError {
     case synthesizerLoadVoiceModelFailed
     case synthesizerTextToSpeechFailed
     case waveBufferNil
+    /// 解放したあとに合成しようとした（通話を終えたあとの相づちの用意など）
+    case synthesizerNotReady
 
     var errorDescription: String? {
         switch self {
@@ -25,6 +27,8 @@ enum VoicevoxError: Error, LocalizedError {
             "Synthesizer Text to Speech Failed"
         case .waveBufferNil:
             "Wave Buffer is nil"
+        case .synthesizerNotReady:
+            "Synthesizer Not Ready"
         }
     }
 }

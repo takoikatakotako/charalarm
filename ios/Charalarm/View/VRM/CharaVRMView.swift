@@ -20,6 +20,7 @@ struct CharaVRMView: View {
                 VRMWebView(
                     modelFileURL: localModelFileURL,
                     framing: framing,
+                    settingsJSON: VRMSettingsStore.json(for: modelFileURL),
                     expression: expression,
                     mouthTrack: mouthTrack,
                     onLoaded: { isLoaded = true },

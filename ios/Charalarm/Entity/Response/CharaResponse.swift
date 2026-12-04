@@ -32,6 +32,8 @@ struct CharaTapLineResponse: Response {
 struct CharaAppearanceResponse: Response {
     let type: String
     let modelFileURL: URL?
+    /// 3D モデルの口パク・表情の動き方 (#366)。無ければビューアがモデルを見て決める
+    let vrmSettings: VRMSettings?
 }
 
 /// 会話の設定。キャラの人格プロンプトと Gemini の声はサーバだけが持つ。

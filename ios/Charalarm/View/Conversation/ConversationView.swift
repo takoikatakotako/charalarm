@@ -6,6 +6,8 @@ struct ConversationView: View {
     @State private var viewState: ConversationViewState
     @Environment(\.dismiss) private var dismiss
     @AppStorage(TopBackground.defaultsKey) private var selectedBackground = TopBackground.washitsu.rawValue
+    /// 報告するキャラの返事（#378）。入れるとシートを出す
+    @State private var reportTarget: ReplyReportTarget?
     private let topic: ConversationTopic
 
     init(
@@ -40,6 +42,9 @@ struct ConversationView: View {
         }
         .onDisappear {
             viewState.teardown()
+        }
+        .sheet(item: $reportTarget) { target in
+            ReplyReportView(target: target)
         }
         .onChange(of: viewState.shouldDismiss) { _, shouldDismiss in
             if shouldDismiss {
@@ -126,11 +131,29 @@ struct ConversationView: View {
                 }
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.85))
+                // AI が作った返事と声であることを出す (#378)
+                AIGeneratedLabel()
+                    .foregroundStyle(.white.opacity(0.75))
             }
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.4), radius: 4)
 
             Spacer()
+
+            // キャラの返事を報告する (#378)。話し始めてから出す
+            if let target = viewState.reportTarget {
+                Button {
+                    reportTarget = target
+                } label: {
+                    Image(systemName: "flag")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(.black.opacity(0.35), in: Circle())
+                }
+                .accessibilityLabel(String(localized: "conversation-report"))
+                .accessibilityIdentifier("conversation-report")
+            }
         }
         .padding(.top, 8)
     }

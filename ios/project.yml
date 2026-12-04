@@ -245,7 +245,7 @@ targets:
           GAD_APPLICATION_IDENTIFER: ca-app-pub-5587141252700968~9053558907
           ADMOB_ALARM_LIST: ca-app-pub-5587141252700968/8220227024
           ADMOB_CONFIG: ca-app-pub-5587141252700968/1355204268
-          ADMOB_REWARDED: ""
+          ADMOB_REWARDED: ca-app-pub-5587141252700968/5768995013
           SUBSCRIPTION_PRODUCT_ID: charalarm.production.monthly.subscription
           REVENUECAT_API_KEY: appl_dNttgRwTiwhvBjDEkCeRnAUWspi
         Release:
@@ -255,7 +255,7 @@ targets:
           GAD_APPLICATION_IDENTIFER: ca-app-pub-5587141252700968~9053558907
           ADMOB_ALARM_LIST: ca-app-pub-5587141252700968/8220227024
           ADMOB_CONFIG: ca-app-pub-5587141252700968/1355204268
-          ADMOB_REWARDED: ""
+          ADMOB_REWARDED: ca-app-pub-5587141252700968/5768995013
           SUBSCRIPTION_PRODUCT_ID: charalarm.production.monthly.subscription
           REVENUECAT_API_KEY: appl_dNttgRwTiwhvBjDEkCeRnAUWspi
 

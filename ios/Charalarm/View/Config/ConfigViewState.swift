@@ -102,12 +102,12 @@ import SwiftUI
     private let apiRepository = APIRepository()
     private let authUseCase = AuthUseCase()
 
-    var isShowingADs: Bool {
-        if userDefaultsRepository.getEnablePremiumPlan() {
-            return false
-        } else {
-            return true
-        }
+    /// 広告を出すか（プレミアムでない）。端末に置いたプレミアムの状態は変わっても画面が気づかないので、
+    /// 画面を出したときと、購入の画面を閉じたときに読み直す (#376)
+    private(set) var isShowingADs = !UserDefaultsRepository().getEnablePremiumPlan()
+
+    func reloadPremiumPlan() {
+        isShowingADs = !userDefaultsRepository.getEnablePremiumPlan()
     }
 
     var versionString: String {

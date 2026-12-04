@@ -7,6 +7,8 @@ import AppTrackingTransparency
     var creatingAccount = false
     var showingAlert = false
     var alertMessage = ""
+    /// 「13歳以上です」にチェックした
+    var isAgeConfirmed = false
 
     private let userID = UUID()
     private let authToken = UUID()
@@ -14,7 +16,7 @@ import AppTrackingTransparency
     private let apiRepository = APIRepository()
 
     func signUp() {
-        guard !creatingAccount else {
+        guard !creatingAccount, isAgeConfirmed else {
             return
         }
 
@@ -48,6 +50,7 @@ import AppTrackingTransparency
                     try await apiRepository.postPushTokenAddVoIPPushToken(userID: userID.uuidString, authToken: authToken.uuidString, pushToken: voipPushToken)
                 }
 
+                AgeConfirmation.confirm()
                 accountCreated = true
             } catch {
                 alertMessage = String(localized: "tutorial-failed-to-save-user-information")

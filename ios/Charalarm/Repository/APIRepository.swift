@@ -152,12 +152,33 @@ extension APIRepository {
 
 extension APIRepository {
     /// キャラとの会話応答を backend `/chat` から取得する。
-    func postChat(userID: String, authToken: String, charaID: String, language: ConversationLanguage, capabilities: [String], todayEvents: String? = nil, weatherRegion: String? = nil, messages: [ChatMessage], context: ChatContext) async throws -> ChatResponse {
+    func postChat(userID: String, authToken: String, charaID: String, language: ConversationLanguage, capabilities: [String], todayEvents: String? = nil, weatherRegion: String? = nil, messages: [ChatMessage], context: ChatContext, voice: Bool = false) async throws -> ChatResponse {
         let path = "/chat"
         let url = try createURL(path: path)
         let requestHeader: [String: String] = APIHeader.createAuthorizationRequestHeader(userID: userID, authToken: authToken)
-        let requestBody: Encodable? = ChatRequest(charaID: charaID, language: language.rawValue, capabilities: capabilities, todayEvents: todayEvents, weatherRegion: weatherRegion, messages: messages, context: context)
+        let requestBody: Encodable? = ChatRequest(charaID: charaID, language: language.rawValue, capabilities: capabilities, todayEvents: todayEvents, weatherRegion: weatherRegion, messages: messages, context: context, voice: voice)
         return try await APIClient().request(url: url, httpMethod: .post, requestHeader: requestHeader, requestBody: requestBody)
+    }
+
+    /// 今日のおしゃべりの残り (#376)
+    func getUsage(userID: String, authToken: String) async throws -> UsageResponse {
+        let url = try createURL(path: "/usage")
+        let requestHeader: [String: String] = APIHeader.createAuthorizationRequestHeader(userID: userID, authToken: authToken)
+        return try await APIClient().request(url: url, httpMethod: .get, requestHeader: requestHeader, requestBody: nil)
+    }
+
+    /// 広告を見たのでおしゃべりを増やしてもらう（development だけ受け付ける。ほかの環境は AdMob の知らせで増える）
+    func postUsageAdReward(userID: String, authToken: String) async throws -> UsageResponse {
+        let url = try createURL(path: "/usage/ad-reward")
+        let requestHeader: [String: String] = APIHeader.createAuthorizationRequestHeader(userID: userID, authToken: authToken)
+        return try await APIClient().request(url: url, httpMethod: .post, requestHeader: requestHeader, requestBody: nil)
+    }
+
+    /// 問い合わせ・返事の報告を送る。サーバが運営（Slack）に届ける
+    func postContact(userID: String, authToken: String, request: ContactRequest) async throws {
+        let url = try createURL(path: "/contact")
+        let requestHeader: [String: String] = APIHeader.createAuthorizationRequestHeader(userID: userID, authToken: authToken)
+        try await APIClient().request(url: url, httpMethod: .post, requestHeader: requestHeader, requestBody: request)
     }
 
     /// キャラの発話を backend `/tts`（Gemini TTS）で音声（WAV）にする。

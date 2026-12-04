@@ -47,15 +47,32 @@ struct TopView: View {
                                 viewState.selectWeatherRegion(region)
                             }
 
-                            // キャラが今日の予定を読み上げる
-                            Button {
-                                Task {
-                                    await viewState.todayScheduleButtonTapped()
+                            // 今日のおしゃべりの残り（アラーム専用のキャラでは出さない）。押すと、尽きていれば案内
+                            if !viewState.isAlarmOnlyChara, let usage = viewState.usage, usage.limited {
+                                Button {
+                                    if usage.isEmpty {
+                                        viewState.showingUsageLimitPrompt = true
+                                    }
+                                } label: {
+                                    TopPillLabel(
+                                        systemImageName: "bubble.left.and.bubble.right.fill",
+                                        text: String(format: String(localized: "usage-remaining"), usage.remainingCalls)
+                                    )
                                 }
-                            } label: {
-                                TopPillLabel(systemImageName: "calendar", text: String(localized: "top-today-schedule"))
+                                .accessibilityIdentifier("usage-remaining")
                             }
-                            .disabled(viewState.isPreparingCall)
+
+                            // キャラが今日の予定を読み上げる（アラーム専用のキャラでは出さない）
+                            if !viewState.isAlarmOnlyChara {
+                                Button {
+                                    Task {
+                                        await viewState.todayScheduleButtonTapped()
+                                    }
+                                } label: {
+                                    TopPillLabel(systemImageName: "calendar", text: String(localized: "top-today-schedule"))
+                                }
+                                .disabled(viewState.isPreparingCall)
+                            }
                         }
                     }
 
@@ -115,14 +132,17 @@ struct TopView: View {
                             TopButtonContent(systemImageName: "alarm.fill", title: String(localized: "top-alarm"))
                         }
 
-                        Button {
-                            Task {
-                                await viewState.callButtonTapped()
+                        // アラーム専用のキャラでは電話のボタンを出さない
+                        if !viewState.isAlarmOnlyChara {
+                            Button {
+                                Task {
+                                    await viewState.callButtonTapped()
+                                }
+                            } label: {
+                                TopButtonContent(systemImageName: "phone.fill", title: String(localized: "top-call"))
                             }
-                        } label: {
-                            TopButtonContent(systemImageName: "phone.fill", title: String(localized: "top-call"))
+                            .disabled(viewState.isPreparingCall)
                         }
-                        .disabled(viewState.isPreparingCall)
 
                         Button {
                             viewState.configButtonTapped()
@@ -149,6 +169,14 @@ struct TopView: View {
         .onAppear {
             viewState.onAppear()
             viewState.preloadRewardedAd()
+            #if DEBUG
+            // 年齢の確認の UI テスト: 話題のニュースから会話を始める入口を、ニュースが無くても試せるように
+            if ProcessInfo.processInfo.arguments.contains("--ui-test-trend-news") {
+                Task {
+                    await viewState.readTrendNews([TrendNews(id: "ui-test", title: "UI テスト", summary: "UI テストのニュース")])
+                }
+            }
+            #endif
         }
         .alert(
             viewState.alert?.message ?? "",
@@ -173,6 +201,27 @@ struct TopView: View {
         } message: { feature in
             Text(viewState.isRewardedPromptAfterFreeUse ? feature.afterFreeUseMessage : feature.promptMessage)
         }
+        // 今日のおしゃべりが尽きた (#376)
+        .alert(String(localized: "usage-limit-title"), isPresented: $viewState.showingUsageLimitPrompt) {
+            if viewState.canWatchAdForCalls {
+                Button(String(localized: "rewarded-watch")) {
+                    viewState.watchAdForCalls()
+                }
+            }
+            Button(String(localized: "usage-limit-premium")) {
+                viewState.showSubscription()
+            }
+            Button(String(localized: "common-close"), role: .cancel) {}
+        } message: {
+            Text(viewState.usageLimitMessage)
+        }
+        .sheet(isPresented: $viewState.showingAgeConfirmation, onDismiss: {
+            viewState.ageConfirmationAnswered(false)
+        }) {
+            AgeConfirmationView { agreed in
+                viewState.ageConfirmationAnswered(agreed)
+            }
+        }
         .fullScreenCover(item: $viewState.conversationChara) {
             viewState.conversationDismissed()
         } content: { chara in
@@ -180,6 +229,8 @@ struct TopView: View {
         }
         .sheet(item: $viewState.sheet) {
             viewState.checkUnreadNews()
+            // プレミアムに入ったかもしれないので、おしゃべりの残りを読み直す
+            Task { await viewState.refreshUsage() }
         } content: { item in
             switch item {
             case .news:
@@ -197,6 +248,8 @@ struct TopView: View {
                 AlarmListView()
             case .config:
                 ConfigView(viewState: ConfigViewState())
+            case .subscription:
+                SubscriptionView(viewState: SubscriptionViewState())
             }
         }
     }

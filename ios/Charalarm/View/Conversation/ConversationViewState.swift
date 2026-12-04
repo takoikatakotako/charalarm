@@ -49,9 +49,9 @@ final class ConversationViewState: NSObject {
     /// キャラの会話の設定。会話を始めるときにサーバから取得する。
     private var conversation: CharaConversation?
     /// 会話の言語。設定で選んだ言語をキャラが話せればその言語、話せなければキャラの言語
-    private var language: ConversationLanguage = .japanese
+    private(set) var language: ConversationLanguage = .japanese
     /// 声はキャラごとに決まるので、会話の設定を取得してから作る。テストでは外から渡せる。
-    private var textToSpeechRepository: TextToSpeechRepository?
+    private(set) var textToSpeechRepository: TextToSpeechRepository?
     private let textGenerationRepository: TextGenerationRepository
     private let apiRepository = APIRepository()
 
@@ -102,8 +102,14 @@ final class ConversationViewState: NSObject {
     var isTimeUp = false
     /// 電話を切る・画面を閉じるのを頼んだ（手動の終了と時間切れが重なっても二度頼まない）
     var isEndRequested = false
-    private var chatMessages: [ChatMessage] = []
+    private(set) var chatMessages: [ChatMessage] = []
     var mainTask: Task<Void, Never>?
+    /// 相づちの声と、流している相づち (#324)
+    var backchannelVoices: BackchannelVoices?
+    var backchannelTask: Task<Void, Never>?
+    var backchannelPrepareTask: Task<Void, Never>?
+    /// サーバが返事と一緒に作った最初の文の声。その返事を流すときに使う (#324)
+    var prefetchedVoice: ChatFirstVoice?
 
     // MARK: - Initialization
 
@@ -361,6 +367,7 @@ final class ConversationViewState: NSObject {
             finishConversation()
             return
         }
+        prepareBackchannel()
         try await conversationLoop()
     }
 
@@ -390,6 +397,8 @@ final class ConversationViewState: NSObject {
             return
         }
 
+        // 返事を待つあいだ、相づちを流す
+        playBackchannel()
         status = .generatingScript
         let response = try await generateResponse()
         guard !isFinished else { return }
@@ -407,17 +416,20 @@ final class ConversationViewState: NSObject {
     private func generateResponse(todayEvents: TodayEventsPolicy = .none) async throws -> String {
         CharalarmLogger.breadcrumb("返事: 作る messages=\(chatMessages.count)")
         var fillerTask: Task<Void, Never>?
-        let response = try await textGenerationRepository.generateResponse(
+        let response = try await textGenerationRepository.generateResponseWithVoice(
             charaID: charaID,
             language: language,
             inputs: chatMessages,
-            todayEvents: todayEvents
+            todayEvents: todayEvents,
+            // サーバで声を作るキャラなら、最初の文の声も一緒にもらう
+            wantsVoice: textToSpeechRepository is BackendTextToSpeechRepository
         ) { [weak self] filler in
             guard let self else { return }
             let filler = self.applyExpression(filler)
             self.text = filler
             CharalarmLogger.breadcrumb("返事: カレンダーを見るひとこと chars=\(filler.count)")
             fillerTask = Task {
+                await self.waitForBackchannel()
                 do {
                     try await self.synthesizeAndPlayVoiceInChunks(from: filler, interruptible: false)
                 } catch {
@@ -426,9 +438,11 @@ final class ConversationViewState: NSObject {
                 }
             }
         }
-        // ひとことを話し終えてから返事を話す
+        // ひとことを話し終えてから返事を話す。相づちを流していたら、それも終わってから
         await fillerTask?.value
-        let text = applyExpression(response)
+        await waitForBackchannel()
+        let text = applyExpression(response.text)
+        prefetchedVoice = response.firstVoice
         CharalarmLogger.breadcrumb("返事: できた chars=\(text.count) expression=\(expression.rawValue)")
         return text
     }
@@ -478,28 +492,23 @@ final class ConversationViewState: NSObject {
         }
     }
 
-    private func synthesizeVoice(from script: String) async throws -> Data {
-        guard let textToSpeechRepository = textToSpeechRepository else {
-            throw ConversationError.notConversationChara
-        }
-        status = .synthesizingVoice
-        do {
-            return try await textToSpeechRepository.synthesize(text: script)
-        } catch {
-            CharalarmLogger.breadcrumb("声: 合成に失敗 chars=\(script.count)")
-            throw error
-        }
-    }
-
     /// キャラの返事をチャンクに分けて、合成しながら流す。
     /// interruptible なら、流している最中に話しかけられたら止め、会話の履歴をそこまでに縮める。
     private func synthesizeAndPlayVoiceInChunks(from text: String, interruptible: Bool = true) async throws {
-        let chunks = TextChunker.split(text)
+        let prefetched = takePrefetchedVoice(for: text)
+        let chunks = Self.voiceChunks(for: text, prefetched: prefetched)
         guard !chunks.isEmpty else { return }
         CharalarmLogger.breadcrumb("声: 流す chunks=\(chunks.map(\.count))")
 
         isBargedIn = false
-        var currentAudioData: Data? = try await synthesizeVoice(from: chunks[0])
+        // 合成は 2 つ先まで先に始めておく（最初の短い声のあと、続きを待つ間が空かないように）
+        let queue = VoiceSynthesisQueue(chunks: chunks, firstAudio: prefetched?.audio) { [weak self] chunk in
+            guard let self else { throw CancellationError() }
+            return try await self.synthesizeVoice(from: chunk)
+        }
+        defer { queue.cancelAll() }
+        queue.start(through: 1)
+        let firstAudioData = try await queue.audio(at: 0)
         guard !isFinished, !isStopped, !didPlayFallbackVoice else { return }
         // 着信音を流したまま聞くと、着信音を話しかけと取り違えるので、止めてから聞く
         stopRingtone()
@@ -517,15 +526,14 @@ final class ConversationViewState: NSObject {
         var playedCount = 0
         for i in 0..<chunks.count {
             guard !isFinished, !isStopped, !isBargedIn, !didPlayFallbackVoice else { break }
-            // 次のチャンクを並行合成しつつ現在のチャンクを再生（レイテンシ隠蔽）
-            async let nextAudio: Data? = i + 1 < chunks.count ? synthesizeVoice(from: chunks[i + 1]) : nil
-            if let audioData = currentAudioData {
-                try await playVoice(audioData)
-            }
+            // 流しているあいだに、2 つ先までの合成を進める
+            queue.start(through: i + 2)
+            let audioData = i == 0 ? firstAudioData : try await queue.audio(at: i)
+            guard !isFinished, !isStopped, !isBargedIn, !didPlayFallbackVoice else { break }
+            try await playVoice(audioData)
             if !isBargedIn {
                 playedCount += 1
             }
-            currentAudioData = try await nextAudio
         }
 
         if isBargedIn {
@@ -545,27 +553,15 @@ final class ConversationViewState: NSObject {
         chatMessages[index] = ChatMessage(role: .assistant, content: (playedText.isEmpty ? "" : playedText + "…") + note)
     }
 
-    /// ユーザーの話を聞いて会話するか。「今日の予定」は読み上げるだけで、マイクも使わない
-    var listensToUser: Bool {
-        if case .todaySchedule = topic { return false }
-        return true
-    }
-
-    /// 画面を閉じたか、停止ボタンでこの流れを止めた
-    var isFinished: Bool {
-        shouldDismiss || Task.isCancelled
-    }
-
-    /// ユーザーが話した回数
-    private var userTurnCount: Int {
-        chatMessages.filter { $0.role == ChatMessage.Role.user.rawValue }.count
-    }
-
     // MARK: - Cleanup
 
     private func cleanupResources() {
         mainTask?.cancel()
         mainTask = nil
+        // 相づちの用意を止める。合成の最中なら、合成器の解放はその合成が終わるまで待つ (VoicevoxRepository のロック)
+        backchannelPrepareTask?.cancel()
+        backchannelPrepareTask = nil
+        backchannelTask?.cancel()
 
         if let engineConfigurationObserver {
             NotificationCenter.default.removeObserver(engineConfigurationObserver)

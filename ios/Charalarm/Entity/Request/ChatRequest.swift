@@ -14,6 +14,8 @@ struct ChatRequest: Encodable {
     let weatherRegion: String?
     let messages: [ChatMessage]
     let context: ChatContext
+    /// 返事の最初の文の声も一緒にほしいか（サーバで声を作るキャラだけ）。/tts の往復が 1 回減る (#324)
+    var voice = false
 }
 
 /// 端末のその場の情報。サーバが「今日は何曜日の何時か」をキャラに伝えるのに使う。

@@ -14,6 +14,36 @@ protocol TextGenerationRepository {
         todayEvents: TodayEventsPolicy,
         onFiller: @escaping @MainActor (String) -> Void
     ) async throws -> String
+
+    /// 返事の最初の文の声も一緒にもらう版 (#324)。wantsVoice が false か、対応しない実装なら声は nil
+    func generateResponseWithVoice(
+        charaID: String,
+        language: ConversationLanguage,
+        inputs: [ChatMessage],
+        todayEvents: TodayEventsPolicy,
+        wantsVoice: Bool,
+        onFiller: @escaping @MainActor (String) -> Void
+    ) async throws -> GeneratedResponse
+}
+
+/// 返事と、サーバが一緒に作った最初の文の声
+struct GeneratedResponse {
+    let text: String
+    let firstVoice: ChatFirstVoice?
+}
+
+extension TextGenerationRepository {
+    func generateResponseWithVoice(
+        charaID: String,
+        language: ConversationLanguage,
+        inputs: [ChatMessage],
+        todayEvents: TodayEventsPolicy,
+        wantsVoice: Bool,
+        onFiller: @escaping @MainActor (String) -> Void
+    ) async throws -> GeneratedResponse {
+        let text = try await generateResponse(charaID: charaID, language: language, inputs: inputs, todayEvents: todayEvents, onFiller: onFiller)
+        return GeneratedResponse(text: text, firstVoice: nil)
+    }
 }
 
 /// 今日の予定を先に送るか（カレンダーの許可があるときだけ送る）。

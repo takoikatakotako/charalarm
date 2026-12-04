@@ -4,6 +4,8 @@ import SwiftUI
 struct TodayScheduleView: View {
     let viewState: ConversationViewState
     @State private var showingCalendarSelection = false
+    /// 報告するキャラの返事（#378）
+    @State private var reportTarget: ReplyReportTarget?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,6 +35,9 @@ struct TodayScheduleView: View {
                 viewState.reloadTodayEvents()
             }
         }
+        .sheet(item: $reportTarget) { target in
+            ReplyReportView(target: target)
+        }
         .sheet(isPresented: $showingCalendarSelection, onDismiss: {
             viewState.reloadTodayEvents()
         }) {
@@ -57,6 +62,8 @@ struct TodayScheduleView: View {
                     .foregroundStyle(Color.brand)
                 Text(Date.now.formatted(.dateTime.month().day().weekday(.wide)))
                     .font(.title2.bold())
+                AIGeneratedLabel()
+                    .foregroundStyle(.secondary)
             }
             Spacer()
             Button {
@@ -67,6 +74,16 @@ struct TodayScheduleView: View {
                     .frame(width: 44, height: 44)
             }
             .accessibilityLabel(String(localized: "calendar-selection-title"))
+            if let target = viewState.reportTarget {
+                Button {
+                    reportTarget = target
+                } label: {
+                    Image(systemName: "flag")
+                        .font(.title3)
+                        .frame(width: 44, height: 44)
+                }
+                .accessibilityLabel(String(localized: "conversation-report"))
+            }
             Button {
                 viewState.endButtonTapped()
             } label: {
