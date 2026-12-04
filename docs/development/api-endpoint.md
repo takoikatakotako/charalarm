@@ -29,7 +29,36 @@ AUTH="Authorization: Basic $(echo -n $USER_ID:$AUTH_TOKEN | base64)"
 
 - `CHARALARM_APP_CHECK_MODE` が `monitor` なら記録するだけ、`enforce` なら `/chat`・`/tts`・`/weather` で正しいトークンの無いリクエストを 401 で弾く
 - `/user/signup` は 4.x のアプリ (トークンを送らない) も呼ぶので、`enforce` でも記録するだけ
-- Simulator は App Attest を使えないので、デバッグ用のトークン (Xcode のコンソールに出る) を Firebase のコンソールに登録して使う
+- Firebase の公開鍵を取れないなど、サーバ側の問題で確かめられないときは弾かずに通す (`app check unavailable` のログ)
+
+環境ごとの設定 (Terraform の `app_check_mode`):
+
+| 環境 | モード | メモ |
+|---|---|---|
+| Development | `enforce` | 2026-12-04 から。それまでの記録で、実機からの `/chat`・`/tts`・`/weather` はすべて `ok` だった |
+| Staging | `off` | `ios/Config/Staging/GoogleService-Info.plist` の Bundle ID がアプリ (`com.charalarm.staging`) と合っていないので、直してから `monitor` にする |
+| Production | `off` | 5.0.0 のリリースのあと、`monitor` で記録を見てから `enforce` にする |
+
+記録の見方 (CloudWatch Logs Insights、ロググループ `/aws/lambda/charalarm-api`):
+
+```
+filter msg like /app check/
+| stats count(*) as n by path, result, reason
+```
+
+#### Simulator で使う
+
+Simulator は App Attest を使えないので、デバッグ用の仕組み (`AppCheckDebugProvider`) でトークンを出す。
+`enforce` の環境では、登録していない Simulator からの `/chat`・`/tts`・`/weather` は 401 になる (アラームの電話なら録音ボイスに切り替わる)。
+
+1. Simulator でアプリを起動すると、Xcode のコンソールに次のように出る
+   `[AppCheckCore][I-GAC004001] App Check debug token: 'XXXXXXXX-XXXX-...'.`
+2. Firebase のコンソールで、その環境のプロジェクト → App Check → アプリ → 「デバッグトークンを管理」に登録する
+3. アプリを起動し直す
+
+デバッグトークンは秘密の値なので、リポジトリやログ・チャットに残さない。
+Simulator を消したりアプリを入れ直したりすると新しいトークンになるので、もう一度登録する。
+同じトークンを使い続けたいときは、手元の Xcode のスキームの環境変数 `FIRAAppCheckDebugToken` に登録済みのトークンを入れる (スキームの変更はコミットしない)。
 
 成功・失敗だけを返すエンドポイントは `{"message": "..."}` を返します。認証に失敗すると 401 です。
 
