@@ -77,6 +77,30 @@ func TestGeminiClientChat(t *testing.T) {
 	assert.Equal(t, "/v1/projects/sandbox/locations/global/publishers/google/models/gemini-3.1-flash-lite:generateContent", gotPath)
 	assert.Equal(t, "MINIMAL", gotBody["generationConfig"].(map[string]any)["thinkingConfig"].(map[string]any)["thinkingLevel"])
 	assert.NotNil(t, gotBody["systemInstruction"])
+	// 安全フィルタをはっきり指定する (新しいモデルは既定がオフ)
+	settings := gotBody["safetySettings"].([]any)
+	assert.Len(t, settings, 4)
+	for _, setting := range settings {
+		assert.Equal(t, "BLOCK_MEDIUM_AND_ABOVE", setting.(map[string]any)["threshold"])
+	}
+}
+
+func TestGeminiClientChatBlocked(t *testing.T) {
+	for name, body := range map[string]string{
+		"返事が止められた":    `{"candidates":[{"content":{"role":"model","parts":[]},"finishReason":"SAFETY"}]}`,
+		"問い合わせが止められた": `{"promptFeedback":{"blockReason":"PROHIBITED_CONTENT"}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(body))
+			}))
+			defer server.Close()
+
+			client := &GeminiClient{Project: "sandbox", Model: "m", Endpoint: server.URL, HTTPClient: server.Client()}
+			_, err := client.Chat(context.Background(), []Message{{Role: RoleUser, Content: "x"}})
+			assert.ErrorIs(t, err, ErrBlocked)
+		})
+	}
 }
 
 func TestGeminiClientChatError(t *testing.T) {

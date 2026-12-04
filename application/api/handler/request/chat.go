@@ -38,6 +38,8 @@ type Chat struct {
 	Language string `json:"language"`
 	// Capabilities は端末で使える道具 (例: calendar.read)。許可がないものは含めない。
 	Capabilities []string `json:"capabilities"`
+	// Voice は返事の最初の文の声も一緒にほしいか。古いアプリは送らない (false)
+	Voice bool `json:"voice"`
 	// TodayEvents は今日の予定 (タイトルと時刻の JSON)。電話の最初のひとことで、ユーザーが設定でオンにしているときだけ送られる
 	TodayEvents string `json:"todayEvents"`
 	// WeatherRegion は天気を伝える地域 (都道府県コード "01"〜"47")。電話の最初のひとことで、ユーザーが設定で地域を選んでいるときだけ送られる

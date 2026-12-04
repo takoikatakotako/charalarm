@@ -18,6 +18,7 @@ import (
 	"github.com/takoikatakotako/charalarm/api/service/weather"
 	"github.com/takoikatakotako/charalarm/environment"
 	"github.com/takoikatakotako/charalarm/infrastructure"
+	"github.com/takoikatakotako/charalarm/infrastructure/slack"
 )
 
 func main() {
@@ -87,9 +88,14 @@ func main() {
 	usageLimitEnv := environment.LoadUsageLimitEnvironment()
 	usageLimit := &service.UsageLimit{
 		AWS:               awsRepository,
-		DailyChat:         usageLimitEnv.DailyChat,
-		DailyTTSChars:     usageLimitEnv.DailyTTSChars,
-		PremiumMultiplier: usageLimitEnv.PremiumMultiplier,
+		DailyCalls:        usageLimitEnv.DailyCalls,
+		PremiumDailyCalls: usageLimitEnv.PremiumDailyCalls,
+		CallChat:          usageLimitEnv.CallChat,
+		CallTTSChars:      usageLimitEnv.CallTTSChars,
+		NewUserDays:       usageLimitEnv.NewUserDays,
+		NewUserMultiplier: usageLimitEnv.NewUserMultiplier,
+		AdRewardCalls:     usageLimitEnv.AdRewardCalls,
+		MaxAdRewards:      usageLimitEnv.MaxAdRewards,
 	}
 	chatService := service.Chat{
 		AWS:       awsRepository,
@@ -121,6 +127,11 @@ func main() {
 		Voice: tts.Voice{Model: ttsEnv.Model, Name: ttsEnv.Voice},
 		Usage: usageLimit,
 	}
+	contactService := service.Contact{AWS: awsRepository}
+	if contactEnv := environment.LoadContactEnvironment(); contactEnv.SlackBotToken != "" && contactEnv.SlackChannelID != "" {
+		contactService.Sender = slack.Client{Token: contactEnv.SlackBotToken, ChannelID: contactEnv.SlackChannelID}
+		contactService.Label = contactEnv.Label
+	}
 	revenueCatEnv := environment.LoadRevenueCatEnvironment()
 	revenueCatService := service.RevenueCat{
 		AWS:           awsRepository,
@@ -128,6 +139,15 @@ func main() {
 	}
 	if gcpHTTPClient != nil {
 		textToSpeechService.Client = tts.NewGeminiClient(gcpEnv.Project, gcpHTTPClient)
+	}
+	// /chat は頼まれたら返事の最初の文の声も一緒に返す (/tts の往復を 1 回減らす)
+	chatService.TTS = &textToSpeechService
+	// 今日のおしゃべりの残りと、広告で増やす (#376)
+	usageService := service.Usage{
+		AWS:     awsRepository,
+		Limit:   usageLimit,
+		Keys:    &service.AdMobKeys{URL: service.AdMobKeysURL},
+		FromApp: usageLimitEnv.AdRewardFromApp,
 	}
 
 	// handler
@@ -157,6 +177,9 @@ func main() {
 	}
 	weatherHandler := handler.Weather{
 		Service: weatherService,
+	}
+	contactHandler := handler.Contact{
+		Service: contactService,
 	}
 	revenueCatHandler := handler.RevenueCat{
 		Service:       revenueCatService,
@@ -220,6 +243,15 @@ func main() {
 
 	// webhook (RevenueCat からの購入・更新・期限切れの知らせ)
 	e.POST("/webhook/revenuecat", revenueCatHandler.WebhookPost)
+
+	// 今日のおしゃべりの残り・広告で増やす (#376)。AdMob の知らせは署名を確かめる
+	usageHandler := handler.Usage{Service: usageService}
+	e.GET("/usage", usageHandler.UsageGet, appCheck.Monitor)
+	e.POST("/usage/ad-reward", usageHandler.AdRewardPost, appCheck.Monitor)
+	e.GET("/webhook/admob-reward", usageHandler.AdMobRewardGet)
+
+	// 問い合わせ・返事の報告 (Slack に届ける。トークンはサーバだけが持つ)
+	e.POST("/contact", contactHandler.ContactPost, appCheck.Monitor)
 
 	e.Logger.Fatal(e.Start(":8080"))
 }

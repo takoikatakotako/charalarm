@@ -82,17 +82,46 @@ type geminiGenerationConfig struct {
 	ThinkingConfig *geminiThinkingConfig `json:"thinkingConfig,omitempty"`
 }
 
+type geminiSafetySetting struct {
+	Category  string `json:"category"`
+	Threshold string `json:"threshold"`
+}
+
+// geminiSafetySettings は安全フィルタ。新しいモデルは既定がオフ (止めない) なので、はっきり指定する。
+// キャラとの会話なので、4 つの分類とも「中くらい以上」を止める (#378)。
+var geminiSafetySettings = []geminiSafetySetting{
+	{Category: "HARM_CATEGORY_HARASSMENT", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
+	{Category: "HARM_CATEGORY_HATE_SPEECH", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
+	{Category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
+	{Category: "HARM_CATEGORY_DANGEROUS_CONTENT", Threshold: "BLOCK_MEDIUM_AND_ABOVE"},
+}
+
+// 返事が安全のために止められたときの finishReason
+var geminiBlockedFinishReasons = map[string]bool{
+	"SAFETY":             true,
+	"PROHIBITED_CONTENT": true,
+	"BLOCKLIST":          true,
+	"SPII":               true,
+	"IMAGE_SAFETY":       true,
+}
+
 type geminiRequest struct {
 	SystemInstruction *geminiContent         `json:"systemInstruction,omitempty"`
 	Contents          []geminiContent        `json:"contents"`
 	Tools             []geminiTool           `json:"tools,omitempty"`
+	SafetySettings    []geminiSafetySetting  `json:"safetySettings,omitempty"`
 	GenerationConfig  geminiGenerationConfig `json:"generationConfig"`
 }
 
 type geminiResponse struct {
 	Candidates []struct {
-		Content geminiContent `json:"content"`
+		Content      geminiContent `json:"content"`
+		FinishReason string        `json:"finishReason"`
 	} `json:"candidates"`
+	// PromptFeedback は問い合わせそのものが止められたときに入る
+	PromptFeedback *struct {
+		BlockReason string `json:"blockReason"`
+	} `json:"promptFeedback"`
 	Error *struct {
 		Message string `json:"message"`
 	} `json:"error"`
@@ -117,7 +146,7 @@ func (c *GeminiClient) ChatWithTools(ctx context.Context, messages []Message, to
 		return Result{}, errors.New("gemini requires at least one message")
 	}
 
-	reqBody := geminiRequest{SystemInstruction: systemInstruction, Contents: contents}
+	reqBody := geminiRequest{SystemInstruction: systemInstruction, Contents: contents, SafetySettings: geminiSafetySettings}
 	if len(tools) > 0 {
 		declarations := make([]geminiFunctionDeclaration, 0, len(tools))
 		for _, tool := range tools {
@@ -164,8 +193,14 @@ func (c *GeminiClient) ChatWithTools(ctx context.Context, messages []Message, to
 		}
 		return Result{}, fmt.Errorf("gemini request failed: status %d", resp.StatusCode)
 	}
+	if out.PromptFeedback != nil && out.PromptFeedback.BlockReason != "" {
+		return Result{}, ErrBlocked
+	}
 	if len(out.Candidates) == 0 {
 		return Result{}, errors.New("gemini returned no candidates")
+	}
+	if geminiBlockedFinishReasons[out.Candidates[0].FinishReason] {
+		return Result{}, ErrBlocked
 	}
 
 	var result Result

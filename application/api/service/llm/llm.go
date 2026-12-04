@@ -1,6 +1,9 @@
 package llm
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 // Role はチャットメッセージの役割。
 type Role string
@@ -40,6 +43,10 @@ type ToolCall struct {
 	// 呼び出しを履歴に入れて送り返すとき、そのまま付けないとエラーになる。
 	Signature string `json:"signature,omitempty"`
 }
+
+// ErrBlocked は安全フィルタで、問い合わせか返事が止められたとき。
+// 中身はログに出さず、呼び出し元で決まった返事に置き換える。
+var ErrBlocked = errors.New("llm: blocked by safety filter")
 
 // Result は道具つきの問い合わせの結果。ToolCalls があれば道具を呼びたい (Text はそのときのひとこと)。
 type Result struct {

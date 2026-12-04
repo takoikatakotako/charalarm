@@ -1,5 +1,7 @@
 package output
 
+import "github.com/takoikatakotako/charalarm/infrastructure/database"
+
 type CharaProfile struct {
 	Title string
 	Name  string
@@ -39,6 +41,8 @@ type CharaSettings struct {
 	// AppearanceType は "illustration" か "vrm"。vrm のときは VRMFileName を使う。
 	AppearanceType string
 	VRMFileName    string
+	// VRMSettings は 3D モデルの口パク・表情の動き方 (#366)
+	VRMSettings *database.VRMSettings
 
 	// ConversationType は "none" (アラーム専用)、"voicevox"、"gemini"。
 	ConversationType   string

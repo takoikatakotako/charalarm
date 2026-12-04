@@ -7,6 +7,8 @@ const (
 	UsageTableChat      = "chat"
 	UsageTableTTSChars  = "ttsChars"
 	UsageTableExpiresAt = "expiresAt"
+	// UsageTableAdRewards はその日に広告を見て増やした回数
+	UsageTableAdRewards = "adRewards"
 )
 
 // Usage はユーザーの1日の使用量。会話と読み上げの費用が膨らみすぎないよう数える。
@@ -16,6 +18,8 @@ type Usage struct {
 	// Chat は /chat を呼んだ回数
 	Chat int `dynamodbav:"chat"`
 	// TTSChars は /tts で読み上げた文字数
-	TTSChars  int   `dynamodbav:"ttsChars"`
+	TTSChars int `dynamodbav:"ttsChars"`
+	// AdRewards はその日に広告を見ておしゃべりを増やした回数
+	AdRewards int   `dynamodbav:"adRewards"`
 	ExpiresAt int64 `dynamodbav:"expiresAt"`
 }
