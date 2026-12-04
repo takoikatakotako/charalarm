@@ -149,7 +149,7 @@ func TestMyCharaSpeechRequest(t *testing.T) {
 
 func TestMyCharaRejectedSettingsDoNotConsumeUsage(t *testing.T) {
 	usageWrites := myCharaTestDatabase(t)
-	usage := &service.UsageLimit{DailyChat: 10, DailyTTSChars: 200}
+	usage := &service.UsageLimit{DailyCalls: 2, CallChat: 5, CallTTSChars: 100}
 	chatHandler := Chat{Service: service.Chat{LLMClient: &myCharaTestLLM{}, Usage: usage}}
 	speechHandler := TextToSpeech{Service: service.TextToSpeech{
 		Client: &myCharaTestTTS{}, Voice: tts.Voice{Model: "configured-model"}, Usage: usage,

@@ -85,3 +85,13 @@ func TestConvertToCharaTapLines(t *testing.T) {
 		When:         output.CharaTapLineWhen{Dates: []string{}, Hours: []int{5, 11}, Weekdays: []int{}},
 	}}, convertToCharaTapLines("com.charalarm.shiori", lines, "https://resource.example.com"))
 }
+
+func TestConvertToCharaAppearancesVRMSettings(t *testing.T) {
+	mouth := "oh"
+	settings := &database.VRMSettings{MouthExpression: &mouth}
+	appearances := convertToCharaAppearances(database.Chara{
+		CharaID: "com.charalarm.shiori", AppearanceType: database.AppearanceTypeVRM, VRMFileName: "shiori.vrm", VRMSettings: settings,
+	}, "https://resource.example.com")
+	// 3D の見た目に、口パク・表情の動き方を付けて返す
+	assert.Equal(t, settings, appearances[0].VRMSettings)
+}

@@ -249,6 +249,7 @@ func convertToCharaAppearances(databaseChara database.Chara, baseURL string) []o
 		appearances = append(appearances, output.CharaAppearance{
 			Type:         database.AppearanceTypeVRM,
 			ModelFileURL: createFileURL(baseURL, databaseChara.CharaID, databaseChara.VRMFileName),
+			VRMSettings:  databaseChara.VRMSettings,
 		})
 	}
 	if hasExpressionImage(databaseChara) {
@@ -281,6 +282,7 @@ func convertToCharaAppearance(databaseChara database.Chara, baseURL string) outp
 	appearance := output.CharaAppearance{Type: databaseChara.AppearanceTypeOf()}
 	if appearance.Type == database.AppearanceTypeVRM && databaseChara.VRMFileName != "" {
 		appearance.ModelFileURL = createFileURL(baseURL, databaseChara.CharaID, databaseChara.VRMFileName)
+		appearance.VRMSettings = databaseChara.VRMSettings
 	}
 	return appearance
 }

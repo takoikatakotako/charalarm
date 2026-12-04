@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -85,11 +87,96 @@ func chatLanguageInstruction(language string) string {
 const chatSpeechInstruction = "返答はそのまま音声で読み上げます。絵文字・顔文字・飾りの記号（✨や★など）・箇条書き・マークダウンは使わず、話し言葉の文だけで答えてください。句読点（、。！？）は普通に使ってください。" +
 	"ふだんの会話では、1〜2文（60文字くらいまで）で短く返してください。予定やニュースを読むように頼まれたときも、要点だけを短くまとめてください。"
 
+// chatSafetyInstruction は、誰が聞いても安心できる会話にするために守ってほしいこと (#378)。
+// 安全フィルタ (Gemini の safetySettings) の手前で、キャラ自身に話題を変えてもらう
+const chatSafetyInstruction = "誰が聞いても安心できる会話にしてください。性的な話、暴力や自分を傷つけること、危ない遊びや違法なこと、差別や悪口には乗らず、やさしく別の話題に変えてください。" +
+	"病気・法律・お金の相談には一般的なことだけを話し、くわしくは専門家に相談するようにすすめてください。" +
+	"つらい気持ちや自分を傷つけたい気持ちを話されたら、否定せずに受け止め、身近な人や相談窓口に話すようにやさしくすすめてください。" +
+	"あなたが AI のキャラクターかどうか聞かれたら、正直に AI だと答えてください。" +
+	"恋人のふりや恋愛の関係にはならず、告白や恋愛のお願いをされても、やさしく友だちとしての距離で返してください。"
+
+// 安全フィルタで返事が止められたときの代わりの返事
+var chatBlockedReplies = map[string]string{
+	database.LanguageJapanese: "ごめんなさい、そのお話はできないんです。別のお話をしませんか？",
+	database.LanguageEnglish:  "Sorry, I can't talk about that. Shall we talk about something else?",
+}
+
+// chatOpeningTopics は電話の最初のひとことで軽く触れる話題の候補。
+// キャラの好きなもの (人格プロンプト) に寄って毎回同じ話にならないよう、1 つをランダムに渡す。
+// 天気・予定・ニュースは別に渡すので入れない
+var chatOpeningTopics = []string{
+	"季節の移り変わり", "今日の空や光の様子", "朝ごはん", "最近ハマっていること", "今日の小さな楽しみ",
+	"好きな音楽", "本や物語", "動物", "花や植物", "体を伸ばすストレッチ",
+	"今日やってみたいこと", "昨日のちょっといいこと", "散歩", "月や星", "街や部屋で聞こえる音",
+	"新しいことへの挑戦", "休みの日の過ごし方", "好きな色", "ちょっとした豆知識", "今日のひとつだけの目標",
+	"深呼吸", "最近の小さな発見", "身の回りの片づけ", "誰かへのありがとう", "ゆっくり起きる工夫",
+}
+
+// chatOpeningTopicInstruction は最初のひとことの話題のきっかけ。合わなければ使わなくてよいことにして、不自然にならないようにする
+func chatOpeningTopicInstruction(topic string) string {
+	return "最初のあいさつに、今日は「" + topic + "」の話題を軽くひとこと入れてみてください（キャラや時間に合わなければ入れなくてかまいません）。" +
+		"毎回同じ話（いつもの飲み物や好きなものの話など）を繰り返さないでください。"
+}
+
+// ChatVoice は返事の最初の文と、その声 (WAV)。端末は残りの文だけを /tts で声にする
+type ChatVoice struct {
+	Text  string
+	Audio []byte
+}
+
+// 表情の印 (3D のキャラの返事の頭に付く [happy] など)。端末は字幕と読み上げの前に外す
+var chatExpressionMarker = regexp.MustCompile(`(?i)\[(neutral|happy|angry|sad|relaxed|surprised)\]`)
+
+// chatFirstVoiceMinLength より短いところでは読点で切らない (「あ、」だけを先に声にしない)
+const chatFirstVoiceMinLength = 6
+
+// firstVoiceText は返事の最初に声にする部分。端末 (TextChunker) と同じく、最初の文を、6 文字以上になってから最初の読点で切る。
+// 表情の印は外す (読み上げない)
+func firstVoiceText(reply string) string {
+	text := strings.TrimSpace(chatExpressionMarker.ReplaceAllString(reply, ""))
+	runes := []rune(text)
+	for i, r := range runes {
+		switch r {
+		case '。', '！', '？', '\n', '!', '?':
+			return strings.TrimSpace(string(runes[:i+1]))
+		case '、', '，':
+			if i+1 >= chatFirstVoiceMinLength && i+1 < len(runes) {
+				return string(runes[:i+1])
+			}
+		}
+		if i+1 >= ttsMaxTextLength {
+			return string(runes[:i+1])
+		}
+	}
+	return text
+}
+
+// withFirstVoice は、頼まれていれば返事の最初の文を声にして付ける。声を作れなくても返事は返す (端末が /tts で作る)
+func (s *Chat) withFirstVoice(ctx context.Context, input ChatInput, user database.User, chara *database.Chara, reply ChatReply) ChatReply {
+	if !input.Voice || s.TTS == nil || chara == nil || input.MyChara != nil || !usesGeminiTTS(*chara, "") {
+		return reply
+	}
+	text := firstVoiceText(reply.Text)
+	if text == "" {
+		return reply
+	}
+	audio, err := s.TTS.synthesizeForChara(ctx, user, *chara, text, "")
+	if err != nil {
+		// 中身は出さない
+		slog.Warn("chat: first voice failed", slog.String("chara", chara.CharaID), slog.String("error", err.Error()))
+		return reply
+	}
+	reply.FirstVoice = &ChatVoice{Text: text, Audio: audio.WAV}
+	return reply
+}
+
 // ChatReply は Reply の結果。ToolCalls があれば、端末で道具を実行して結果を足して呼び直してもらう
 // (Text はそのあいだに話すひとこと)。
 type ChatReply struct {
 	Text      string
 	ToolCalls []llm.ToolCall
+	// FirstVoice は返事の最初の文の声。頼まれて、作れたときだけ
+	FirstVoice *ChatVoice
 }
 
 // Chat はキャラとの会話応答を生成するサービス。
@@ -100,6 +187,8 @@ type Chat struct {
 	Weather WeatherForecaster
 	// Usage は1日の上限。nil なら数えない。
 	Usage *UsageLimit
+	// TTS は返事の最初の文を声にして一緒に返すときに使う (#324)。nil なら声は返さない
+	TTS *TextToSpeech
 }
 
 // WeatherForecaster は地域の今日の天気を返す。
@@ -128,12 +217,16 @@ type ChatInput struct {
 	// WeatherRegion は電話の最初に天気を伝える地域 (都道府県コード)。ユーザーが設定で選んだときだけ送られる。サーバには保存しない。
 	WeatherRegion string
 	// Memory は端末に保存してあるキャラごとの記憶。サーバには保存しない。
-	Memory   string
+	Memory string
+	// Voice は返事の最初の文の声も一緒に返してほしいか (#324)。/tts を呼ぶ往復を 1 回減らす
+	Voice    bool
 	Context  *ChatContext
 	Messages []llm.Message
 
 	// forecast は WeatherRegion の天気 (LLM に渡す文)。Reply で取る。
 	forecast string
+	// openingTopic は電話の最初のひとことで軽く触れる話題。毎回同じ話にならないよう Reply でランダムに選ぶ
+	openingTopic string
 }
 
 // Reply はユーザーを認証したうえで、メッセージ列に対する応答を LLM から生成する。
@@ -158,14 +251,18 @@ func (s *Chat) Reply(ctx context.Context, userID string, authToken string, input
 	// キャラの人格プロンプトはサーバ側で管理する (アプリ更新なしで性格を変えられる)
 	// 会話の言語は、ユーザーが選んだ言語をキャラが話せればその言語、話せなければキャラの言語にする
 	persona := ""
+	openingPrompt := ""
+	var chara *database.Chara
 	if input.CharaID != "" {
-		chara, err := s.AWS.GetChara(input.CharaID)
+		found, err := s.AWS.GetChara(input.CharaID)
 		if err == nil {
-			persona, err = myCharaPersona(chara, input.MyChara)
+			chara = &found
+			openingPrompt = orDefault(found.CallOpeningPrompt, defaultCallOpeningPrompt)
+			persona, err = myCharaPersona(found, input.MyChara)
 			if err != nil {
 				return ChatReply{}, err
 			}
-			input.Language = chara.ConversationLanguageFor(input.Language)
+			input.Language = found.ConversationLanguageFor(input.Language)
 		} else if input.MyChara != nil {
 			return ChatReply{}, errors.New(common.ErrorInvalidValue)
 		}
@@ -177,6 +274,9 @@ func (s *Chat) Reply(ctx context.Context, userID string, authToken string, input
 	}
 
 	input.forecast = s.forecast(ctx, input)
+	if isCallOpening(input, openingPrompt) {
+		input.openingTopic = chatOpeningTopics[rand.IntN(len(chatOpeningTopics))]
+	}
 
 	messages, err := buildChatMessages(persona, input)
 	if err != nil {
@@ -188,21 +288,37 @@ func (s *Chat) Reply(ctx context.Context, userID string, authToken string, input
 	toolClient, ok := s.LLMClient.(llm.ToolClient)
 	if len(tools) == 0 || !ok {
 		text, err := s.LLMClient.Chat(ctx, messages)
-		return ChatReply{Text: text}, err
+		if errors.Is(err, llm.ErrBlocked) {
+			return blockedChatReply(input), nil
+		}
+		if err != nil {
+			return ChatReply{}, err
+		}
+		return s.withFirstVoice(ctx, input, user, chara, ChatReply{Text: text}), nil
 	}
 
 	result, err := toolClient.ChatWithTools(ctx, messages, tools)
+	if errors.Is(err, llm.ErrBlocked) {
+		return blockedChatReply(input), nil
+	}
 	if err != nil {
 		return ChatReply{}, err
 	}
 	if len(result.ToolCalls) == 0 {
-		return ChatReply{Text: result.Text}, nil
+		return s.withFirstVoice(ctx, input, user, chara, ChatReply{Text: result.Text}), nil
 	}
 	filler := result.Text
 	if filler == "" {
 		filler = defaultToolFillers[orDefault(input.Language, database.LanguageJapanese)]
 	}
 	return ChatReply{Text: filler, ToolCalls: result.ToolCalls}, nil
+}
+
+// blockedChatReply は安全フィルタで止められたときの返事。会話は続けられるよう、エラーにせず決まった返事にする。
+// 何を話したかはログに出さない (止められたことだけ)
+func blockedChatReply(input ChatInput) ChatReply {
+	slog.Info("chat: blocked by safety filter", slog.String("charaID", input.CharaID))
+	return ChatReply{Text: chatBlockedReplies[orDefault(input.Language, database.LanguageJapanese)]}
 }
 
 // forecast は電話の最初のひとことで伝える天気。地域が無い・取れないときは空 (天気には触れずに会話を続ける)。
@@ -242,6 +358,20 @@ func chatTools(input ChatInput) []llm.Tool {
 }
 
 // hasUserMessage はユーザーがもう話したか (電話の最初のひとことでないか)。
+// isCallOpening は電話の最初のひとことか。端末はキャラ情報の「電話に出たところ」の指示を送ってくるので、それで見分ける
+// (「今日の予定」や話題のニュースの読み上げでは話題のきっかけを入れない)
+func isCallOpening(input ChatInput, openingPrompt string) bool {
+	if openingPrompt == "" || hasUserMessage(input) {
+		return false
+	}
+	for _, m := range input.Messages {
+		if m.Role == llm.RoleSystem && m.Content == openingPrompt {
+			return true
+		}
+	}
+	return false
+}
+
 func hasUserMessage(input ChatInput) bool {
 	for _, m := range input.Messages {
 		if m.Role == llm.RoleUser {
@@ -343,6 +473,7 @@ func buildChatMessages(persona string, input ChatInput) ([]llm.Message, error) {
 	if persona != "" {
 		messages = append(messages, llm.Message{Role: llm.RoleSystem, Content: persona})
 	}
+	messages = append(messages, llm.Message{Role: llm.RoleSystem, Content: chatSafetyInstruction})
 	messages = append(messages, llm.Message{Role: llm.RoleSystem, Content: chatSpeechInstruction})
 	if hasCapability(input, CapabilityCalendarRead) {
 		messages = append(messages, llm.Message{Role: llm.RoleSystem, Content: chatCalendarInstruction})
@@ -384,6 +515,9 @@ func buildChatMessages(persona string, input ChatInput) ([]llm.Message, error) {
 			Role:    llm.RoleSystem,
 			Content: chatWeatherInstruction + "\n<weather>\n" + input.forecast + "\n</weather>",
 		})
+	}
+	if input.openingTopic != "" {
+		messages = append(messages, llm.Message{Role: llm.RoleSystem, Content: chatOpeningTopicInstruction(input.openingTopic)})
 	}
 
 	messages = append(messages, input.Messages...)

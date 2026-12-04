@@ -61,7 +61,21 @@ func (s *TextToSpeech) Synthesize(ctx context.Context, userID string, authToken 
 	if err != nil {
 		return tts.Audio{}, invalidValue("tts: chara not found", slog.String("chara", charaID), slog.String("error", err.Error()))
 	}
-	if !isConversationChara(chara) || (chara.ConversationTypeOf() != database.ConversationTypeGemini && voiceID == "") {
+	return s.synthesizeForChara(ctx, user, chara, text, voiceID)
+}
+
+// usesGeminiTTS は、サーバ (Gemini TTS) で声を作るキャラか (VOICEVOX のキャラは端末内で合成する)
+func usesGeminiTTS(chara database.Chara, voiceID string) bool {
+	return isConversationChara(chara) && (chara.ConversationTypeOf() == database.ConversationTypeGemini || voiceID != "")
+}
+
+// synthesizeForChara は認証済みのユーザーとキャラで text を合成する。/chat が最初の声を一緒に返すときにも使う
+func (s *TextToSpeech) synthesizeForChara(ctx context.Context, user database.User, chara database.Chara, text string, voiceID string) (tts.Audio, error) {
+	if s.Client == nil {
+		return tts.Audio{}, ErrTTSNotConfigured
+	}
+	charaID := chara.CharaID
+	if !usesGeminiTTS(chara, voiceID) {
 		return tts.Audio{}, invalidValue("tts: chara does not use gemini tts", slog.String("chara", charaID))
 	}
 	voice, err := myCharaVoice(chara, voiceID, s.Voice)

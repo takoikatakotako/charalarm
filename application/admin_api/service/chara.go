@@ -112,6 +112,10 @@ func validateCharaSettings(settings output.CharaSettings) error {
 		return fmt.Errorf("%w: 名前を入れてください", ErrInvalidChara)
 	}
 
+	if err := validateVRMSettings(settings.VRMSettings); err != nil {
+		return err
+	}
+
 	switch settings.AppearanceType {
 	case database.AppearanceTypeIllustration:
 	case database.AppearanceTypeVRM:
@@ -163,6 +167,7 @@ func applyCharaSettings(chara *database.Chara, settings output.CharaSettings) {
 	chara.Preset = settings.Preset
 	chara.AppearanceType = settings.AppearanceType
 	chara.VRMFileName = settings.VRMFileName
+	chara.VRMSettings = settings.VRMSettings
 	chara.ConversationType = settings.ConversationType
 	// conversationType を書いたキャラは古い voiceProvider を使わない
 	chara.VoiceProvider = ""
@@ -210,6 +215,7 @@ func toCharaOutput(c database.Chara) output.Chara {
 			Preset:                  c.Preset,
 			AppearanceType:          c.AppearanceTypeOf(),
 			VRMFileName:             c.VRMFileName,
+			VRMSettings:             c.VRMSettings,
 			ConversationType:        c.ConversationTypeOf(),
 			ConversationPrompt:      c.ConversationPrompt,
 			VoicevoxStyleID:         c.VoicevoxStyleID,
@@ -221,4 +227,27 @@ func toCharaOutput(c database.Chara) output.Chara {
 			CallNoInputEndingPrompt: c.CallNoInputEndingPrompt,
 		},
 	}
+}
+
+// validateVRMSettings は 3D モデルの動き方の数字が使える範囲かを確かめる。書いていない項目は確かめない
+func validateVRMSettings(v *database.VRMSettings) error {
+	if v == nil {
+		return nil
+	}
+	inRange := func(value *float64, minimum, maximum float64) bool {
+		return value == nil || (*value >= minimum && *value <= maximum)
+	}
+	if !inRange(v.MouthMaxOpen, 0, 1) || !inRange(v.SmileWeight, 0, 1) || !inRange(v.SpeakingEmotionDamping, 0, 1) {
+		return fmt.Errorf("%w: 口の開き具合・微笑みの強さ・表情を弱める割合は 0〜1 にしてください", ErrInvalidChara)
+	}
+	if !inRange(v.MouthOpenSpeed, 1, 60) || !inRange(v.MouthCloseSpeed, 1, 60) {
+		return fmt.Errorf("%w: 口の開く・閉じる速さは 1〜60 にしてください", ErrInvalidChara)
+	}
+	if v.MouthExpression != nil && len(*v.MouthExpression) > 64 {
+		return fmt.Errorf("%w: 口パクに使う表情の名前が長すぎます", ErrInvalidChara)
+	}
+	if len(v.SmileExpressions) > 10 {
+		return fmt.Errorf("%w: 微笑みの口の表情は 10 個までにしてください", ErrInvalidChara)
+	}
+	return nil
 }

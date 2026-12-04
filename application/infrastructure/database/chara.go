@@ -28,6 +28,8 @@ type Chara struct {
 	AppearanceType string `dynamodbav:"appearanceType"`
 	// VRMFileName は appearanceType が vrm のときの 3D モデルのファイル名。
 	VRMFileName string `dynamodbav:"vrmFileName"`
+	// VRMSettings は 3D モデルの口パク・表情の動き方 (#366)。書いていない項目はアプリ (viewer.js) がモデルを見て決めるか既定値を使う
+	VRMSettings *VRMSettings `dynamodbav:"vrmSettings,omitempty"`
 
 	// ConversationType は会話のタイプ。空なら古い項目から導く。ConversationTypeOf で読む。
 	ConversationType   string `dynamodbav:"conversationType"`
@@ -208,4 +210,23 @@ type CharaExpression struct {
 type CharaCall struct {
 	Message       string `dynamodbav:"message"`
 	VoiceFileName string `dynamodbav:"voiceFileName"`
+}
+
+// VRMSettings は 3D モデルの口パク・表情の動き方 (#366)。モデルごとに違うので、見た目ごとに持つ。
+// どの項目も省略でき、省略した項目はアプリ (viewer.js) がモデルを見て決めるか既定値を使う。
+// 管理画面・API・アプリで同じ形 (JSON の名前は viewer.js の設定と同じ) にする
+type VRMSettings struct {
+	// MouthExpression は口パクに使う表情の名前 (例: aa)
+	MouthExpression *string `json:"mouthExpression,omitempty" dynamodbav:"mouthExpression,omitempty"`
+	// MouthMaxOpen は口の開き具合の上限 (0〜1)
+	MouthMaxOpen *float64 `json:"mouthMaxOpen,omitempty" dynamodbav:"mouthMaxOpen,omitempty"`
+	// MouthOpenSpeed・MouthCloseSpeed は口の開く・閉じる速さ (1〜60)
+	MouthOpenSpeed  *float64 `json:"mouthOpenSpeed,omitempty" dynamodbav:"mouthOpenSpeed,omitempty"`
+	MouthCloseSpeed *float64 `json:"mouthCloseSpeed,omitempty" dynamodbav:"mouthCloseSpeed,omitempty"`
+	// SmileExpressions はふだんの微笑みの口の表情の名前 (前から順に、モデルにあるものを使う)
+	SmileExpressions []string `json:"smileExpressions,omitempty" dynamodbav:"smileExpressions,omitempty"`
+	// SmileWeight は微笑みの口の強さ (0〜1)
+	SmileWeight *float64 `json:"smileWeight,omitempty" dynamodbav:"smileWeight,omitempty"`
+	// SpeakingEmotionDamping は話しているあいだ表情を弱める割合 (0〜1)
+	SpeakingEmotionDamping *float64 `json:"speakingEmotionDamping,omitempty" dynamodbav:"speakingEmotionDamping,omitempty"`
 }

@@ -126,3 +126,12 @@ func TestValidateAssets(t *testing.T) {
 	), ErrInvalidChara)
 	assert.ErrorIs(t, validateAssets(nil, []output.CharaCall{{Message: "おはよう"}}, files), ErrInvalidChara)
 }
+
+func TestValidateVRMSettings(t *testing.T) {
+	number := func(v float64) *float64 { return &v }
+	assert.NoError(t, validateVRMSettings(nil))
+	assert.NoError(t, validateVRMSettings(&database.VRMSettings{MouthMaxOpen: number(0.9), MouthOpenSpeed: number(30), SmileWeight: number(0)}))
+	assert.ErrorIs(t, validateVRMSettings(&database.VRMSettings{MouthMaxOpen: number(1.5)}), ErrInvalidChara)
+	assert.ErrorIs(t, validateVRMSettings(&database.VRMSettings{MouthCloseSpeed: number(0)}), ErrInvalidChara)
+	assert.ErrorIs(t, validateVRMSettings(&database.VRMSettings{SmileExpressions: make([]string, 11)}), ErrInvalidChara)
+}

@@ -1,5 +1,7 @@
 package output
 
+import "github.com/takoikatakotako/charalarm/infrastructure/database"
+
 type Chara struct {
 	CharaID     string                     `json:"charaID"`
 	Enable      bool                       `json:"enable"`
@@ -45,6 +47,8 @@ type CharaAppearance struct {
 	// Type は "illustration" か "vrm"。
 	Type         string `json:"type"`
 	ModelFileURL string `json:"modelFileURL,omitempty"`
+	// VRMSettings は 3D モデルの口パク・表情の動き方 (#366)。無ければアプリがモデルを見て決める
+	VRMSettings *database.VRMSettings `json:"vrmSettings,omitempty"`
 }
 
 // CharaConversation は会話の設定。キャラの人格プロンプトと Gemini の声はサーバだけが持つ。

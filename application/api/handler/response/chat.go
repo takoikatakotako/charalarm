@@ -8,6 +8,14 @@ type Chat struct {
 	Message string `json:"message"`
 	// Calls は toolCall のときの呼び出し。結果と一緒に messages に足して送り返す。
 	Calls []ChatToolCall `json:"calls,omitempty"`
+	// FirstVoice は、頼まれたときの返事の最初の文と、その声 (WAV を base64)。作れなければ無い
+	FirstVoice *ChatVoice `json:"firstVoice,omitempty"`
+}
+
+// ChatVoice は返事の最初の文と、その声。
+type ChatVoice struct {
+	Text  string `json:"text"`
+	Audio []byte `json:"audio"`
 }
 
 // ChatToolCall は端末に頼む道具の呼び出し。signature はそのまま送り返す。

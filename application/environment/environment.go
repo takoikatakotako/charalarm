@@ -119,19 +119,52 @@ func LoadRevenueCatEnvironment() RevenueCatEnvironment {
 	return e
 }
 
-// UsageLimitEnvironment は会話と読み上げの1日の上限。費用が膨らみすぎないようにする。
-type UsageLimitEnvironment struct {
-	DailyChat         int
-	DailyTTSChars     int
-	PremiumMultiplier int
+// ContactEnvironment は問い合わせを届ける Slack の設定。
+type ContactEnvironment struct {
+	// SlackBotToken は Bot トークン (起動時に ssm:// を解決済み)。秘密の値なのでログに出さない
+	SlackBotToken string
+	// SlackChannelID は送り先のチャンネルの ID (C から始まる)
+	SlackChannelID string
+	// Label はメッセージの頭に付ける環境の名前 (例: dev, stg)。チャンネルを共有する環境を見分ける。本番は空
+	Label string
 }
 
-// LoadUsageLimitEnvironment は1日の上限を環境変数から読む。0 にすると数えない。
+// LoadContactEnvironment は問い合わせの設定を読む。どちらかが空なら問い合わせは受けない。
+func LoadContactEnvironment() ContactEnvironment {
+	return ContactEnvironment{
+		SlackBotToken:  os.Getenv("CHARALARM_SLACK_BOT_TOKEN"),
+		SlackChannelID: os.Getenv("CHARALARM_SLACK_CONTACT_CHANNEL_ID"),
+		Label:          os.Getenv("CHARALARM_SLACK_CONTACT_LABEL"),
+	}
+}
+
+// UsageLimitEnvironment は毎日もらえる「おしゃべり」の量 (#376)。費用が膨らみすぎないようにする。
+type UsageLimitEnvironment struct {
+	DailyCalls        int
+	PremiumDailyCalls int
+	CallChat          int
+	CallTTSChars      int
+	NewUserDays       int
+	NewUserMultiplier int
+	AdRewardCalls     int
+	MaxAdRewards      int
+	// AdRewardFromApp はアプリの「広告を見た」をそのまま信じるか (development だけ。本物の広告の知らせ (SSV) が届かないので)
+	AdRewardFromApp bool
+}
+
+// LoadUsageLimitEnvironment は毎日の量を環境変数から読む。CHARALARM_DAILY_CALLS を 0 にすると数えない。
 func LoadUsageLimitEnvironment() UsageLimitEnvironment {
 	return UsageLimitEnvironment{
-		DailyChat:         intEnv("CHARALARM_DAILY_CHAT_LIMIT", 60),
-		DailyTTSChars:     intEnv("CHARALARM_DAILY_TTS_CHARS_LIMIT", 3000),
-		PremiumMultiplier: intEnv("CHARALARM_PREMIUM_LIMIT_MULTIPLIER", 3),
+		DailyCalls:        intEnv("CHARALARM_DAILY_CALLS", 3),
+		PremiumDailyCalls: intEnv("CHARALARM_PREMIUM_DAILY_CALLS", 10),
+		// 電話 1 回 (3 往復 + あいさつ・お別れ) は /chat がおよそ 5 回、読み上げがおよそ 300 文字。少し余らせる
+		CallChat:          intEnv("CHARALARM_CALL_CHAT", 6),
+		CallTTSChars:      intEnv("CHARALARM_CALL_TTS_CHARS", 400),
+		NewUserDays:       intEnv("CHARALARM_NEW_USER_DAYS", 7),
+		NewUserMultiplier: intEnv("CHARALARM_NEW_USER_MULTIPLIER", 2),
+		AdRewardCalls:     intEnv("CHARALARM_AD_REWARD_CALLS", 1),
+		MaxAdRewards:      intEnv("CHARALARM_MAX_AD_REWARDS", 3),
+		AdRewardFromApp:   os.Getenv("CHARALARM_AD_REWARD_FROM_APP") == "true",
 	}
 }
 

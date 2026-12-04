@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/takoikatakotako/charalarm/api/service/llm"
+	"github.com/takoikatakotako/charalarm/api/service/tts"
 	"github.com/takoikatakotako/charalarm/api/service/weather"
 	"github.com/takoikatakotako/charalarm/infrastructure/database"
 )
@@ -78,32 +79,35 @@ func TestValidateChatInput(t *testing.T) {
 func TestBuildChatMessages(t *testing.T) {
 	user := llm.Message{Role: llm.RoleUser, Content: "おはよう"}
 
-	t.Run("キャラ設定 → 話し方 → 記憶 → 現在時刻 → 会話の順に並ぶ", func(t *testing.T) {
+	t.Run("キャラ設定 → 安全 → 話し方 → 記憶 → 現在時刻 → 会話の順に並ぶ", func(t *testing.T) {
 		messages, err := buildChatMessages("あなたはずんだもんです。", ChatInput{
 			Memory:   "呼び方はたこさん",
 			Context:  &ChatContext{Now: "2026-10-11T07:05:00+09:00", TimeZone: "Asia/Tokyo"},
 			Messages: []llm.Message{user},
 		})
 		assert.NoError(t, err)
-		assert.Len(t, messages, 6)
+		assert.Len(t, messages, 7)
 
 		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: "あなたはずんだもんです。"}, messages[0])
 
-		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: chatSpeechInstruction}, messages[1])
+		// 子どもも使うので、キャラ設定のすぐあとに守ってほしいことを入れる (#378)
+		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: chatSafetyInstruction}, messages[1])
+
+		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: chatSpeechInstruction}, messages[2])
 
 		// カレンダーを読めない端末なので、予定を作らないよう伝える
-		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: chatNoCalendarInstruction}, messages[2])
+		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: chatNoCalendarInstruction}, messages[3])
 
-		assert.Equal(t, llm.RoleSystem, messages[3].Role)
-		assert.Contains(t, messages[3].Content, "<memory>\n呼び方はたこさん\n</memory>")
+		assert.Equal(t, llm.RoleSystem, messages[4].Role)
+		assert.Contains(t, messages[4].Content, "<memory>\n呼び方はたこさん\n</memory>")
 
 		assert.Equal(t, llm.Message{
 			Role: llm.RoleSystem,
 			Content: "現在の日時: 2026年10月11日(日) 07:05（Asia/Tokyo）\n" +
 				"今は朝です。あいさつや話す内容は、この時刻に合わせてください（朝でなければ「おはよう」とは言わないでください）。",
-		}, messages[4])
+		}, messages[5])
 
-		assert.Equal(t, user, messages[5])
+		assert.Equal(t, user, messages[6])
 	})
 
 	t.Run("英語のときは、会話のあと (最後) に英語で話す指示を入れる", func(t *testing.T) {
@@ -111,6 +115,7 @@ func TestBuildChatMessages(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, []llm.Message{
 			{Role: llm.RoleSystem, Content: "あなたは時守しおりです。"},
+			{Role: llm.RoleSystem, Content: chatSafetyInstruction},
 			{Role: llm.RoleSystem, Content: chatSpeechInstruction},
 			{Role: llm.RoleSystem, Content: chatNoCalendarInstruction},
 			user,
@@ -118,10 +123,11 @@ func TestBuildChatMessages(t *testing.T) {
 		}, messages)
 	})
 
-	t.Run("省略したものは入れない（話し方の指示は常に入る）", func(t *testing.T) {
+	t.Run("省略したものは入れない（安全と話し方の指示は常に入る）", func(t *testing.T) {
 		messages, err := buildChatMessages("", ChatInput{Messages: []llm.Message{user}})
 		assert.NoError(t, err)
 		assert.Equal(t, []llm.Message{
+			{Role: llm.RoleSystem, Content: chatSafetyInstruction},
 			{Role: llm.RoleSystem, Content: chatSpeechInstruction},
 			{Role: llm.RoleSystem, Content: chatNoCalendarInstruction},
 			user,
@@ -131,7 +137,7 @@ func TestBuildChatMessages(t *testing.T) {
 	t.Run("カレンダーを読める端末なら、道具で確かめるよう伝える", func(t *testing.T) {
 		messages, err := buildChatMessages("", ChatInput{Capabilities: []string{CapabilityCalendarRead}, Messages: []llm.Message{user}})
 		assert.NoError(t, err)
-		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: chatCalendarInstruction}, messages[1])
+		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: chatCalendarInstruction}, messages[2])
 	})
 }
 
@@ -148,7 +154,7 @@ func formatChatTimeString(t *testing.T, now string, timeZone string) string {
 		Messages: []llm.Message{{Role: llm.RoleUser, Content: "x"}},
 	})
 	assert.NoError(t, err)
-	line, _, _ := strings.Cut(messages[2].Content, "\n")
+	line, _, _ := strings.Cut(messages[3].Content, "\n")
 	return strings.TrimPrefix(line, "現在の日時: ")
 }
 
@@ -324,4 +330,88 @@ func TestWeather(t *testing.T) {
 			assert.NotContains(t, m.Content, "<weather>")
 		}
 	})
+}
+
+func TestBlockedChatReply(t *testing.T) {
+	assert.Equal(t, chatBlockedReplies["ja"], blockedChatReply(ChatInput{}).Text)
+	assert.Equal(t, chatBlockedReplies["en"], blockedChatReply(ChatInput{Language: "en"}).Text)
+	assert.Empty(t, blockedChatReply(ChatInput{}).ToolCalls)
+}
+
+func TestOpeningTopic(t *testing.T) {
+	user := llm.Message{Role: llm.RoleUser, Content: "おはよう"}
+
+	t.Run("最初のひとことでは、選んだ話題のきっかけを渡す", func(t *testing.T) {
+		messages, err := buildChatMessages("", ChatInput{openingTopic: "動物"})
+		assert.NoError(t, err)
+		assert.Equal(t, llm.Message{Role: llm.RoleSystem, Content: chatOpeningTopicInstruction("動物")}, messages[len(messages)-1])
+	})
+
+	t.Run("話題を選んでいなければ入れない", func(t *testing.T) {
+		messages, err := buildChatMessages("", ChatInput{Messages: []llm.Message{user}})
+		assert.NoError(t, err)
+		for _, m := range messages {
+			assert.NotContains(t, m.Content, "話題を軽くひとこと")
+		}
+	})
+
+	t.Run("候補に重複がない", func(t *testing.T) {
+		seen := map[string]bool{}
+		for _, topic := range chatOpeningTopics {
+			assert.False(t, seen[topic], topic)
+			seen[topic] = true
+		}
+	})
+}
+
+func TestIsCallOpening(t *testing.T) {
+	opening := llm.Message{Role: llm.RoleSystem, Content: "電話に出たところ"}
+	assert.True(t, isCallOpening(ChatInput{Messages: []llm.Message{opening}}, "電話に出たところ"))
+	// ユーザーが話したあとは最初のひとことではない
+	assert.False(t, isCallOpening(ChatInput{Messages: []llm.Message{opening, {Role: llm.RoleUser, Content: "おはよう"}}}, "電話に出たところ"))
+	// 「今日の予定」などは別の指示なので入れない
+	assert.False(t, isCallOpening(ChatInput{Messages: []llm.Message{{Role: llm.RoleSystem, Content: "今日の予定を読んで"}}}, "電話に出たところ"))
+	assert.False(t, isCallOpening(ChatInput{Messages: []llm.Message{opening}}, ""))
+}
+
+func TestFirstVoiceText(t *testing.T) {
+	// 最初の文で切る
+	assert.Equal(t, "おはようございます。", firstVoiceText("おはようございます。今日もいい天気ですね。"))
+	// 6 文字以上になってから最初の読点で切る
+	assert.Equal(t, "今日はちょっと寒いので、", firstVoiceText("今日はちょっと寒いので、上着を持っていきましょう。"))
+	// 短いところの読点では切らない
+	assert.Equal(t, "あ、おはようございます。", firstVoiceText("あ、おはようございます。"))
+	// 表情の印は読み上げない
+	assert.Equal(t, "おはよう！", firstVoiceText("[happy]おはよう！元気？"))
+	// 文の終わりがなければ全部
+	assert.Equal(t, "おはよう", firstVoiceText("おはよう"))
+}
+
+type fakeTTSClient struct {
+	texts []string
+}
+
+func (f *fakeTTSClient) Synthesize(_ context.Context, text string, _ tts.Voice) (tts.Audio, error) {
+	f.texts = append(f.texts, text)
+	return tts.Audio{WAV: []byte("RIFF"), Seconds: 1}, nil
+}
+
+func TestWithFirstVoice(t *testing.T) {
+	client := &fakeTTSClient{}
+	s := &Chat{TTS: &TextToSpeech{Client: client}}
+	user := database.User{UserID: "u"}
+	gemini := &database.Chara{CharaID: "com.charalarm.yui", ConversationType: database.ConversationTypeGemini, ConversationPrompt: "あなたは結衣です。"}
+	voicevox := &database.Chara{CharaID: "jp.zunko.zundamon", ConversationType: database.ConversationTypeVoicevox, ConversationPrompt: "ずんだもん"}
+	reply := ChatReply{Text: "おはようございます。今日も一日がんばりましょう。"}
+
+	got := s.withFirstVoice(context.Background(), ChatInput{Voice: true}, user, gemini, reply)
+	assert.Equal(t, &ChatVoice{Text: "おはようございます。", Audio: []byte("RIFF")}, got.FirstVoice)
+	assert.Equal(t, reply.Text, got.Text)
+	assert.Equal(t, []string{"おはようございます。"}, client.texts)
+
+	// 頼まれていない・端末で合成するキャラ・キャラが分からないときは声を付けない
+	assert.Nil(t, s.withFirstVoice(context.Background(), ChatInput{}, user, gemini, reply).FirstVoice)
+	assert.Nil(t, s.withFirstVoice(context.Background(), ChatInput{Voice: true}, user, voicevox, reply).FirstVoice)
+	assert.Nil(t, s.withFirstVoice(context.Background(), ChatInput{Voice: true}, user, nil, reply).FirstVoice)
+	assert.Len(t, client.texts, 1)
 }

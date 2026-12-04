@@ -8,6 +8,7 @@ import (
 	"github.com/takoikatakotako/charalarm/admin_api/service"
 	"github.com/takoikatakotako/charalarm/admin_api/service/output"
 	"github.com/takoikatakotako/charalarm/common"
+	"github.com/takoikatakotako/charalarm/infrastructure/database"
 )
 
 type Chara struct {
@@ -42,6 +43,8 @@ type charaSettingsJSON struct {
 	// 見た目のタイプ: "illustration" / "vrm"
 	AppearanceType string `json:"appearanceType"`
 	VRMFileName    string `json:"vrmFileName"`
+	// 3D モデルの口パク・表情の動き方。省略した項目はアプリがモデルを見て決める
+	VRMSettings *database.VRMSettings `json:"vrmSettings,omitempty"`
 	// 会話のタイプ: "none" / "voicevox" / "gemini"
 	ConversationType   string `json:"conversationType"`
 	ConversationPrompt string `json:"conversationPrompt"`
@@ -158,6 +161,7 @@ func toCharaSettings(req charaSettingsJSON) output.CharaSettings {
 		Preset:                  req.Preset,
 		AppearanceType:          req.AppearanceType,
 		VRMFileName:             req.VRMFileName,
+		VRMSettings:             req.VRMSettings,
 		ConversationType:        req.ConversationType,
 		ConversationPrompt:      req.ConversationPrompt,
 		VoicevoxStyleID:         req.VoicevoxStyleID,
@@ -205,6 +209,7 @@ func toCharaResponse(c output.Chara) charaResponse {
 			Preset:                  s.Preset,
 			AppearanceType:          s.AppearanceType,
 			VRMFileName:             s.VRMFileName,
+			VRMSettings:             s.VRMSettings,
 			ConversationType:        s.ConversationType,
 			ConversationPrompt:      s.ConversationPrompt,
 			VoicevoxStyleID:         s.VoicevoxStyleID,
