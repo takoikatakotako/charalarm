@@ -32,3 +32,19 @@ API はファイル名にリソースの URL を付けて返す (`https://<リ�
   - voices
     - error.caf
   
+
+## 3D モデルの口パク・表情の動き方（vrmSettings、#366）
+
+chara-table の `vrmSettings`（省略可）で、3D モデルの口パクと表情の動き方を変えられる。`/chara` の見た目（`appearances` の vrm）に付けて返し、アプリが viewer.js に渡す。
+書いていない項目は、viewer.js が読み込んだモデルを見て決めるか、既定値（結衣に合わせた値）を使う。
+
+| 項目 | 既定値 | 書かないとき |
+|---|---|---|
+| `mouthExpression` | - | モデルの `aa` → `oh` → `ou` → `ih` → `ee` のうち中身（モーフ）があるもの。なければ口パクしない |
+| `mouthMaxOpen` | 0.9 | |
+| `mouthOpenSpeed` / `mouthCloseSpeed` | 30 / 18 | |
+| `smileExpressions` | `["微笑み・口", "リラックス・口"]` | |
+| `smileWeight` | 0.6 | |
+| `speakingEmotionDamping` | - | 表情が口の動きを打ち消す（`overrideMouth` が `none` 以外の）モデルだけ 0.7、ほかは 0 |
+
+管理画面の API（`PUT /chara/{id}`）でも `vrmSettings` を受ける（数字の範囲を確かめる）。管理画面の入力欄とプレビューはまだ。

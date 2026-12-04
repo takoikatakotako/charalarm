@@ -72,6 +72,8 @@ resource "aws_cloudwatch_event_rule" "trend_news_event_rule" {
   name                = "trend-news-event-rule"
   description         = "trend news event rule"
   schedule_expression = var.trend_news_schedule_expression
+  # false なら決まった時刻には動かさない（X API の費用を抑える。試すときは Lambda を手で呼ぶ）
+  state = var.trend_news_schedule_enabled ? "ENABLED" : "DISABLED"
 }
 
 resource "aws_cloudwatch_event_target" "trend_news_event_target" {

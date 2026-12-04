@@ -37,7 +37,7 @@ AUTH="Authorization: Basic $(echo -n $USER_ID:$AUTH_TOKEN | base64)"
 |---|---|---|
 | Development | `enforce` | 2026-12-04 から。それまでの記録で、実機からの `/chat`・`/tts`・`/weather` はすべて `ok` だった |
 | Staging | `off` | `ios/Config/Staging/GoogleService-Info.plist` の Bundle ID がアプリ (`com.charalarm.staging`) と合っていないので、直してから `monitor` にする |
-| Production | `off` | 5.0.0 のリリースのあと、`monitor` で記録を見てから `enforce` にする |
+| Production | `enforce` | 5.0.0 のリリースの Apply から (Vertex AI を使い始めるので最初から弾く)。4.x のアプリは対象の API を呼ばない。リリース前に Firebase (`characteralarm-prd`) で App Attest を登録し、TestFlight で 401 にならないことを確かめる |
 
 記録の見方 (CloudWatch Logs Insights、ロググループ `/aws/lambda/charalarm-api`):
 
@@ -86,6 +86,10 @@ Simulator を消したりアプリを入れ直したりすると新しいトー�
 | POST | /chat | 🔒 | キャラとの会話 |
 | POST | /tts | 🔒 | キャラの声で読み上げ |
 | POST | /weather | 🔒 | 地域の今日の天気 (トップに出す) |
+| GET | /usage | 🔒 | 今日のおしゃべりの残り (#376) |
+| POST | /usage/ad-reward | 🔒 | 広告を見たのでおしゃべりを増やす (development だけ) |
+| GET | /webhook/admob-reward | 署名 | AdMob のリワード広告の知らせ (SSV) |
+| POST | /contact | 🔒 | 問い合わせ・会話の返事の報告 (運営の Slack に届ける) |
 | POST | /webhook/revenuecat | (秘密のヘッダ) | RevenueCat からの課金の通知 |
 
 ---
@@ -328,6 +332,60 @@ curl -X POST $API/alarm/delete -H "$AUTH" -H 'Content-Type: application/json' \
 ```
 
 アプリは `conditionCode` で天気の絵を決めます。画面に出すときは Apple Weather の表記とデータ提供元のページへのリンクを添えます (WeatherKit の利用条件)。
+
+## POST: /contact 🔒
+
+問い合わせと、会話の不適切な返事の報告 (#378) を受けて、運営の Slack に Web API (`chat.postMessage`) で届けます。
+Slack の Bot トークンはサーバだけが持ちます (環境変数 `CHARALARM_SLACK_BOT_TOKEN`、SSM)。送り先は `CHARALARM_SLACK_CONTACT_CHANNEL_ID`。どちらかが無ければ 503。
+Slack アプリは 1 つ (charalarm-contact) で、権限 (Bot Token Scopes) は `chat:write` だけ。トークンは各環境の SSM (`/charalarm/{dev,staging,production}/slack-bot-token`) に同じ値を置きます。
+
+| 環境 | チャンネル | メッセージの頭 |
+|---|---|---|
+| development | #contact-charalarm-dev-stg | `[dev]` |
+| staging | #contact-charalarm-dev-stg (development と共有) | `[stg]` |
+| production | #contact-charalarm (プライベート) | なし |
+
+アプリは送り先のチャンネルに招待しておきます (`/invite @charalarm-contact`)。
+App Check は記録だけ。本文・メールアドレス・返事の文はログに出しません。
+
+```json
+{
+  "kind": "contact",
+  "email": "a@example.com",
+  "message": "アラームが鳴りません",
+  "appVersion": "5.0.0"
+}
+```
+
+報告のときは `kind` を `report` にし、`charaID` と `reason` (必須)、`reply` (ユーザーが見て送るキャラの返事の文) を入れます。
+アプリは通話画面と「今日の予定」の旗のボタンから、いちばん新しいキャラの返事を見せてから送ります。`reason` は `inappropriate` (不適切・不快)・`harmful` (危険・有害)・`incorrect` (まちがった情報)・`other`。`message` はユーザーのひとこと (任意)。
+
+| 項目 | 上限 |
+|---|---|
+| `message` | 1,000 字 (問い合わせでは必須) |
+| `email` | 254 字 |
+| `reply` | 600 字 |
+| `charaID`・`reason`・`appVersion` | 100 字 |
+
+Slack に送る文は 3,000 字に収めます。ユーザーが書いた部分は `&` `<` `>` を置き換え、`<!channel>` などのメンションや偽のリンクにならないようにしています。リンクの展開もしません。
+
+## GET: /usage 🔒
+
+今日のおしゃべりの残り (#376)。電話の回数で返す。数えていない環境なら `limited: false`。
+
+```json
+{"limited": true, "remainingCalls": 2, "dailyCalls": 3, "adRewardsRemaining": 3, "adRewardCalls": 1}
+```
+
+## POST: /usage/ad-reward 🔒
+
+広告を見たので、おしゃべりを `adRewardCalls` 回ぶん増やす（1 日 3 回まで）。返すのは `/usage` と同じ形。
+**development だけ**（テスト広告では AdMob の知らせが届かないので）。ほかの環境は 403 で、AdMob の知らせで増える。
+
+## GET: /webhook/admob-reward
+
+AdMob のリワード広告の知らせ (SSV のコールバック)。Google の公開鍵で署名を確かめ、`custom_data` が `conversation` の広告だけ、`user_id` の人のおしゃべりを増やす。
+同じ `transaction_id` は一度だけ数える。パラメータなし (AdMob の画面で URL を保存するときの確かめ) は 200、署名が合わなければ 400。
 
 ## POST: /webhook/revenuecat
 

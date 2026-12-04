@@ -20,6 +20,12 @@ resource "aws_lambda_function" "api_lambda_function" {
       "CHARALARM_GCP_CREDENTIAL_CONFIG" = var.gcp_credential_config,
       "CHARALARM_TTS_MODEL"             = var.tts_model,
       "CHARALARM_TTS_VOICE"             = var.tts_voice
+      # 問い合わせ・返事の報告を届ける Slack。トークンのパラメータ名かチャンネルが空なら /contact は受けない
+      "CHARALARM_SLACK_BOT_TOKEN"          = var.slack_bot_token_ssm_parameter_name == "" ? "" : "ssm://${var.slack_bot_token_ssm_parameter_name}"
+      "CHARALARM_SLACK_CONTACT_CHANNEL_ID" = var.slack_contact_channel_id
+      "CHARALARM_SLACK_CONTACT_LABEL"      = var.slack_contact_label
+      # アプリの「広告を見た」でおしゃべりを増やすか (development だけ。ほかは AdMob の知らせ (SSV) で増やす)
+      "CHARALARM_AD_REWARD_FROM_APP" = var.ad_reward_from_app ? "true" : "false"
       # RevenueCat の Webhook の Authorization ヘッダ。パラメータ名が空なら Webhook は受けない
       "CHARALARM_REVENUECAT_WEBHOOK_AUTHORIZATION" = var.revenuecat_webhook_authorization_ssm_parameter_name == "" ? "" : "ssm://${var.revenuecat_webhook_authorization_ssm_parameter_name}"
       # 天気 (WeatherKit REST API)。鍵のパラメータ名が空なら天気は使わない

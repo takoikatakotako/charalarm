@@ -79,6 +79,15 @@ module "api" {
 
   # RevenueCat の Webhook の Authorization ヘッダの値 (RevenueCat 側と同じ文字列)
   revenuecat_webhook_authorization_ssm_parameter_name = "/charalarm/dev/revenuecat-webhook-authorization"
+
+  # 問い合わせ・返事の報告を届ける Slack (アプリ charalarm-contact、チャンネル #contact-charalarm-dev-stg は staging と共有)。
+  # トークンは **SSM に置いてから Apply する**（無いと API が起動時に止まる）
+  slack_bot_token_ssm_parameter_name = "/charalarm/dev/slack-bot-token"
+  slack_contact_channel_id           = "C0CPH8GJ2E5"
+  slack_contact_label                = "dev"
+
+  # テスト広告では AdMob の知らせ (SSV) が届かないので、アプリの「広告を見た」で増やす (#376)
+  ad_reward_from_app = true
 }
 
 
@@ -92,9 +101,13 @@ module "batch" {
   resource_base_url        = "https://${local.resource_domain}"
 
   # 話題のニュース。X の Bearer Token は Parameter Store に手で置いてある
-  # development は費用を抑えるため 1 日 1 回 (日本時間 4 時)
+  # development は費用を抑えるため、決まった時刻には動かさない。試すときは手で呼ぶ:
+  #   aws lambda invoke --function-name batch-function2 --payload '{"job":"trendNews"}' \
+  #     --cli-binary-format raw-in-base64-out /dev/stdout
+  # 動かすときの時刻は日本時間 4 時
   x_bearer_token_ssm_parameter_name = "/charalarm/dev/x-api-bearer-token"
   trend_news_schedule_expression    = "cron(0 19 * * ? *)"
+  trend_news_schedule_enabled       = false
   resource_bucket_name              = local.resource_bucket_name
   gcp_project                       = "sandbox-492513"
   gcp_credential_config             = local.gcp_credential_config

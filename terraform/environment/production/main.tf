@@ -51,10 +51,36 @@ module "api" {
   root_domain_zone_id           = module.root_domain.zone_id
   resource_base_url             = "https://${local.resource_domain2}"
 
-  openai_api_key_ssm_parameter_name = "/charalarm/production/openai-api-key"
+  # 会話は Vertex AI の Gemini（OpenAI は使わない）。認証は Workload Identity 連携 (#280)
+  llm_provider = "gemini"
+  llm_model    = "gemini-3.1-flash-lite"
+
+  # 会話・TTS は shared の Vertex AI を使う (gcp-iac の terraform/shared/charalarm.tf)
+  gcp_project           = "takoikatakotako-shared"
+  gcp_credential_config = local.gcp_credential_config
+
+  # 天気 (WeatherKit REST API)。鍵は development・staging と同じ「Charalarm WeatherKit」の .p8 を
+  # SecureString で Parameter Store に手で置く。**SSM に置いてから Apply する**（無いと API が起動時に止まる）
+  weatherkit_team_id                        = "5RH346BQ66"
+  weatherkit_service_id                     = "com.swiswiswift.charalarm.weatherkit"
+  weatherkit_key_id                         = "F965S53HW8"
+  weatherkit_private_key_ssm_parameter_name = "/charalarm/production/weatherkit-private-key"
+
+  # Firebase App Check (characteralarm-prd)。/chat・/tts・/weather で正しいトークンの無いリクエストを 401 で弾く (#261)。
+  # この Apply で Vertex AI (費用のかかる API) を使い始めるので、最初から enforce にする。
+  # 4.x のアプリは /chat・/tts・/weather を呼ばない (/user/signup は enforce でも記録だけ)。
+  # **リリース前に**、Firebase の characteralarm-prd で iOS アプリの App Attest を登録し、TestFlight で 401 にならないことを確かめる
+  app_check_project_number = "951021888899"
+  app_check_mode           = "enforce"
 
   # RevenueCat の Webhook の Authorization ヘッダの値 (RevenueCat 側と同じ文字列)
   revenuecat_webhook_authorization_ssm_parameter_name = "/charalarm/production/revenuecat-webhook-authorization"
+
+  # 問い合わせ・返事の報告を届ける Slack (アプリ charalarm-contact、プライベートチャンネル #contact-charalarm)。
+  # ユーザーのメールアドレスなどが届くので、development・staging とはチャンネルを分ける。
+  # トークンは development と同じ。**SSM に置いてから Apply する**（無いと API が起動時に止まる）
+  slack_bot_token_ssm_parameter_name = "/charalarm/production/slack-bot-token"
+  slack_contact_channel_id           = "C0CPHUGV141"
 }
 
 
@@ -113,4 +139,22 @@ module "lp" {
 }
 
 
-
+##############################################################
+# Vertex AI (Gemini) の credential config
+##############################################################
+# API Lambda の実行ロールの AWS 認証情報を、Workload Identity 連携で
+# GCP の charalarm-tts SA (shared) のトークンに交換する。秘密値は含まない。
+# プロジェクト番号 1093415191558 は takoikatakotako-shared。プロバイダ production は gcp-iac #64 で作る
+locals {
+  gcp_credential_config = jsonencode({
+    type                              = "external_account"
+    audience                          = "//iam.googleapis.com/projects/1093415191558/locations/global/workloadIdentityPools/charalarm-aws/providers/production"
+    subject_token_type                = "urn:ietf:params:aws:token-type:aws4_request"
+    token_url                         = "https://sts.googleapis.com/v1/token"
+    service_account_impersonation_url = "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/charalarm-tts@takoikatakotako-shared.iam.gserviceaccount.com:generateAccessToken"
+    credential_source = {
+      environment_id                 = "aws1"
+      regional_cred_verification_url = "https://sts.{region}.amazonaws.com?Action=GetCallerIdentity&Version=2011-06-15"
+    }
+  })
+}

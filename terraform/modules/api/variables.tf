@@ -50,6 +50,31 @@ variable "openai_api_key_ssm_parameter_name" {
 
 # RevenueCat の Webhook に設定する Authorization ヘッダの値を保持する SSM パラメータ名。
 # 秘密値は SSM Parameter Store (SecureString) に手動投入し、名前だけを渡す。空なら Webhook は受けない。
+# 問い合わせ・返事の報告 (/contact) を届ける Slack の Bot トークン (xoxb-) を保持する SSM パラメータ名。
+# 秘密の値なので SSM Parameter Store (SecureString) に手で置き、名前だけを渡す。空なら /contact は 503。
+variable "slack_bot_token_ssm_parameter_name" {
+  type    = string
+  default = ""
+}
+
+# 問い合わせ・返事の報告を届ける Slack のチャンネル ID (C から始まる。秘密ではない)
+variable "slack_contact_channel_id" {
+  type    = string
+  default = ""
+}
+
+# アプリの「広告を見た」をそのまま信じて、おしゃべりを増やすか。テスト広告では AdMob の知らせ (SSV) が届かないので development だけ true
+variable "ad_reward_from_app" {
+  type    = bool
+  default = false
+}
+
+# Slack のメッセージの頭に付ける環境の名前 (dev・stg)。チャンネルを共有する環境を見分ける。本番は空
+variable "slack_contact_label" {
+  type    = string
+  default = ""
+}
+
 variable "revenuecat_webhook_authorization_ssm_parameter_name" {
   type    = string
   default = ""

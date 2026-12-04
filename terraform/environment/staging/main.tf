@@ -68,6 +68,12 @@ module "api" {
 
   # RevenueCat の Webhook の Authorization ヘッダの値 (RevenueCat 側と同じ文字列)
   revenuecat_webhook_authorization_ssm_parameter_name = "/charalarm/staging/revenuecat-webhook-authorization"
+
+  # 問い合わせ・返事の報告を届ける Slack (アプリ charalarm-contact、チャンネル #contact-charalarm-dev-stg は development と共有)。
+  # トークンは development と同じ。**SSM に置いてから Apply する**（無いと API が起動時に止まる）
+  slack_bot_token_ssm_parameter_name = "/charalarm/staging/slack-bot-token"
+  slack_contact_channel_id           = "C0CPH8GJ2E5"
+  slack_contact_label                = "stg"
 }
 
 
