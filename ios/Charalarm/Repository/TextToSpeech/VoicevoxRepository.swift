@@ -4,6 +4,7 @@ import voicevox_core
 /// VOICEVOX CORE を端末内で動かし、指定スタイルID の音声を合成する。
 /// 辞書・音声モデルはアプリバンドルにフォルダ参照として同梱している。
 class VoicevoxRepository: TextToSpeechRepository {
+    private let synthesisLock = NSLock()
 
     private var synthesizer: OpaquePointer?
     /// VOICEVOX のスタイルID（ずんだもん ノーマル = 3）。
@@ -63,6 +64,13 @@ class VoicevoxRepository: TextToSpeechRepository {
     }
 
     func synthesize(text: String) async throws -> Data {
+        // 先回りの合成や相づちの用意で同時に呼ばれることがあるので、1 つずつ合成する（端末の CPU で動くので並べても速くならない）
+        try synthesisLock.withLock {
+            try synthesizeNow(text: text)
+        }
+    }
+
+    private func synthesizeNow(text: String) throws -> Data {
         let voicevoxTtsOptions = voicevox_make_default_tts_options()
         let cText = strdup(text)
         defer { free(cText) }

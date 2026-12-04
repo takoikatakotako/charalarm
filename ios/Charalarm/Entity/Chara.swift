@@ -70,6 +70,11 @@ struct Chara: Identifiable, Hashable, Equatable {
     }
     /// 会話の設定。会話に対応しないキャラは nil。
     let conversation: CharaConversation?
+
+    /// 電話でお話しできるか。できないキャラは「アラーム専用」として出す (#252)
+    var supportsConversation: Bool {
+        conversation != nil
+    }
 }
 
 /// 見た目の種類。ユーザーが選んだものを端末に保存する。
@@ -95,6 +100,7 @@ enum CharaAppearance: Hashable, Equatable {
     /// 知らないタイプや、VRM なのにモデルがないときは立ち絵として扱う。
     init(response: CharaAppearanceResponse?) {
         if response?.type == "vrm", let modelFileURL = response?.modelFileURL {
+            VRMSettingsStore.save(response?.vrmSettings, for: modelFileURL)
             self = .vrm(modelFileURL: modelFileURL)
         } else {
             self = .illustration
@@ -106,6 +112,8 @@ enum CharaAppearance: Hashable, Equatable {
         switch response.type {
         case "vrm":
             guard let modelFileURL = response.modelFileURL else { return nil }
+            // 口パク・表情の動き方は、どの画面で出しても同じになるよう端末に置く (#366)
+            VRMSettingsStore.save(response.vrmSettings, for: modelFileURL)
             self = .vrm(modelFileURL: modelFileURL)
         case "illustration":
             self = .illustration

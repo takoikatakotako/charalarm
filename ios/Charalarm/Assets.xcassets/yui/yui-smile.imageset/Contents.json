@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "yui-smile.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

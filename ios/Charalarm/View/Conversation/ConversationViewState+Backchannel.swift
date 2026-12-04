@@ -1,0 +1,32 @@
+import Foundation
+
+extension ConversationViewState {
+    /// 相づちの声を用意する。最初のひとことを話し終えてから、裏で（最初の声の合成とぶつからないように）
+    func prepareBackchannel() {
+        guard backchannelVoices == nil, let repository = textToSpeechRepository else { return }
+        let voices = BackchannelVoices(charaID: charaID, language: language) { text in
+            try await repository.synthesize(text: text)
+        }
+        backchannelVoices = voices
+        Task { await voices.prepare() }
+    }
+
+    /// ユーザーが話し終えたら、返事を待つあいだに相づちを流す。返事の声を流す前に終わるのを待つこと
+    func playBackchannel() {
+        guard let voice = backchannelVoices?.next() else { return }
+        backchannelTask = Task { [weak self] in
+            guard let self else { return }
+            try? await self.playVoice(voice)
+            // 相づちのあとは、まだ返事を考えている
+            if self.status == .playingVoice {
+                self.status = .generatingScript
+            }
+        }
+    }
+
+    /// 流している相づちが終わるまで待つ（声が重ならないように）
+    func waitForBackchannel() async {
+        await backchannelTask?.value
+        backchannelTask = nil
+    }
+}

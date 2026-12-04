@@ -55,7 +55,7 @@ extension TutorialPage where Accessory == EmptyView {
 
 #Preview {
     NavigationStack {
-        TutorialPage(image: .zundamonNormal, title: "キャラームへようこそ！", messages: ["説明の文です。"]) {
+        TutorialPage(image: .yuiNormal, title: "キャラームへようこそ！", messages: ["説明の文です。"]) {
             TutorialButtonContent(text: "次へ")
         }
     }

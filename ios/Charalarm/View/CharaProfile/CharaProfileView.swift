@@ -41,6 +41,19 @@ struct CharaProfileView: View {
                     .padding(16)
                 }
 
+                // アラーム専用のキャラは、電話でお話しできないことを先に伝える (#252)
+                if let chara = viewState.chara, !chara.supportsConversation {
+                    HStack(alignment: .top, spacing: 8) {
+                        AlarmOnlyBadge()
+                        Text(String(localized: "chara-alarm-only-description"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                }
+
                 VStack(spacing: 0) {
                     CharaProfileRow(title: String(localized: "profile-name"), text: viewState.chara?.name ?? "", url: nil)
                     CharaProfileRow(title: String(localized: "profile-profile"), text: viewState.chara?.description ?? "", url: nil)

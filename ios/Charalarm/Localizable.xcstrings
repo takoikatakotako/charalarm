@@ -30,6 +30,74 @@
         }
       }
     },
+    "age-confirmation-check" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I am 13 or older. (If you are under 18, please get permission from a parent or guardian.)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "13歳以上です（18歳未満の方は保護者の同意を得てください）"
+          }
+        }
+      }
+    },
+    "age-confirmation-message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversations with characters use AI to make replies. They are for people 13 and older."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラとの会話は AI が返事を作ります。13歳以上の方が使えます。"
+          }
+        }
+      }
+    },
+    "age-confirmation-start" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start talking"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お話しをはじめる"
+          }
+        }
+      }
+    },
+    "age-confirmation-title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you talk"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お話しする前に"
+          }
+        }
+      }
+    },
     "alarm-add-alarm" : {
       "localizations" : {
         "en" : {
@@ -128,6 +196,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "キャラクター"
+          }
+        }
+      }
+    },
+    "alarm-chara-alarm-only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This character is alarm only, so the call plays the alarm voice without a conversation."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このキャラはアラーム専用なので、電話ではアラームの声が流れます（お話しはしません）。"
           }
         }
       }
@@ -1059,6 +1144,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Calling..."
+          }
+        }
+      }
+    },
+    "chara-alarm-only" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarm only"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アラーム専用"
+          }
+        }
+      }
+    },
+    "chara-alarm-only-description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This character calls you with an alarm voice, but you can’t talk with them on the phone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このキャラはアラームの声で起こしてくれますが、電話でお話しはできません。"
           }
         }
       }
@@ -2001,6 +2120,23 @@
         }
       }
     },
+    "conversation-ai-generated" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replies and voice are AI-generated"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返事と声は AI が作っています"
+          }
+        }
+      }
+    },
     "conversation-end" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2014,6 +2150,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "通話を終了"
+          }
+        }
+      }
+    },
+    "conversation-report" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report this reply"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この返事を報告"
           }
         }
       }
@@ -3458,6 +3611,227 @@
     "PushTokenEndpoint" : {
 
     },
+    "report-reply-comment-placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What was wrong?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どこが気になりましたか？"
+          }
+        }
+      }
+    },
+    "report-reply-failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send the report. Please try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送れませんでした。時間をおいてもう一度お試しください。"
+          }
+        }
+      }
+    },
+    "report-reply-footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We'll send this reply, the character, and your app version to the Charalarm team. The rest of the conversation is not sent."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この返事の文とキャラ、アプリのバージョンを運営に送ります。ほかの会話は送りません。"
+          }
+        }
+      }
+    },
+    "report-reply-reason-harmful" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dangerous or harmful"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "危険・有害な内容"
+          }
+        }
+      }
+    },
+    "report-reply-reason-inappropriate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inappropriate or offensive"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不適切・不快な内容"
+          }
+        }
+      }
+    },
+    "report-reply-reason-incorrect" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong information"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まちがった情報"
+          }
+        }
+      }
+    },
+    "report-reply-reason-other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他"
+          }
+        }
+      }
+    },
+    "report-reply-section-comment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details (optional)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "くわしく（任意）"
+          }
+        }
+      }
+    },
+    "report-reply-section-reason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "理由"
+          }
+        }
+      }
+    },
+    "report-reply-section-reply" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reply"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返事"
+          }
+        }
+      }
+    },
+    "report-reply-send" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送る"
+          }
+        }
+      }
+    },
+    "report-reply-sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thank you. We received your report."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "報告を受け付けました。ありがとうございます。"
+          }
+        }
+      }
+    },
+    "report-reply-title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report a reply"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返事を報告"
+          }
+        }
+      }
+    },
     "Reset" : {
       "localizations" : {
         "ja" : {
@@ -3628,6 +4002,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "特典2: 広告表示なし"
+          }
+        }
+      }
+    },
+    "subscription-benefit3-description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can talk with characters about 10 times a day (about 3 times on the free plan)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラとのおしゃべりが、毎日10回ぶんになります（無料は3回ぶん）"
+          }
+        }
+      }
+    },
+    "subscription-benefit3-title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benefit 3: Talk more every day"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特典3: 毎日たくさんお話し"
           }
         }
       }
@@ -4071,6 +4479,40 @@
         }
       }
     },
+    "tutorial-allow-notifications-and-start" : {
+      "comment" : "Tutorial",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Notifications and Start"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知を許可してはじめる"
+          }
+        }
+      }
+    },
+    "tutorial-call-topics" : {
+      "comment" : "Tutorial",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On calls, the character can also talk about the weather, today's schedule, and trending news. You can choose what they talk about in Settings or for each alarm."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "電話では、天気・今日の予定・話題のニュースも話せます。話す内容は、設定やアラームごとに選べます。"
+          }
+        }
+      }
+    },
     "tutorial-charalarm-development-is-supported-by-advertising-revenue" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4159,29 +4601,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Finally, please allow push notifications, such as to announce the addition of new characters."
+            "value" : "Finally, turn on notifications to hear about new characters and other news. Alarm calls still come through even if you don't allow notifications."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最後に新しいキャラクターの追加のお知らせのなどのため、プッシュ通知の許可をお願いします。"
-          }
-        }
-      }
-    },
-    "tutorial-go-to-home-screen" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Go to home screen"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ホーム画面へ"
+            "value" : "最後に、新しいキャラクターの追加などのお知らせを、通知で受け取れるようにしましょう。アラームの電話は、通知を許可しなくても届きます。"
           }
         }
       }
@@ -4266,6 +4692,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "声で返事してみよう"
+          }
+        }
+      }
+    },
+    "tutorial-notifications-later" : {
+      "comment" : "Tutorial",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとで"
           }
         }
       }
@@ -4529,6 +4972,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "アップデートが必要です"
+          }
+        }
+      }
+    },
+    "usage-limit-ad-message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch an ad to talk %lld more time."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "広告を見ると、あと%lld回お話しできます。"
+          }
+        }
+      }
+    },
+    "usage-limit-premium" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premium Plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレミアムプラン"
+          }
+        }
+      }
+    },
+    "usage-limit-premium-message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the Premium Plan, you can talk more every day, without ads."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレミアムプランなら、毎日たくさん、広告なしでお話しできます。"
+          }
+        }
+      }
+    },
+    "usage-limit-title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That’s all for today’s chats"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日のおしゃべりはおしまい"
+          }
+        }
+      }
+    },
+    "usage-remaining" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld calls left today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日のおしゃべり あと%lld回"
           }
         }
       }

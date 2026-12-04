@@ -22,6 +22,7 @@ struct UserDefaultsRepository: UserDefaultsRepositoryProtocol {
     private let KEY_USE_CALENDAR_IN_CONVERSATION = "USE_CALENDAR_IN_CONVERSATION"
     private let KEY_MENTION_SCHEDULE_ON_CALL = "MENTION_SCHEDULE_ON_CALL"
     private let KEY_CALENDAR_CONSENT_VERSION = "CALENDAR_CONSENT_VERSION"
+    private let KEY_AGE_CONFIRMATION_VERSION = "AGE_CONFIRMATION_VERSION"
     private let KEY_CALL_TIME_LIMIT = "CALL_TIME_LIMIT"
     private let KEY_WEATHER_REGION = "WEATHER_REGION"
     private let KEY_MENTION_NEWS_ON_CALL = "MENTION_NEWS_ON_CALL"
@@ -122,6 +123,15 @@ struct UserDefaultsRepository: UserDefaultsRepositoryProtocol {
 
     func setCalendarConsentVersion(_ version: Int) {
         UserDefaults.standard.set(version, forKey: KEY_CALENDAR_CONSENT_VERSION)
+    }
+
+    /// 年齢の確認（13歳以上）に答えた版。答えていなければ 0
+    func getAgeConfirmationVersion() -> Int {
+        UserDefaults.standard.integer(forKey: KEY_AGE_CONFIRMATION_VERSION)
+    }
+
+    func setAgeConfirmationVersion(_ version: Int) {
+        UserDefaults.standard.set(version, forKey: KEY_AGE_CONFIRMATION_VERSION)
     }
 
     /// キャラとの電話を自動で終える時間。選んでいなければ 2 分

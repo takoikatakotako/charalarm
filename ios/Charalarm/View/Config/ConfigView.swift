@@ -157,6 +157,7 @@ struct ConfigView: View {
             // カレンダーの選択画面などで同意して戻ってきたとき、カレンダーのスイッチを出し直す
             .onAppear {
                 viewState.reloadCalendarSettings()
+                viewState.reloadPremiumPlan()
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -166,7 +167,10 @@ struct ConfigView: View {
                 }
             }
         }
-        .fullScreenCover(isPresented: $viewState.showingSubscriptionSheet) {
+        .fullScreenCover(isPresented: $viewState.showingSubscriptionSheet, onDismiss: {
+            // 購入・復元したら、すぐに広告を消す
+            viewState.reloadPremiumPlan()
+        }) {
             SubscriptionView(viewState: SubscriptionViewState())
         }
         .alert("", isPresented: $viewState.showingAlert) {

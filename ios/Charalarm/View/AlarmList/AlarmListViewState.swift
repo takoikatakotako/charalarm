@@ -15,13 +15,8 @@ import Foundation
     private let keychainRepository: KeychainRepository = KeychainRepository()
     private let userDefaultsRepository: UserDefaultsRepository = UserDefaultsRepository()
 
-    var isShowingADs: Bool {
-        if userDefaultsRepository.getEnablePremiumPlan() {
-            return false
-        } else {
-            return true
-        }
-    }
+    /// 広告を出すか（プレミアムでない）。画面を出したときに読み直す（購入したあとに古いまま出さない）(#376)
+    private(set) var isShowingADs = !UserDefaultsRepository().getEnablePremiumPlan()
 
     /// 作れるアラームの数。無料は1つ、プレミアムは10まで
     static let maxFreeAlarms = 1
@@ -72,6 +67,7 @@ import Foundation
     }
 
     func onAppear() {
+        isShowingADs = !userDefaultsRepository.getEnablePremiumPlan()
         Task { @MainActor in
             showingIndicator = true
             guard let userID = keychainRepository.getUserID(),

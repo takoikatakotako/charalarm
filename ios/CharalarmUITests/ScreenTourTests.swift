@@ -80,6 +80,42 @@ final class ScreenTourTests: XCTestCase {
 
     /// カレンダーを使う前に、予定を送ることの説明と同意の画面が出る（#254）。
     /// 「使わない」なら iOS の許可は聞かずにオフのまま。「同意」なら iOS の許可に進む
+    /// 年齢の確認に答えていない今のユーザーは、はじめて電話するときに確認が出る。
+    /// 「キャンセル」なら会話は始まらない。チェックするまで「お話しをはじめる」は押せない
+    func testAgeConfirmationBeforeCall() throws {
+        app.launchArguments.append("--ui-test-reset-age-confirmation")
+        app.launch()
+
+        let tutorialStart = app.staticTexts["キャラームにようこそ！"].firstMatch
+        let callButton = app.buttons["電話"].firstMatch
+        XCTAssertTrue(waitForAny([tutorialStart, callButton], timeout: 60), "チュートリアルもホームも出ませんでした")
+        if tutorialStart.exists {
+            throw XCTSkip("登録済みのユーザーで試す（先に testScreenTour でチュートリアルを終える）")
+        }
+
+        // キャンセルしたら会話は始まらない
+        callButton.tap()
+        require(app.buttons["age-confirmation-start"], "年齢の確認")
+        snap("age-confirmation")
+        XCTAssertFalse(app.buttons["age-confirmation-start"].isEnabled, "チェックの前に始められます")
+        app.buttons["キャンセル"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["age-confirmation-start"].waitForNonExistence(timeout: 5), "確認が閉じませんでした")
+        XCTAssertFalse(app.buttons["通話を終了"].waitForExistence(timeout: 3), "キャンセルしたのに会話が始まりました")
+
+        // チェックしてはじめると会話の画面に進む
+        callButton.tap()
+        require(app.buttons["age-confirmation-check"], "年齢の確認（2回目）").tap()
+        XCTAssertTrue(app.buttons["age-confirmation-start"].isEnabled, "チェックしても始められません")
+        app.buttons["age-confirmation-start"].tap()
+        require(app.buttons["通話を終了"], "会話の画面", timeout: 15).tap()
+
+        // 一度答えたら、次からは聞かない
+        require(callButton, "ホーム（会話のあと）", timeout: 15).tap()
+        require(app.buttons["通話を終了"], "会話の画面（2回目）", timeout: 15)
+        XCTAssertFalse(app.buttons["age-confirmation-start"].exists, "答えたのにもう一度聞かれました")
+        app.buttons["通話を終了"].tap()
+    }
+
     func testCalendarConsent() {
         app.launchArguments.append("--ui-test-settings")
         app.launch()
@@ -272,6 +308,9 @@ final class ScreenTourTests: XCTestCase {
         app.buttons["次へ"].firstMatch.tap()
 
         require(app.buttons["プライバシーポリシーに同意する"], "チュートリアル（プライバシーポリシー）")
+        // 「13歳以上です」にチェックするまで同意できない
+        XCTAssertFalse(app.buttons["プライバシーポリシーに同意する"].firstMatch.isEnabled, "年齢のチェックの前に同意できます")
+        app.buttons["age-confirmation-check"].firstMatch.tap()
         snap("02-tutorial-privacy")
         app.buttons["プライバシーポリシーに同意する"].firstMatch.tap()
 
@@ -306,9 +345,12 @@ final class ScreenTourTests: XCTestCase {
         sleep(2)
         app.tap()
 
-        require(app.buttons["ホーム画面へ"], "チュートリアル7", timeout: 15)
+        require(app.buttons["通知を許可してはじめる"], "チュートリアル7", timeout: 15)
         snap("07-tutorial-finally")
-        app.buttons["ホーム画面へ"].firstMatch.tap()
+        app.buttons["通知を許可してはじめる"].firstMatch.tap()
+        // 通知の許可のダイアログを閉じるきっかけ（割り込みの監視はアプリを触ったときに動く）
+        sleep(2)
+        app.tap()
     }
 
     /// その画面にしかない要素が出るのを待つ。出なければ失敗にして止める

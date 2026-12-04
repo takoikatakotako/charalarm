@@ -56,8 +56,9 @@ enum RewardedFeature: String {
     }
 
     /// 広告を出して、最後まで見て特典を得たら true を返す。
-    /// 広告を出せないときは true（機能を止めない）、途中で閉じたら false
-    func present() async -> Bool {
+    /// 広告を出せないときは true（機能を止めない）、途中で閉じたら false。
+    /// verification を渡すと、AdMob がサーバにも「見た」を知らせる（SSV。おしゃべりを増やすとき）
+    func present(verification: (userID: String, customRewardText: String)? = nil) async -> Bool {
         guard isAvailable else { return true }
         if rewardedAd == nil {
             await load()
@@ -66,6 +67,12 @@ enum RewardedFeature: String {
             return true
         }
         earnedReward = false
+        if let verification {
+            let options = ServerSideVerificationOptions()
+            options.userIdentifier = verification.userID
+            options.customRewardText = verification.customRewardText
+            ad.serverSideVerificationOptions = options
+        }
         return await withCheckedContinuation { continuation in
             self.continuation = continuation
             ad.present(from: viewController) { [weak self] in

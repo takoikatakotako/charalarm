@@ -6,7 +6,7 @@ struct TutorialRequireTrackingView: View {
 
     var body: some View {
         TutorialPage(
-            image: .zundamonNormal,
+            image: .yuiNormal,
             title: String(localized: "tutorial-customize-your-ads"),
             messages: [String(localized: "tutorial-charalarm-development-is-supported-by-advertising-revenue")]
         ) {

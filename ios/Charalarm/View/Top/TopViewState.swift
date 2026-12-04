@@ -38,6 +38,8 @@ enum TopViewSheet: Identifiable {
     case characterList
     case alarmList
     case config
+    /// プレミアムプラン（おしゃべりが尽きたときにすすめる）
+    case subscription
     var id: Int {
         return hashValue
     }
@@ -86,6 +88,17 @@ struct TopConversationChara: Identifiable {
     /// 電話ボタンで通話するキャラ。nil でなければ会話画面を出す。
     var conversationChara: TopConversationChara?
     var isPreparingCall = false
+    /// 選んでいるキャラがアラーム専用（電話でお話しできない）。電話と「今日の予定」のボタンを出さない (#252)
+    var isAlarmOnlyChara = false
+    /// 今日のおしゃべりの残り (#376)。取れていなければ nil（そのときは止めない）
+    var usage: UsageResponse?
+    /// おしゃべりが尽きたときの案内を出している
+    var showingUsageLimitPrompt = false
+    /// 会話を始める前の残り。会話で使い切ったら、戻ったときに案内する
+    var remainingCallsBeforeConversation: Int?
+    /// 会話の前の年齢の確認を出している
+    var showingAgeConfirmation = false
+    private var ageConfirmationContinuation: CheckedContinuation<Bool, Never>?
     /// 会話とタップのセリフの言語（トップと設定のどちらでも変えられる）
     var conversationLanguage: ConversationLanguage = UserDefaultsRepository().getConversationLanguage() {
         didSet {
@@ -109,15 +122,18 @@ struct TopConversationChara: Identifiable {
     var weatherFetchedAt: Date?
 
     func onAppear() {
+        // 通知の許可はチュートリアルの最後で、理由を説明してから求める（ここでは聞かない）。
+        // 許可されていれば、プッシュの登録だけする
         Task {
-            let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
-            if granted {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            if settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional {
                 UIApplication.shared.registerForRemoteNotifications()
             }
         }
 
         // 設定の画面で変えたかもしれないので読み直す
         conversationLanguage = userDefaultsRepository.getConversationLanguage()
+        Task { await refreshUsage() }
         checkUnreadNews()
         refreshWeather()
 
@@ -130,6 +146,8 @@ struct TopConversationChara: Identifiable {
             self.alert = .failedToGetCharactersResources
             return
         }
+        // 古いリソース（会話できるかの記録がない）は出しておき、押したときのサーバの答えで判断する
+        isAlarmOnlyChara = resource.supportsConversation == false
         setVRMChara(charaID: charaID, resource: resource)
         tapLinePlayer.load(charaID: charaID, language: conversationLanguage)
 
@@ -182,12 +200,34 @@ struct TopConversationChara: Identifiable {
     /// 電話ボタン。選んでいるキャラが会話に対応していれば、そのキャラと通話する。
     @MainActor
     func callButtonTapped() async {
+        guard await confirmAgeIfNeeded(), await hasCallsLeft() else { return }
         await startConversation(topic: .call)
+    }
+
+    /// 年齢の確認に答えた（閉じたら false）
+    func ageConfirmationAnswered(_ agreed: Bool) {
+        guard let continuation = ageConfirmationContinuation else { return }
+        ageConfirmationContinuation = nil
+        if agreed {
+            AgeConfirmation.confirm()
+        }
+        showingAgeConfirmation = false
+        continuation.resume(returning: agreed)
+    }
+
+    /// 会話の前に、まだなら年齢の確認を出して答えを待つ。チュートリアルで答えた人はそのまま
+    private func confirmAgeIfNeeded() async -> Bool {
+        guard !AgeConfirmation.isConfirmed else { return true }
+        return await withCheckedContinuation { continuation in
+            ageConfirmationContinuation = continuation
+            showingAgeConfirmation = true
+        }
     }
 
     /// 「今日の予定」ボタン。キャラが今日の予定を読み上げる（カレンダーの許可がなければ求める）。
     @MainActor
     func todayScheduleButtonTapped() async {
+        guard await confirmAgeIfNeeded(), await hasCallsLeft() else { return }
         let calendarRepository = CalendarRepository()
         guard calendarRepository.isAuthorized else {
             if await calendarRepository.requestAccess() {
@@ -232,6 +272,7 @@ struct TopConversationChara: Identifiable {
 
     /// 会話の画面を閉じてホームに戻った。無料の1回を使い終えたところなら、今日を広告なしにする広告をすすめる
     func conversationDismissed() {
+        Task { await refreshUsageAfterConversation() }
         guard let feature = freeUseFeature else { return }
         freeUseFeature = nil
         guard needsRewardedAd(for: feature) else { return }
@@ -290,6 +331,7 @@ struct TopConversationChara: Identifiable {
                 alert = .thisCharacterCannotTalkYet
                 return
             }
+            remainingCallsBeforeConversation = usage?.remainingCalls
             conversationChara = TopConversationChara(charaID: charaID, topic: topic)
         } catch {
             CharalarmLogger.error("キャラ情報の取得に失敗", error: error)
@@ -337,6 +379,8 @@ struct TopConversationChara: Identifiable {
             alert = .failedToGetCharactersResources
             return
         }
+        // 古いリソース（会話できるかの記録がない）は出しておき、押したときのサーバの答えで判断する
+        isAlarmOnlyChara = resource.supportsConversation == false
         setVRMChara(charaID: charaID, resource: resource)
         tapLinePlayer.load(charaID: charaID, language: conversationLanguage)
 

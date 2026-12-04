@@ -17,8 +17,13 @@ struct CharacterListRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(chara.name)
-                    .font(.headline)
+                HStack(spacing: 6) {
+                    Text(chara.name)
+                        .font(.headline)
+                    if !chara.supportsConversation {
+                        AlarmOnlyBadge()
+                    }
+                }
                 ForEach(chara.profiles.prefix(2), id: \.hashValue) { profile in
                     Text("\(profile.title): \(profile.name)")
                         .font(.footnote)

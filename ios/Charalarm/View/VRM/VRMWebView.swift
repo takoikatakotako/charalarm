@@ -13,6 +13,8 @@ struct VRMWebView: UIViewRepresentable {
     /// 端末内の VRM ファイル（同梱かキャッシュ）
     let modelFileURL: URL
     var framing: Framing = .bust
+    /// 口パク・表情の動き方（JSON）。nil ならビューアがモデルを見て決める (#366)
+    var settingsJSON: String?
     var expression: VRMExpression = .neutral
     /// 口パク。声を流しているあいだだけ入れる
     var mouthTrack: VRMMouthTrack?
@@ -51,6 +53,9 @@ struct VRMWebView: UIViewRepresentable {
             URLQueryItem(name: "model", value: VRMSchemeHandler.modelPath),
             URLQueryItem(name: "framing", value: framing.rawValue)
         ]
+        if let settingsJSON {
+            components.queryItems?.append(URLQueryItem(name: "settings", value: settingsJSON))
+        }
         if let url = components.url {
             webView.load(URLRequest(url: url))
         }

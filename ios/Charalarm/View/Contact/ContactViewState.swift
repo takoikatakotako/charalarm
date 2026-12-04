@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 @MainActor @Observable final class ContactViewState {
-    private let discordRepository = DiscordRepository()
+    private let apiRepository = APIRepository()
     private let keychainRepository = KeychainRepository()
 
     var id: String = ""
@@ -26,17 +26,19 @@ import SwiftUI
             return
         }
 
-        var content = ""
-        content += "**ID:**\n\(id)\n"
-        content += "**Email:**\n\(email)\n"
-        content += "**Message:**\n\(message)\n"
-
-        let request = DiscordRequest(content: content)
+        guard let userID = keychainRepository.getUserID(), let authToken = keychainRepository.getAuthToken() else {
+            alertEntity = AlertEntity(title: "エラー", message: "送信に失敗しました。時間を空けて再度お試しください。", actionText: "とじる")
+            showingAlert = true
+            return
+        }
+        let appVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        // サーバが運営（Slack）に届ける。送り先のトークンはアプリに持たない
+        let request = ContactRequest(kind: .contact, email: email, message: message, appVersion: appVersion)
 
         Task { @MainActor in
             showingIndicator = true
             do {
-                try await discordRepository.sendMessageForContact(requestBody: request)
+                try await apiRepository.postContact(userID: userID, authToken: authToken, request: request)
                 alertEntity = AlertEntity(title: "", message: "送信が完了しました。", actionText: "とじる")
                 showingAlert = true
             } catch {

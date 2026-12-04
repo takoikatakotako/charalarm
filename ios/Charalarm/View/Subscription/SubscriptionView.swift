@@ -24,6 +24,11 @@ struct SubscriptionView: View {
                         systemImageName: "nosign",
                         description: String(localized: "subscription-benefit2-description")
                     )
+                    SubscriptionCardView(
+                        title: String(localized: "subscription-benefit3-title"),
+                        systemImageName: "bubble.left.and.bubble.right.fill",
+                        description: String(localized: "subscription-benefit3-description")
+                    )
                 }
                 .padding(16)
             }

@@ -5,7 +5,7 @@ struct TutorialAcceptPrivacyPolicyView: View {
 
     var body: some View {
         TutorialPage(
-            image: .zundamonNormal,
+            image: .yuiNormal,
             messages: [String(localized: "tutorial-please-accept-the-privacy-policy")]
         ) {
             if let url = URL(string: PrivacyPolicyUrlString) {
@@ -13,12 +13,16 @@ struct TutorialAcceptPrivacyPolicyView: View {
                     .font(.body.weight(.semibold))
             }
         } footer: {
-            Button {
-                viewState.signUp()
-            } label: {
-                TutorialButtonContent(text: String(localized: "tutorial-agree-with-the-privacy-policy"))
+            VStack(spacing: 16) {
+                // キャラとの会話（生成 AI）は 13 歳以上。チェックしないと進めない
+                AgeConfirmationCheckbox(isOn: $viewState.isAgeConfirmed)
+                Button {
+                    viewState.signUp()
+                } label: {
+                    TutorialButtonContent(text: String(localized: "tutorial-agree-with-the-privacy-policy"))
+                }
+                .disabled(viewState.creatingAccount || !viewState.isAgeConfirmed)
             }
-            .disabled(viewState.creatingAccount)
         }
         .overlay {
             if viewState.creatingAccount {

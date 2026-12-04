@@ -6,6 +6,15 @@ struct CharalarmApp: App {
     // register app delegate for Firebase setup
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
 
+    init() {
+        #if DEBUG
+        // 年齢の確認の UI テスト: 答えていない今のユーザーとして始める
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-reset-age-confirmation") {
+            UserDefaultsRepository().setAgeConfirmationVersion(0)
+        }
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             #if DEBUG

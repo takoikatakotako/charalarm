@@ -2,6 +2,8 @@
 // 読み込みの結果は webkit.messageHandlers.vrm に { type: "loaded" | "error", message } で返す。
 // 表情は Swift から setExpression('happy') のように変える。
 // 口パクは声を流すときに startSpeaking([口の開き具合...], コマ数/秒)、止めるときに stopSpeaking() を呼ぶ。
+// 口パク・表情の動き方はモデルごとに違うので、設定 (下の defaultSettings の形) で変えられる (#366)。
+// ?settings=<JSON> か configure({...}) で渡し、書いていない項目はモデルを見て決めるか既定値を使う。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
@@ -10,6 +12,57 @@ import { limitTextureSize } from './texture-limit.js';
 const params = new URLSearchParams(location.search);
 const modelURL = params.get('model');
 const framing = params.get('framing') ?? 'bust';
+
+// 口パク・表情の設定の既定値 (結衣に合わせた値)。null の項目は読み込んだモデルを見て決める
+const defaultSettings = {
+  // 口パクに使う表情の名前。null ならモデルの aa → oh → ou → ih → ee のうち中身があるもの
+  mouthExpression: null,
+  // 口の開き具合の上限
+  mouthMaxOpen: 0.9,
+  // 口の開く・閉じる速さ (閉じるのを少しゆっくりにして、パクパクしすぎないようにする)
+  mouthOpenSpeed: 30,
+  mouthCloseSpeed: 18,
+  // ふだんの微笑みの口の表情の名前 (前から順に、モデルにあるものを使う) と強さ
+  smileExpressions: ['微笑み・口', 'リラックス・口'],
+  smileWeight: 0.6,
+  // 話しているあいだ表情を弱める割合。null なら、表情が口の動きを打ち消す (overrideMouth) モデルだけ 0.7
+  speakingEmotionDamping: null,
+};
+let settings = { ...defaultSettings, ...readSettingsParam() };
+// モデルを見て決めた値 (settings で null の項目に使う)
+let autoSettings = { mouthExpression: 'aa', speakingEmotionDamping: 0.7 };
+
+function readSettingsParam() {
+  try {
+    return JSON.parse(params.get('settings') ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+
+// 設定を変える。書いた項目だけ変わる
+window.configure = (partial) => {
+  settings = { ...settings, ...(partial ?? {}) };
+};
+
+function setting(name) {
+  return settings[name] ?? autoSettings[name] ?? defaultSettings[name];
+}
+
+// 中身 (モーフなど) がある表情か。名前だけあって何も動かない表情がある (しおりの aa)
+function hasBinds(expressions, name) {
+  const expression = expressions?.getExpression(name);
+  return Boolean(expression && expression.binds.length > 0);
+}
+
+// 読み込んだモデルを見て、書いていない項目を決める (手持ちの VRM でも、数字を決めずにそれなりに動くように)
+function detectSettings(loadedVRM) {
+  const expressions = loadedVRM.expressionManager;
+  const mouthExpression = ['aa', 'oh', 'ou', 'ih', 'ee'].find((name) => hasBinds(expressions, name)) ?? null;
+  const blocksMouth = (expressions?.expressions ?? [])
+    .some((expression) => emotions.includes(expression.expressionName) && expression.overrideMouth !== 'none');
+  return { mouthExpression, speakingEmotionDamping: blocksMouth ? 0.7 : 0 };
+}
 
 function post(type, message = '') {
   window.webkit?.messageHandlers?.vrm?.postMessage({ type, message });
@@ -85,9 +138,8 @@ window.setExpression = (name) => {
 };
 
 // 真顔に見えないよう、ふだんも口元を少し微笑ませる (モデルにある口だけの表情)。怒り・悲しみ・驚きと笑顔のときは足さない。
-// 口の表情の名前はモデルで違うので、前から順に見つかったものを使う (結衣は「微笑み・口」がない)
-const smileExpressionNames = ['微笑み・口', 'リラックス・口'];
-const smileWeights = { neutral: 0.6, relaxed: 0.6 };
+// 口の表情の名前はモデルで違うので、設定の名前を前から順に見て、見つかったものを使う (結衣は「微笑み・口」がない)
+const smilingEmotions = ['neutral', 'relaxed'];
 
 // 表情の強さ。まばたきの一瞬だけ弱めて出すので、もとの強さはここに持つ
 const emotionWeights = {};
@@ -108,11 +160,12 @@ function updateEmotion(delta) {
     const weight = emotionWeights[name] ?? 0;
     emotionWeights[name] = weight + ((name === emotion ? 1 : 0) - weight) * rate;
     // 笑顔などは口の動きも弱める (overrideMouth) ので、話しているあいだは弱める
-    expressions.setValue(name, emotionWeights[name] * (1 - blinkValue) * (1 - speakingValue * 0.7));
+    expressions.setValue(name, emotionWeights[name] * (1 - blinkValue) * (1 - speakingValue * setting('speakingEmotionDamping')));
   }
-  const smileExpression = smileExpressionNames.find((name) => expressions.getExpression(name));
+  const smileExpression = setting('smileExpressions').find((name) => expressions.getExpression(name));
   // 微笑みの口は口の動きを打ち消すので、話しているあいだは出さない
-  if (smileExpression) ease(smileExpression, (smileWeights[emotion] ?? 0) * (1 - speakingValue));
+  const smileWeight = smilingEmotions.includes(emotion) ? setting('smileWeight') : 0;
+  if (smileExpression) ease(smileExpression, smileWeight * (1 - speakingValue));
 }
 
 // 口パク。Swift が声から作った口の開き具合を、流し始めた時刻から順に使う。母音の形は出さず「あ」の口で開け閉めする
@@ -122,7 +175,6 @@ let mouthStartedAt = 0;
 let mouthValue = 0;
 // 話しているあいだ 1 に近づく。微笑みの口や表情は口の動きを打ち消す (overrideMouth) ので、話しているあいだは弱める
 let speakingValue = 0;
-const mouthMaxOpen = 0.9;
 window.startSpeaking = (levels, framesPerSecond) => {
   mouthTrack = { levels, framesPerSecond };
   mouthStartedAt = performance.now();
@@ -133,7 +185,9 @@ window.stopSpeaking = () => {
 
 function updateMouth(delta) {
   const expressions = vrm.expressionManager;
-  if (!expressions?.getExpression('aa')) return;
+  const mouthExpression = setting('mouthExpression');
+  // 口の形の表情がないモデルは口パクしない
+  if (!mouthExpression || !expressions?.getExpression(mouthExpression)) return;
   let target = 0;
   if (mouthTrack) {
     const frame = Math.floor(((performance.now() - mouthStartedAt) / 1000) * mouthTrack.framesPerSecond);
@@ -144,12 +198,12 @@ function updateMouth(delta) {
     }
   }
   // 閉じるときは開くときより少しゆっくりにして、パクパクしすぎないようにする
-  const rate = Math.min(1, delta * (target > mouthValue ? 30 : 18));
+  const rate = Math.min(1, delta * (target > mouthValue ? setting('mouthOpenSpeed') : setting('mouthCloseSpeed')));
   mouthValue += (target - mouthValue) * rate;
   // 文と文のあいだで微笑みに戻りきらないよう、話し終えてからはゆっくり戻す
   const speakingTarget = mouthTrack ? 1 : 0;
   speakingValue += (speakingTarget - speakingValue) * Math.min(1, delta * (speakingTarget > speakingValue ? 10 : 2));
-  expressions.setValue('aa', mouthValue * mouthMaxOpen);
+  expressions.setValue(mouthExpression, mouthValue * setting('mouthMaxOpen'));
 }
 
 function animate() {
@@ -186,6 +240,7 @@ if (!modelURL) {
       const textures = await gltf.parser.getDependencies('texture');
       limitTextureSize(textures, Math.min(2048, renderer.capabilities.maxTextureSize));
       vrm = loadedVRM;
+      autoSettings = detectSettings(loadedVRM);
       VRMUtils.removeUnnecessaryVertices(gltf.scene);
       VRMUtils.combineSkeletons(gltf.scene);
       VRMUtils.rotateVRM0(vrm);

@@ -6,7 +6,7 @@ struct TutorialThirdView: View {
             image: .tutorialAlarmScreenShot,
             imageHeight: 360,
             title: String(localized: "tutorial-did-you-get-a-call"),
-            messages: [String(localized: "tutorial-you-can-set-multiple-alarms")]
+            messages: [String(localized: "tutorial-you-can-set-multiple-alarms"), String(localized: "tutorial-call-topics")]
         ) {
             NavigationLink {
                 TutorialCharaListView()
