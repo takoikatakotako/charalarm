@@ -71,9 +71,11 @@ module "api" {
   weatherkit_key_id                         = "F965S53HW8"
   weatherkit_private_key_ssm_parameter_name = "/charalarm/dev/weatherkit-private-key"
 
-  # Firebase App Check。まずは記録だけ (ログの app check の result を見て、enforce にする)
+  # Firebase App Check。/chat・/tts・/weather で正しいトークンの無いリクエストを 401 で弾く (#261)。
+  # 2026-11〜12 の記録で、実機の development のアプリからの 142 件はすべて ok だった。
+  # Simulator はデバッグトークンを Firebase に登録しないと弾かれる (docs/development/api-endpoint.md)
   app_check_project_number = "983259461023"
-  app_check_mode           = "monitor"
+  app_check_mode           = "enforce"
 
   # RevenueCat の Webhook の Authorization ヘッダの値 (RevenueCat 側と同じ文字列)
   revenuecat_webhook_authorization_ssm_parameter_name = "/charalarm/dev/revenuecat-webhook-authorization"
