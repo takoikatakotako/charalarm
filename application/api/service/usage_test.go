@@ -99,6 +99,15 @@ func TestVerifyAdMobCallback(t *testing.T) {
 	_, err = verifyAdMobCallback(context.Background(), keys, tampered)
 	assert.ErrorIs(t, err, ErrAdRewardInvalid)
 
+	// 署名した部分に無い項目を後ろに足しても、使わない (ふつうの広告の知らせを、おしゃべりの報酬にさせない)
+	unsignedMessage := "ad_network=1&ad_unit=2&reward_amount=1&reward_item=Reward&timestamp=1765000000000&transaction_id=tx2"
+	appended := signAdMobQuery(t, key, unsignedMessage) + "&custom_data=conversation&user_id=" + "u2"
+	params, err = verifyAdMobCallback(context.Background(), keys, appended)
+	require.NoError(t, err)
+	assert.Empty(t, params.Get("custom_data"))
+	assert.Empty(t, params.Get("user_id"))
+	assert.Empty(t, params.Get("signature"), "署名と鍵の ID は返さない")
+
 	// 署名がない・知らない鍵
 	_, err = verifyAdMobCallback(context.Background(), keys, message)
 	assert.ErrorIs(t, err, ErrAdRewardInvalid)

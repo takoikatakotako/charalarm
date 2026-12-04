@@ -136,6 +136,15 @@ func (l *UsageLimit) status(user database.User, usage database.Usage, now time.T
 	}
 }
 
+// RewardOnce は広告の知らせ (transactionID) をはじめて受けたときだけ、今日のおしゃべりを増やす。
+// 同じ知らせ・今日もう MaxAdRewards 回増やした・プレミアムのときは false。
+func (l *UsageLimit) RewardOnce(user database.User, transactionID string, now time.Time) (bool, error) {
+	if !l.enabled() || l.AdRewardCalls <= 0 || user.PremiumPlan {
+		return false, nil
+	}
+	return l.AWS.AddAdRewardOnce("admob#"+transactionID, usageKey(user.UserID, now), l.MaxAdRewards, now.Add(usageRetention).Unix())
+}
+
 // Reward は広告を見た人の今日のおしゃべりを増やす。今日もう MaxAdRewards 回増やしていたら false。
 func (l *UsageLimit) Reward(user database.User, now time.Time) (bool, error) {
 	if !l.enabled() || l.AdRewardCalls <= 0 || user.PremiumPlan {

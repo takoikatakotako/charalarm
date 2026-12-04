@@ -125,14 +125,8 @@ func (s *Usage) RewardFromAdMob(ctx context.Context, rawQuery string) error {
 	if err != nil || user.UserID != userID {
 		return fmt.Errorf("%w: unknown user", ErrAdRewardInvalid)
 	}
-	first, err := s.AWS.ClaimOnce("admob#"+transactionID, s.now().Add(usageRetention).Unix())
-	if err != nil {
-		return err
-	}
-	if !first {
-		return nil
-	}
-	rewarded, err := s.Limit.Reward(user, s.now())
+	// 「受けた」記録と回数は 1 つのトランザクションで書く。失敗したら 500 を返し、AdMob のやり直しでもう一度数える
+	rewarded, err := s.Limit.RewardOnce(user, transactionID, s.now())
 	if err != nil {
 		return err
 	}
@@ -140,7 +134,7 @@ func (s *Usage) RewardFromAdMob(ctx context.Context, rawQuery string) error {
 	return nil
 }
 
-// verifyAdMobCallback は SSV の署名を確かめる。署名するのは signature より前のクエリそのまま。
+// verifyAdMobCallback は SSV の署名を確かめ、署名した部分の項目を返す。署名するのは signature より前のクエリそのまま。
 // https://developers.google.com/admob/android/ssv
 func verifyAdMobCallback(ctx context.Context, keys AdMobKeySource, rawQuery string) (url.Values, error) {
 	index := strings.Index(rawQuery, "&signature=")
@@ -148,15 +142,21 @@ func verifyAdMobCallback(ctx context.Context, keys AdMobKeySource, rawQuery stri
 		return nil, fmt.Errorf("%w: no signature", ErrAdRewardInvalid)
 	}
 	message := rawQuery[:index]
-	params, err := url.ParseQuery(rawQuery)
+	// 署名と鍵の ID は、署名した部分の後ろにある。報酬を決める項目は、署名した部分 (message) からだけ読む
+	// (後ろに custom_data や user_id を足されても、それは使わない)
+	trailer, err := url.ParseQuery(rawQuery[index+1:])
 	if err != nil {
 		return nil, fmt.Errorf("%w: bad query", ErrAdRewardInvalid)
 	}
-	signature, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(params.Get("signature"), "="))
+	params, err := url.ParseQuery(message)
+	if err != nil {
+		return nil, fmt.Errorf("%w: bad query", ErrAdRewardInvalid)
+	}
+	signature, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(trailer.Get("signature"), "="))
 	if err != nil {
 		return nil, fmt.Errorf("%w: bad signature encoding", ErrAdRewardInvalid)
 	}
-	key, err := keys.Key(ctx, params.Get("key_id"))
+	key, err := keys.Key(ctx, trailer.Get("key_id"))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrAdRewardInvalid, err)
 	}

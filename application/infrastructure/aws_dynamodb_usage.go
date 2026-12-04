@@ -112,30 +112,72 @@ func (a *AWS) AddAdReward(usageKey string, max int, expiresAt int64) (bool, erro
 	return true, nil
 }
 
-// ClaimOnce は key をはじめて使うときだけ true を返す (同じ知らせが二度届いても一度だけ数えるため)。
-// usage-table に置き、expiresAt (TTL) で消える。
-func (a *AWS) ClaimOnce(key string, expiresAt int64) (bool, error) {
+// AddAdRewardOnce は、広告の知らせ (markerKey) をはじめて受けたときだけ、その日の広告で増やした回数を 1 足す。
+// 「受けた」という記録と回数を 1 つのトランザクションで書くので、途中で失敗しても記録だけが残ることはない
+// (失敗したら AdMob がやり直したときに、もう一度数えられる)。
+// 同じ知らせ・その日にもう max 回増やしていたときは、何も書かずに false。
+func (a *AWS) AddAdRewardOnce(markerKey string, usageKey string, max int, expiresAt int64) (bool, error) {
 	client, err := a.createDynamoDBClient()
 	if err != nil {
 		return false, err
 	}
-	_, err = client.PutItem(context.Background(), &dynamodb.PutItemInput{
-		TableName: aws.String(database.UsageTableName),
-		Item: map[string]types.AttributeValue{
-			database.UsageTableUsageKey:  &types.AttributeValueMemberS{Value: key},
-			database.UsageTableExpiresAt: &types.AttributeValueMemberN{Value: strconv.FormatInt(expiresAt, 10)},
-		},
-		ConditionExpression: aws.String("attribute_not_exists(#key)"),
-		ExpressionAttributeNames: map[string]string{
-			"#key": database.UsageTableUsageKey,
+	update := expression.UpdateBuilder{}.
+		Add(expression.Name(database.UsageTableAdRewards), expression.Value(1)).
+		Set(expression.Name(database.UsageTableExpiresAt), expression.Value(expiresAt))
+	condition := expression.Or(
+		expression.AttributeNotExists(expression.Name(database.UsageTableAdRewards)),
+		expression.LessThan(expression.Name(database.UsageTableAdRewards), expression.Value(max)),
+	)
+	expr, err := expression.NewBuilder().WithUpdate(update).WithCondition(condition).Build()
+	if err != nil {
+		return false, err
+	}
+	expiresAtValue := &types.AttributeValueMemberN{Value: strconv.FormatInt(expiresAt, 10)}
+	_, err = client.TransactWriteItems(context.Background(), &dynamodb.TransactWriteItemsInput{
+		TransactItems: []types.TransactWriteItem{
+			{Put: &types.Put{
+				TableName: aws.String(database.UsageTableName),
+				Item: map[string]types.AttributeValue{
+					database.UsageTableUsageKey:  &types.AttributeValueMemberS{Value: markerKey},
+					database.UsageTableExpiresAt: expiresAtValue,
+				},
+				ConditionExpression:      aws.String("attribute_not_exists(#key)"),
+				ExpressionAttributeNames: map[string]string{"#key": database.UsageTableUsageKey},
+			}},
+			{Update: &types.Update{
+				TableName: aws.String(database.UsageTableName),
+				Key: map[string]types.AttributeValue{
+					database.UsageTableUsageKey: &types.AttributeValueMemberS{Value: usageKey},
+				},
+				UpdateExpression:          expr.Update(),
+				ConditionExpression:       expr.Condition(),
+				ExpressionAttributeNames:  expr.Names(),
+				ExpressionAttributeValues: expr.Values(),
+			}},
 		},
 	})
-	var conditionFailed *types.ConditionalCheckFailedException
-	if errors.As(err, &conditionFailed) {
+	var canceled *types.TransactionCanceledException
+	if errors.As(err, &canceled) && onlyConditionalCheckFailed(canceled.CancellationReasons) {
 		return false, nil
 	}
 	if err != nil {
 		return false, err
 	}
 	return true, nil
+}
+
+// onlyConditionalCheckFailed は、トランザクションが条件 (同じ知らせ・上限) だけで取り消されたか。
+// ほかの理由 (書き込みの衝突など) はやり直せるよう、エラーとして返す
+func onlyConditionalCheckFailed(reasons []types.CancellationReason) bool {
+	failed := false
+	for _, reason := range reasons {
+		switch aws.ToString(reason.Code) {
+		case "", "None":
+		case "ConditionalCheckFailed":
+			failed = true
+		default:
+			return false
+		}
+	}
+	return failed
 }
