@@ -66,6 +66,13 @@ module "api" {
   weatherkit_key_id                         = "F965S53HW8"
   weatherkit_private_key_ssm_parameter_name = "/charalarm/production/weatherkit-private-key"
 
+  # Firebase App Check (characteralarm-prd)。/chat・/tts・/weather で正しいトークンの無いリクエストを 401 で弾く (#261)。
+  # この Apply で Vertex AI (費用のかかる API) を使い始めるので、最初から enforce にする。
+  # 4.x のアプリは /chat・/tts・/weather を呼ばない (/user/signup は enforce でも記録だけ)。
+  # **リリース前に**、Firebase の characteralarm-prd で iOS アプリの App Attest を登録し、TestFlight で 401 にならないことを確かめる
+  app_check_project_number = "951021888899"
+  app_check_mode           = "enforce"
+
   # RevenueCat の Webhook の Authorization ヘッダの値 (RevenueCat 側と同じ文字列)
   revenuecat_webhook_authorization_ssm_parameter_name = "/charalarm/production/revenuecat-webhook-authorization"
 

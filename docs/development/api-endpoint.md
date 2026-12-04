@@ -37,7 +37,7 @@ AUTH="Authorization: Basic $(echo -n $USER_ID:$AUTH_TOKEN | base64)"
 |---|---|---|
 | Development | `enforce` | 2026-12-04 から。それまでの記録で、実機からの `/chat`・`/tts`・`/weather` はすべて `ok` だった |
 | Staging | `off` | `ios/Config/Staging/GoogleService-Info.plist` の Bundle ID がアプリ (`com.charalarm.staging`) と合っていないので、直してから `monitor` にする |
-| Production | `off` | 5.0.0 のリリースのあと、`monitor` で記録を見てから `enforce` にする |
+| Production | `enforce` | 5.0.0 のリリースの Apply から (Vertex AI を使い始めるので最初から弾く)。4.x のアプリは対象の API を呼ばない。リリース前に Firebase (`characteralarm-prd`) で App Attest を登録し、TestFlight で 401 にならないことを確かめる |
 
 記録の見方 (CloudWatch Logs Insights、ロググループ `/aws/lambda/charalarm-api`):
 
