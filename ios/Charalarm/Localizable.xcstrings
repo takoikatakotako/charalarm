@@ -366,6 +366,42 @@
         }
       }
     },
+    "alarm-list-premium-message" : {
+      "comment" : "アラームの上限でプレミアムに誘うアラートの本文 (#376)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the Premium Plan, you can create up to 10 alarms and talk with characters 10 times a day, without ads."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレミアムプランなら、アラームを10個まで作れます。毎日のおしゃべりも10回になり、広告もなくなります。"
+          }
+        }
+      }
+    },
+    "alarm-list-premium-title" : {
+      "comment" : "アラームの上限でプレミアムに誘うアラートの見出し (#376)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The free plan includes 1 alarm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料プランのアラームは1つまでです"
+          }
+        }
+      }
+    },
     "alarm-list-title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -379,22 +415,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "アラーム"
-          }
-        }
-      }
-    },
-    "alarm-list-too-much" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To create more than one alarm, please subscribe to the premium plan."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2つ以上アラームを作るにはプレミアムプランに登録する必要があります。"
           }
         }
       }
