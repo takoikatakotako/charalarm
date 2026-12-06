@@ -19,8 +19,8 @@ import SwiftUI
 
     /// 起動の確認を始めたか (一度だけ行う)
     private var hasStartedLaunching = false
-    /// 起動の確認の最中か (もう一度試すを続けて押しても、二重に走らせない)
-    private var isLaunching = false
+    /// 起動の確認の最中か (もう一度試すを続けて押しても、二重に走らせない。エラーの画面のボタンもこれで押せなくする)
+    private(set) var isLaunching = false
     /// 電話以外で出す画面 (起動の確認の結果、チュートリアルの完了・リセットで変わる)。電話が終わったらここに戻る
     private var launchDestination: RootViewType?
 

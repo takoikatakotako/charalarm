@@ -2476,13 +2476,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No purchase history was found."
+            "value" : "No active subscription was found to restore."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "購入履歴が見つかりませんでした"
+            "value" : "復元できる有効なサブスクリプションが見つかりませんでした"
           }
         }
       }
@@ -2674,13 +2674,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check your connection and try again."
+            "value" : "Please check your connection and try again. If the problem continues, try again later."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通信状況を確認して、もう一度お試しください。"
+            "value" : "通信状況を確認して、もう一度お試しください。解決しないときは、時間をおいてお試しください。"
           }
         }
       }
@@ -2710,13 +2710,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't connect"
+            "value" : "Couldn't start Charalarm"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接続できませんでした"
+            "value" : "起動できませんでした"
           }
         }
       }
@@ -4593,13 +4593,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Charalarm is developed and run with support from ad revenue.\nPlease allow the use of information needed to show relevant ads."
+            "value" : "Ad revenue helps support Charalarm. On the next screen, you can choose whether to allow tracking for personalized ads."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Charalarmの運営、開発は広告の収益により支えられています。\n適切な広告が表示されるために必要な情報の利用を許可をお願いします。"
+            "value" : "Charalarmの運営、開発は広告の収益により支えられています。\n次の画面で、あなたに合った広告のためのトラッキングを許可するかを選べます。"
           }
         }
       }
