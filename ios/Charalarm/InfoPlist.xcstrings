@@ -31,6 +31,12 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
+            "value" : "Charalarm reads the titles and times of today's events so your character can talk about your schedule during calls."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
             "value" : "キャラクターとの通話で、今日の予定のタイトルと時刻を話すためにカレンダーを読みます。"
           }
         }
@@ -42,7 +48,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラクターとの通話であなたの声を聞き取るためにマイクを使用します。"
+            "value" : "Charalarm uses the microphone to hear your voice during calls with your character."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクターとの通話であなたの声を聞き取るためにマイクを使います。"
           }
         }
       }
@@ -53,7 +65,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラクターとの通話であなたの発話を認識するために音声認識を使用します。"
+            "value" : "Charalarm uses speech recognition to turn what you say into text during calls with your character. Your voice may be sent to Apple for recognition."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクターとの通話で、あなたの話した言葉を文字にするために音声認識を使います。認識のため、音声が Apple に送られることがあります。"
           }
         }
       }
@@ -64,7 +82,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "表示する広告を適切に選択するために使用します。"
+            "value" : "Used to show ads that are more relevant to you."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたに合った広告を表示するために使います。"
           }
         }
       }
