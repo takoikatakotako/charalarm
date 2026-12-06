@@ -5,8 +5,8 @@ RUN go mod tidy
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o main batch/main.go
 
 # aws-lambda-go が Lambda のランタイム API を自分で話すので、OS は何でもよい。
-# Amazon Linux 2（2026-06-30 にサポート終了）をやめ、worker と同じ alpine にそろえる。
-FROM --platform=linux/arm64 alpine:3.25
+# 実行用は distroless（シェルもパッケージマネージャもない。CA 証明書とタイムゾーンは入っている）
+FROM --platform=linux/arm64 gcr.io/distroless/static-debian13
 
 WORKDIR /app
 COPY --from=builder /app/main .
