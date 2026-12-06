@@ -23,13 +23,13 @@ packages:
     from: 4.2.2
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
-    from: 13.0.1
+    from: 13.2.0
   GoogleMobileAds:
     url: https://github.com/googleads/swift-package-manager-google-mobile-ads
-    from: 13.11.0
+    from: 13.13.0
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios-spm
-    from: 5.96.0
+    from: 5.107.0
 
 schemes:
   Develop:
