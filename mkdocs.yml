@@ -42,6 +42,8 @@ nav:
   - その他:
       - 利用規約: other/teams/index.md
       - プライバシーポリシー: other/privacy/index.md
+      - 利用規約（5.0.0）: other/teams-v5/index.md
+      - プライバシーポリシー（5.0.0）: other/privacy-v5/index.md
   - テスト: test/index.md
 
 markdown_extensions:
