@@ -42,13 +42,13 @@
 		<true/>
 	</dict>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>キャラクターとの通話で、今日の予定のタイトルと時刻を話すためにカレンダーを読みます。</string>
+	<string>Charalarm reads the titles and times of today&apos;s events so your character can talk about your schedule during calls.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>キャラクターとの通話であなたの声を聞き取るためにマイクを使用します。</string>
+	<string>Charalarm uses the microphone to hear your voice during calls with your character.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>キャラクターとの通話であなたの発話を認識するために音声認識を使用します。</string>
+	<string>Charalarm uses speech recognition to turn what you say into text during calls with your character. Your voice may be sent to Apple for recognition.</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>This identifier will be used to deliver personalized ads to you.</string>
+	<string>Used to show ads that are more relevant to you.</string>
 	<key>RESOURCE_ENDPOINT</key>
 	<string>$(RESOURCE_ENDPOINT)</string>
 	<key>SKAdNetworkItems</key>

@@ -1,7 +1,7 @@
 # 送るデータの一覧（App Privacy の下書き）
 
 App Store の App Privacy（データの種類）と、プライバシーポリシーを書くための洗い出し（#379）。
-2026-12-04 にコードを読んで書いた。機能を足したら更新する。
+2026-12-04 にコードを読んで書いた（2026-12-06 に広告の報酬・登録日時を追記）。機能を足したら更新する。
 
 ## サーバ（Charalarm の API）に送るもの
 
@@ -14,10 +14,12 @@ App Store の App Privacy（データの種類）と、プライバシーポリ�
 | 今日の予定のタイトルと時刻（最大 20 件） | `/chat`（同意し、設定でオンにしたときだけ） | 保存しない | Google Gemini（Vertex AI） |
 | 天気の地域（都道府県のコード。端末の位置ではない） | `/chat`・`/weather` | 保存しない（地域ごとに 1 時間キャッシュ） | Apple WeatherKit（地域の代表地点の緯度経度） |
 | 読み上げる文（予定のタイトルを含むことがある） | `/tts` | 保存しない | Google Gemini TTS（Vertex AI） |
-| 1 日の利用回数 | `/chat`・`/tts` | usage-table に保存（TTL で消える） | なし |
+| 1 日の利用回数・広告で増やした回数 | `/chat`・`/tts`・`/usage` | usage-table に保存（2 日で TTL で消える） | なし |
+| 登録した日時 | ユーザー登録 | user-table の `createdAt`。新しい人の 7 日間の回数を決めるのに使う | なし |
 | 問い合わせ（ユーザー ID、メールアドレス（任意）、本文、アプリのバージョン） | `/contact`（問い合わせの画面から送ったときだけ） | 保存しない。ログには種類だけ | 運営の Slack |
 | 返事の報告（キャラ、理由、ユーザーが見て送る返事の文） | `/contact`（報告したときだけ。#378） | 保存しない。ログには種類だけ | 運営の Slack |
 | 端末のその場の時刻・タイムゾーン | `/chat` | 保存しない | Google Gemini（キャラに今の時刻を伝える） |
+| 広告を見終えた知らせ（ユーザー ID、AdMob の transaction_id） | AdMob からサーバへ（`/webhook/admob-reward`、SSV） | 同じ知らせを二度数えないよう transaction_id を usage-table に 2 日置く | なし |
 | App Check のトークン | `/chat`・`/tts`・`/weather`・`/user/signup` | 確かめるだけ（ログにはアプリの ID と結果） | なし |
 
 - 登録時の IP アドレスは保存しない（#278）。ログは 30 日で消える
@@ -31,7 +33,7 @@ App Store の App Privacy（データの種類）と、プライバシーポリ�
 | Firebase Crashlytics | クラッシュ・エラーの記録、操作の記録（breadcrumb） | breadcrumb には件数や状態だけを出し、会話の中身は出さない |
 | Firebase App Check（App Attest） | 端末の正しさの確認 | |
 | Firebase Analytics | （送らない） | ライブラリは入っているが、`GoogleService-Info.plist` で `IS_ANALYTICS_ENABLED = false` |
-| Google AdMob | 広告の表示・タップ、広告識別子（ATT で許可したときだけ） | 無料の人だけ |
+| Google AdMob | 広告の表示・タップ、広告識別子（ATT で許可したときだけ）、リワード広告ではユーザー ID（SSV でサーバに返ってくる） | 無料の人だけ |
 | RevenueCat | ユーザー ID（UUID）、購入の情報 | 課金の確認。サーバへは Webhook で届く |
 | （Slack には直接送らない） | | 問い合わせ・報告は `/contact` でサーバに送り、サーバが運営の Slack に転送する（上の表） |
 | Amazon CloudFront（リソース） | キャラの画像・声・3D モデルの取得 | |
@@ -58,6 +60,7 @@ App Store の App Privacy（データの種類）と、プライバシーポリ�
 ## 気になる点
 
 - `FirebaseAuth` のライブラリが入っているが、コードでは使っていない（ユーザーは自前の UUID）。要らなければ外すとアプリが小さくなる
+- アプリが開くプライバシーポリシー・利用規約の URL（`charalarm.com/docs/privacy/`・`/docs/teams/`・`/privacy/index.html`）が 2026-12-06 時点で 403。ドキュメントは GitHub Pages（`takoikatakotako.github.io/charalarm/other/privacy/`）に出ている
 - 音声認識を端末の中だけで行うか（`requiresOnDeviceRecognition`）は決めていない。端末の中だけにすると精度や対応言語が落ちることがある
 
 関連: #379（App Privacy・ポリシー）、#254（カレンダー）、#278（個人情報を保存しない）、PR #312（プライバシーポリシー）
