@@ -85,6 +85,15 @@ module "batch2" {
   batch_function_image_uri = "448049807848.dkr.ecr.ap-northeast-1.amazonaws.com/charalarm-batch"
   batch_function_image_tag = "ffe24e8fbfea805d4f0b64d28765a909edb7654c"
   resource_base_url        = "https://${local.resource_domain2}"
+
+  # 話題のニュース。X の Bearer Token は Parameter Store に手で置いてある（dev と同じトークン）
+  # 費用を抑えるため、週に 1 回（月曜の日本時間 4 時）だけ動かす
+  x_bearer_token_ssm_parameter_name = "/charalarm/staging/x-api-bearer-token"
+  trend_news_schedule_expression    = "cron(0 19 ? * SUN *)"
+  trend_news_schedule_enabled       = true
+  resource_bucket_name              = local.resource_bucket_name2
+  gcp_project                       = "sandbox-492513"
+  gcp_credential_config             = local.gcp_credential_config
 }
 
 

@@ -101,13 +101,12 @@ module "batch" {
   resource_base_url        = "https://${local.resource_domain}"
 
   # 話題のニュース。X の Bearer Token は Parameter Store に手で置いてある
-  # development は費用を抑えるため、決まった時刻には動かさない。試すときは手で呼ぶ:
+  # development は費用を抑えるため、週に 1 回（月曜の日本時間 4 時）だけ動かす。すぐ試すときは手で呼ぶ:
   #   aws lambda invoke --function-name batch-function2 --payload '{"job":"trendNews"}' \
   #     --cli-binary-format raw-in-base64-out /dev/stdout
-  # 動かすときの時刻は日本時間 4 時
   x_bearer_token_ssm_parameter_name = "/charalarm/dev/x-api-bearer-token"
-  trend_news_schedule_expression    = "cron(0 19 * * ? *)"
-  trend_news_schedule_enabled       = false
+  trend_news_schedule_expression    = "cron(0 19 ? * SUN *)"
+  trend_news_schedule_enabled       = true
   resource_bucket_name              = local.resource_bucket_name
   gcp_project                       = "sandbox-492513"
   gcp_credential_config             = local.gcp_credential_config
