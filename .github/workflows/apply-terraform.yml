@@ -74,16 +74,16 @@ jobs:
           exit 1
 
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # 書き込みできるロールを使うのはこのジョブだけ。
       - name: Configure AWS profiles (apply)
         run: ${{ github.workspace }}/.github/scripts/terraform-aws-profiles.sh "$ENVIRONMENT" apply
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
-          terraform_version: 1.14.3
+          terraform_version: 1.17.3
           terraform_wrapper: false
 
       - name: Terraform Init
