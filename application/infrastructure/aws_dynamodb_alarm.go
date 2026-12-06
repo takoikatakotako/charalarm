@@ -2,6 +2,7 @@ package infrastructure
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
@@ -187,7 +188,22 @@ func (a *AWS) InsertAlarm(alarm database.Alarm) error {
 	return nil
 }
 
-// UpdateAlarm はアラームを丸ごと置き換える (PutItem)。呼ぶ側で、本人のアラームかと中身を確かめてから呼ぶ
+// ErrAlarmNotOwned は、更新・削除しようとしたアラームが無いか、別の人のアラームのときに返す
+var ErrAlarmNotOwned = errors.New("alarm not found or not owned by the user")
+
+// alarmOwnerCondition は、アラームがあり、保存済みの userID が本人のときだけ書き換える条件
+func alarmOwnerCondition(userID string) (*string, map[string]string, map[string]types.AttributeValue) {
+	return aws.String("attribute_exists(#alarmID) AND #userID = :userID"),
+		map[string]string{
+			"#alarmID": database.AlarmTableColumnAlarmID,
+			"#userID":  database.AlarmTableColumnUserID,
+		},
+		map[string]types.AttributeValue{
+			":userID": &types.AttributeValueMemberS{Value: userID},
+		}
+}
+
+// UpdateAlarm はアラームを丸ごと置き換える (PutItem)。保存済みのアラームが alarm.UserID の人のものでなければ ErrAlarmNotOwned を返す
 func (a *AWS) UpdateAlarm(alarm database.Alarm) error {
 	// Alarm のバリデーション
 	err := alarm.Validate()
@@ -208,10 +224,18 @@ func (a *AWS) UpdateAlarm(alarm database.Alarm) error {
 		fmt.Printf("dynamodb marshal: %s\n", err.Error())
 		return err
 	}
+	condition, names, values := alarmOwnerCondition(alarm.UserID)
 	_, err = client.PutItem(context.Background(), &dynamodb.PutItemInput{
-		TableName: aws.String(database.AlarmTableName),
-		Item:      av,
+		TableName:                 aws.String(database.AlarmTableName),
+		Item:                      av,
+		ConditionExpression:       condition,
+		ExpressionAttributeNames:  names,
+		ExpressionAttributeValues: values,
 	})
+	var conditionFailed *types.ConditionalCheckFailedException
+	if errors.As(err, &conditionFailed) {
+		return ErrAlarmNotOwned
+	}
 	if err != nil {
 		fmt.Printf("put item: %s\n", err.Error())
 		return err
@@ -220,8 +244,28 @@ func (a *AWS) UpdateAlarm(alarm database.Alarm) error {
 	return nil
 }
 
-func (a *AWS) DeleteAlarm(alarmID string) error {
-	return a.deleteAlarm(alarmID)
+// DeleteAlarm は userID の人のアラームを消す。アラームが無いか別の人のものなら ErrAlarmNotOwned を返す
+func (a *AWS) DeleteAlarm(userID string, alarmID string) error {
+	client, err := a.createDynamoDBClient()
+	if err != nil {
+		return err
+	}
+
+	condition, names, values := alarmOwnerCondition(userID)
+	_, err = client.DeleteItem(context.Background(), &dynamodb.DeleteItemInput{
+		TableName: aws.String(database.AlarmTableName),
+		Key: map[string]types.AttributeValue{
+			database.AlarmTableColumnAlarmID: &types.AttributeValueMemberS{Value: alarmID},
+		},
+		ConditionExpression:       condition,
+		ExpressionAttributeNames:  names,
+		ExpressionAttributeValues: values,
+	})
+	var conditionFailed *types.ConditionalCheckFailedException
+	if errors.As(err, &conditionFailed) {
+		return ErrAlarmNotOwned
+	}
+	return err
 }
 
 func (a *AWS) DeleteAlarmByTarget(target string) error {
@@ -292,27 +336,6 @@ func (a *AWS) DeleteUserAlarm(userID string) error {
 		alarmIDs = append(alarmIDs, alarm.AlarmID)
 	}
 	return a.batchDeleteAlarm(ctx, alarmIDs)
-}
-
-func (a *AWS) deleteAlarm(alarmID string) error {
-	ctx := context.Background()
-	client, err := a.createDynamoDBClient()
-	if err != nil {
-		return err
-	}
-
-	input := &dynamodb.DeleteItemInput{
-		TableName: aws.String(database.AlarmTableName),
-		Key: map[string]types.AttributeValue{
-			database.AlarmTableColumnAlarmID: &types.AttributeValueMemberS{Value: alarmID},
-		},
-	}
-
-	_, err = client.DeleteItem(ctx, input)
-	if err != nil {
-		return err
-	}
-	return nil
 }
 
 func (a *AWS) batchDeleteAlarm(ctx context.Context, alarmIDs []string) error {

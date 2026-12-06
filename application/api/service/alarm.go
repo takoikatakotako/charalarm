@@ -112,7 +112,7 @@ func (a *Alarm) EditAlarm(input input.EditAlarm) error {
 	}
 	databaseAlarm := convertToDatabaseAlarm(input.Alarm, target)
 
-	// アラームを更新する
+	// アラームを更新する。保存済みのアラームが本人のものでなければ、UpdateAlarm が書き換えずに失敗する
 	return a.AWS.UpdateAlarm(databaseAlarm)
 }
 
@@ -130,7 +130,7 @@ func (a *Alarm) DeleteAlarm(userID string, authToken string, alarmID string) err
 	}
 
 	// アラームを削除する
-	return a.AWS.DeleteAlarm(alarmID)
+	return a.AWS.DeleteAlarm(userID, alarmID)
 }
 
 // GetAlarms アラームを取得
