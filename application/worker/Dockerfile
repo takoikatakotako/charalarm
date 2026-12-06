@@ -5,7 +5,7 @@ RUN go mod tidy
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o main worker/main.go
 
 
-FROM --platform=linux/arm64 alpine:3.24
+FROM --platform=linux/arm64 alpine:3.25
 
 WORKDIR /app
 COPY --from=builder /app/main .
