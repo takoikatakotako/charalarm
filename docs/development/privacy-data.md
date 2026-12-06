@@ -59,7 +59,8 @@ App Store の App Privacy（データの種類）と、プライバシーポリ�
 
 ## 気になる点
 
-- `FirebaseAuth` のライブラリが入っているが、コードでは使っていない（ユーザーは自前の UUID）。要らなければ外すとアプリが小さくなる
+- 2026-12-06 まで、起動のたびに Firebase Authentication で匿名ログインしていた（結果はどこでも使っていない）。外して、`FirebaseAuth` のライブラリも外した（ユーザーは自前の UUID）
+- 2026-12-06 まで、batch（毎分のアラームの処理）と API のアラームの追加が、アラームの中身（名前・プッシュの宛先）をログに出していた。外した。本番の batch のロググループは保持 90 日
 - アプリが開くプライバシーポリシー・利用規約の URL（`charalarm.com/docs/privacy/`・`/docs/teams/`・`/privacy/index.html`）が 2026-12-06 時点で 403。ドキュメントは GitHub Pages（`takoikatakotako.github.io/charalarm/other/privacy/`）に出ている
 - 音声認識を端末の中だけで行うか（`requiresOnDeviceRecognition`）は決めていない。端末の中だけにすると精度や対応言語が落ちることがある
 

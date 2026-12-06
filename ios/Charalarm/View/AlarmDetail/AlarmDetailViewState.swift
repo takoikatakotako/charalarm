@@ -79,8 +79,9 @@ import SwiftUI
                     }
                 }
             } catch {
-                // TODO: キャラクター情報の取得に失敗しました的なアラートを表示
                 CharalarmLogger.error("failed to fetch character info, file: \(#file), line: \(#line)", error: error)
+                alertMessage = String(localized: "error-failed-to-get-character-information")
+                showingAlert = true
             }
         }
     }

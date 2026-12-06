@@ -27,19 +27,11 @@ func (a *Alarm) AddAlarm(input input.AddAlarm) error {
 		return err
 	}
 
-	fmt.Println("@@@@@user@@@@@")
-	fmt.Println(user.UserID)
-	fmt.Println("@@@@@user@@@@@")
-
 	// UserID, AuthToken, Alarm.UserID が一致する
 	if user.UserID == input.UserID && user.AuthToken == input.AuthToken && input.Alarm.UserID == input.UserID {
 	} else {
 		return errors.New(common.ErrorAuthenticationFailure)
 	}
-
-	fmt.Println("@@@@@user.UserID@@@@@")
-	fmt.Println(user.UserID)
-	fmt.Println("@@@@@user.UserID@@@@@")
 
 	// 既に登録されたアラームの件数を取得
 	list, err := a.AWS.GetAlarmList(user.UserID)
@@ -47,13 +39,9 @@ func (a *Alarm) AddAlarm(input input.AddAlarm) error {
 		return err
 	}
 
-	fmt.Println("@@@@@list@@@@@")
-	fmt.Println(list)
-	fmt.Println("@@@@@list@@@@@")
-
 	// 件数が多い場合はエラーを吐く
 	if len(list) > MaxUsersAlarm {
-		return errors.New("なんか登録してるアラームの件数多くね？")
+		return errors.New(common.ErrorTooManyAlarms)
 	}
 
 	// すでに登録されていないか調べる
@@ -118,10 +106,6 @@ func (a *Alarm) EditAlarm(input input.EditAlarm) error {
 		slog.Error("Unknown alarm type", slog.String("alarmType", input.Alarm.Type), slog.String("file", fileName), slog.String("func", funcName))
 		return errors.New(common.ErrorInvalidValue)
 	}
-
-	fmt.Println("@@@@@target@@@@@")
-	fmt.Println(target)
-	fmt.Println("@@@@@target@@@@@")
 
 	if input.Alarm.Call != nil && !input.Alarm.Call.IsValid() {
 		return invalidValue("alarm: call time limit", slog.Int("time_limit", input.Alarm.Call.TimeLimit))

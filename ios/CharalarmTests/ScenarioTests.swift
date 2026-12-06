@@ -28,9 +28,6 @@ class ScenarioTests: XCTestCase {
         let userSignUpRequest = UserSignUpRequest(userID: userID.uuidString, authToken: authToken.uuidString, platform: "iOS")
         try await userRepository.signup(request: userSignUpRequest)
 
-        // プッシュトークン追加
-        // TODO: 色々調べる
-
         // ユーザー退会
         try await userRepository.withdraw(userID: userID.uuidString, authToken: authToken.uuidString)
     }

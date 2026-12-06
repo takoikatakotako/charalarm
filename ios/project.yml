@@ -67,8 +67,6 @@ _commonDependencies: &commonDependencies
   - package: Firebase
     product: FirebaseAnalytics
   - package: Firebase
-    product: FirebaseAuth
-  - package: Firebase
     product: FirebaseCrashlytics
   - package: Firebase
     product: FirebaseAppCheck

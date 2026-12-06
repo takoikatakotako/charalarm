@@ -1,19 +1,15 @@
 disabled_rules:
-  - force_try
   - cyclomatic_complexity
   - identifier_name
   - shorthand_operator
-  - force_cast
   - function_parameter_count
   - statement_position
   - type_name
   - function_body_length
   - unneeded_break_in_switch
   - nesting
-  - todo
   - control_statement
   - multiple_closures_with_trailing_closure
-  - weak_delegate
   - class_delegate_protocol    
   - redundant_string_enum_value
   - non_optional_string_data_conversion

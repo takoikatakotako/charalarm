@@ -9,6 +9,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/takoikatakotako/charalarm/infrastructure/database"
+	"log/slog"
 	"time"
 )
 
@@ -72,7 +73,8 @@ func (a *AWS) GetAlarmList(userID string) ([]database.Alarm, error) {
 		alarm := database.Alarm{}
 		err := attributevalue.UnmarshalMap(item, &alarm)
 		if err != nil {
-			// TODO ログを出す
+			// 中身 (アラーム名・プッシュの宛先) はログに出さない
+			slog.Warn("skip alarm that cannot be decoded", slog.String("error", err.Error()))
 			continue
 		}
 		alarmList = append(alarmList, alarm)
@@ -107,20 +109,14 @@ func (a *AWS) QueryByAlarmTime(hour int, minute int, weekday time.Weekday) ([]da
 		return []database.Alarm{}, err
 	}
 
-	fmt.Printf("----------------")
-	fmt.Printf("Map: %v", output.Items)
-	fmt.Printf("----------------")
-
 	// 取得結果を struct の配列に変換
 	alarmList := make([]database.Alarm, 0)
 	for _, item := range output.Items {
 		alarm := database.Alarm{}
 		err := attributevalue.UnmarshalMap(item, &alarm)
 		if err != nil {
-			// TODO ログを出す
-			fmt.Printf("----------------")
-			fmt.Printf("err, %v", err)
-			fmt.Printf("----------------")
+			// 中身 (アラーム名・プッシュの宛先) はログに出さない
+			slog.Warn("skip alarm that cannot be decoded", slog.String("error", err.Error()))
 			continue
 		}
 
@@ -191,7 +187,7 @@ func (a *AWS) InsertAlarm(alarm database.Alarm) error {
 	return nil
 }
 
-// TODO: 少し危険な方法で更新しているので、更新対象の数だけメソッドを作成する
+// UpdateAlarm はアラームを丸ごと置き換える (PutItem)。呼ぶ側で、本人のアラームかと中身を確かめてから呼ぶ
 func (a *AWS) UpdateAlarm(alarm database.Alarm) error {
 	// Alarm のバリデーション
 	err := alarm.Validate()
