@@ -10,6 +10,9 @@ import Foundation
         }
     }
     var showingIndicator: Bool = true
+    /// 無料の人が2つ目のアラームを作ろうとしたときの、プレミアムプランの案内 (#376)
+    var showingPremiumPrompt = false
+    var showingSubscription = false
 
     private let apiRepository = APIRepository()
     private let keychainRepository: KeychainRepository = KeychainRepository()
@@ -29,8 +32,17 @@ import Foundation
         } else if isPremium {
             alertMessage = String(localized: "alarm-you-can-create-up-to-ten-alarms")
         } else {
-            alertMessage = String(localized: "alarm-list-too-much")
+            showingPremiumPrompt = true
         }
+    }
+
+    func premiumButtonTapped() {
+        showingSubscription = true
+    }
+
+    /// 購入の画面を閉じたら、プレミアムの状態を読み直す（購入したらすぐに広告を消す）
+    func subscriptionDismissed() {
+        isShowingADs = !userDefaultsRepository.getEnablePremiumPlan()
     }
 
     func createNewAlarm() -> Alarm {

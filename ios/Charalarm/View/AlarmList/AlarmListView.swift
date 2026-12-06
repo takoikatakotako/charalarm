@@ -50,6 +50,20 @@ struct AlarmListView: View {
             } message: { message in
                 Text(message)
             }
+            // 無料の人が2つ目のアラームを作ろうとしたとき (#376)
+            .alert(String(localized: "alarm-list-premium-title"), isPresented: $viewState.showingPremiumPrompt) {
+                Button(String(localized: "usage-limit-premium")) {
+                    viewState.premiumButtonTapped()
+                }
+                Button(String(localized: "common-close"), role: .cancel) {}
+            } message: {
+                Text(String(localized: "alarm-list-premium-message"))
+            }
+            .fullScreenCover(isPresented: $viewState.showingSubscription, onDismiss: {
+                viewState.subscriptionDismissed()
+            }) {
+                SubscriptionView(viewState: SubscriptionViewState())
+            }
             .sheet(item: $viewState.sheet, onDismiss: {
                 viewState.fetchAlarms()
             }, content: { (item: AlarmListViewSheetItem) in
