@@ -99,8 +99,10 @@ extension AppDelegate: PKPushRegistryDelegate {
 
     // VoIP Pushを受信
     func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
+        // 着信の計測は、CallKit に渡す通話の UUID ごとに分ける。
         // PKPushRegistry はメインキューで作っているので、知らせはメインスレッドで届く
-        MainActor.assumeIsolated { CallTimeline.start() }
+        let callUUID = UUID()
+        MainActor.assumeIsolated { CallTimeline.start(callUUID: callUUID) }
         // ペイロードのパース
         if let aps = payload.dictionaryPayload["aps"] as? NSDictionary,
            let alert = aps["alert"] as? String,
@@ -121,11 +123,18 @@ extension AppDelegate: PKPushRegistryDelegate {
         // 通話画面を表示。着信を出し終えたら PushKit に知らせる
         let update = CXCallUpdate()
         update.remoteHandle = CXHandle(type: .generic, value: model.charaName)
-        makeCallProviderIfNeeded().reportNewIncomingCall(with: UUID(), update: update) { error in
+        makeCallProviderIfNeeded().reportNewIncomingCall(with: callUUID, update: update) { error in
             if let error {
                 CharalarmLogger.error("着信を出せませんでした", error: error)
             }
-            Task { @MainActor in CallTimeline.record(.callReported) }
+            Task { @MainActor in
+                // 集中モードなどで CallKit が着信を断ったときは、電話にならないので測るのをやめる
+                if let error {
+                    CallTimeline.end(callUUID: callUUID, reason: "着信を出せなかった \((error as NSError).code)")
+                } else {
+                    CallTimeline.record(.callReported, callUUID: callUUID)
+                }
+            }
             completion()
         }
     }
@@ -148,7 +157,7 @@ extension AppDelegate: CXProviderDelegate {
     /// CallKit がリセットされた。通話はすべて終わったものとして、画面と音声を片付ける。
     /// リセット後の provider は使えなくなるので捨て、次の着信で作り直す
     func providerDidReset(_ provider: CXProvider) {
-        MainActor.assumeIsolated { CallTimeline.end() }
+        MainActor.assumeIsolated { CallTimeline.endAll(reason: "CallKit のリセット") }
         model.endCall()
         provider.invalidate()
         if provider === callProvider {
@@ -157,7 +166,7 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
-        MainActor.assumeIsolated { CallTimeline.record(.answered) }
+        MainActor.assumeIsolated { CallTimeline.record(.answered, callUUID: action.callUUID) }
         model.configureAudioSessionForAnsweredCall()
         action.fulfill()
         model.answerCall(callUUID: action.callUUID)
@@ -166,14 +175,14 @@ extension AppDelegate: CXProviderDelegate {
     func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
         // CallKit の知らせはメインスレッドで届く (CXProvider の delegate の queue が nil)
         MainActor.assumeIsolated {
-            CallTimeline.record(.audioActivated)
+            CallTimeline.record(.audioActivated, callUUID: AnsweredCallStore.shared.call?.callUUID)
             AnsweredCallStore.shared.activateAudio()
         }
         model.receiveVoipPush()
     }
 
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
-        MainActor.assumeIsolated { CallTimeline.end() }
+        MainActor.assumeIsolated { CallTimeline.end(callUUID: action.callUUID, reason: "電話が終わった") }
         action.fulfill()
         model.endCall()
     }

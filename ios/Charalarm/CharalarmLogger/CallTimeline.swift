@@ -32,73 +32,83 @@ enum CallTimeline {
         case fallbackVoice = "fallback"
     }
 
+    /// 1 本の着信の記録
+    private struct Timeline {
+        let startedAt: ContinuousClock.Instant
+        let isColdStart: Bool
+        let launchToPush: Duration?
+        var marks: [(mark: Mark, elapsed: Duration)] = []
+
+        func elapsed(_ mark: Mark) -> Duration? {
+            marks.first { $0.mark == mark }?.elapsed
+        }
+    }
+
     private static let signposter = OSSignposter(
         subsystem: Bundle.main.bundleIdentifier ?? "Charalarm",
         category: .pointsOfInterest
     )
 
-    private static var startedAt: ContinuousClock.Instant?
-    private static var marks: [(mark: Mark, elapsed: Duration)] = []
-    private static var isColdStart = false
-    private static var launchToPush: Duration?
+    /// 測っている着信。CallKit に渡した通話の UUID ごとに分け、ホームの会話や重なった着信と混ざらないようにする
+    private static var timelines: [UUID: Timeline] = [:]
 
-    /// VoIP Push を受けたところから測り始める。前の着信の記録は捨てる
-    static func start() {
-        let now = ContinuousClock.now
-        startedAt = now
-        marks = []
+    /// VoIP Push を受けたところから測り始める。callUUID は reportNewIncomingCall に渡すもの
+    static func start(callUUID: UUID) {
         // プロセスが立ち上がってから Push を受けるまで。アプリが落ちていたときは起動の時間がここに入る
-        if let launch = processUptime() {
-            launchToPush = launch
-            isColdStart = launch < .seconds(10)
-        } else {
-            launchToPush = nil
-            isColdStart = false
-        }
-        record(.pushReceived)
+        let launch = processUptime()
+        timelines[callUUID] = Timeline(
+            startedAt: .now,
+            isColdStart: launch.map { $0 < .seconds(10) } ?? false,
+            launchToPush: launch
+        )
+        record(.pushReceived, callUUID: callUUID)
     }
 
-    /// 区切りを記録する。Push を受けていない（ホームからかけた電話など）ときは何もしない。
-    /// 同じ区切りは最初の 1 回だけ記録する
-    static func record(_ mark: Mark) {
-        guard let startedAt, !marks.contains(where: { $0.mark == mark }) else { return }
-        let elapsed = ContinuousClock.now - startedAt
-        marks.append((mark, elapsed))
+    /// 区切りを記録する。測っていない通話（ホームからかけた電話など、callUUID が nil のときも）は何もしない。
+    /// 同じ区切りは最初の 1 回だけ記録する。最初の声（または録音ボイス）を流したら、まとめを出して測るのをやめる
+    static func record(_ mark: Mark, callUUID: UUID?) {
+        guard let callUUID, var timeline = timelines[callUUID], timeline.elapsed(mark) == nil else { return }
+        let elapsed = ContinuousClock.now - timeline.startedAt
+        timeline.marks.append((mark, elapsed))
+        timelines[callUUID] = timeline
         signposter.emitEvent("CallTimeline", "\(mark.rawValue, privacy: .public)")
         CharalarmLogger.breadcrumb("着信の計測: \(mark.rawValue) +\(milliseconds(elapsed))ms")
 
         if mark == .firstVoice || mark == .fallbackVoice {
-            CharalarmLogger.breadcrumb(summary())
-            self.startedAt = nil
+            CharalarmLogger.breadcrumb(summary(timeline))
+            timelines[callUUID] = nil
         }
     }
 
-    /// 話し出す前に電話が終わった（出なかった・切った・CallKit のリセット）。そこまでの記録をまとめて出し、測るのをやめる
-    static func end() {
-        guard startedAt != nil else { return }
-        CharalarmLogger.breadcrumb(summary() + " | 話す前に終了")
-        startedAt = nil
+    /// 話し出す前に電話が終わった（出なかった・切った・着信を出せなかった）。そこまでの記録をまとめて出し、測るのをやめる
+    static func end(callUUID: UUID, reason: String) {
+        guard let timeline = timelines.removeValue(forKey: callUUID) else { return }
+        CharalarmLogger.breadcrumb(summary(timeline) + " | 話す前に終了 reason=\(reason)")
+    }
+
+    /// CallKit がリセットされた。測っている着信をすべて閉じる
+    static func endAll(reason: String) {
+        for callUUID in Array(timelines.keys) {
+            end(callUUID: callUUID, reason: reason)
+        }
     }
 
     /// 例: 着信の計測まとめ cold=yes launch→push=1830ms push→reported=120ms reported→answered=4210ms answered→firstVoice=3900ms synth=1650ms | push=0 reported=120 ...
-    private static func summary() -> String {
-        func elapsed(_ mark: Mark) -> Duration? {
-            marks.first { $0.mark == mark }?.elapsed
-        }
+    private static func summary(_ timeline: Timeline) -> String {
         func span(_ from: Mark, _ to: Mark) -> String {
-            guard let start = elapsed(from), let end = elapsed(to) else { return "-" }
+            guard let start = timeline.elapsed(from), let end = timeline.elapsed(to) else { return "-" }
             return "\(milliseconds(end - start))ms"
         }
-        let spoken: Mark = elapsed(.fallbackVoice) != nil ? .fallbackVoice : .firstVoice
+        let spoken: Mark = timeline.elapsed(.fallbackVoice) != nil ? .fallbackVoice : .firstVoice
         let parts = [
-            "cold=\(isColdStart ? "yes" : "no")",
-            "launch→push=\(launchToPush.map { "\(milliseconds($0))ms" } ?? "-")",
+            "cold=\(timeline.isColdStart ? "yes" : "no")",
+            "launch→push=\(timeline.launchToPush.map { "\(milliseconds($0))ms" } ?? "-")",
             "push→reported=\(span(.pushReceived, .callReported))",
             "reported→answered=\(span(.callReported, .answered))",
             "answered→\(spoken.rawValue)=\(span(.answered, spoken))",
             "synth=\(span(.synthesizerSetupStarted, .synthesizerReady))"
         ]
-        let all = marks.map { "\($0.mark.rawValue)=\(milliseconds($0.elapsed))" }.joined(separator: " ")
+        let all = timeline.marks.map { "\($0.mark.rawValue)=\(milliseconds($0.elapsed))" }.joined(separator: " ")
         return "着信の計測まとめ \(parts.joined(separator: " ")) | \(all)"
     }
 

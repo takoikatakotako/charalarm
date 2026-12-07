@@ -127,6 +127,7 @@ class AppDelegateModel {
 
         voicePlaybackTask?.cancel()
         voicePlaybackTask = Task { @MainActor in
+            let callUUID = AnsweredCallStore.shared.call?.callUUID
             do {
                 let fileData = try await fileRepository.downloadFile(url: url)
                 // ダウンロード中に電話が終わっていたら流さない
@@ -135,9 +136,12 @@ class AppDelegateModel {
                 // 準備中の音を停止
                 audioPlayer = try AVAudioPlayer(data: fileData)
                 audioPlayer.prepareToPlay()
-                audioPlayer.play()
-                // アラーム専用のキャラは、この録音ボイスが最初の声
-                CallTimeline.record(.firstVoice)
+                // アラーム専用のキャラは、この録音ボイスが最初の声。流せなかったときは記録せず、終話で「話す前に終了」になる
+                if audioPlayer.play() {
+                    CallTimeline.record(.firstVoice, callUUID: callUUID)
+                } else {
+                    CharalarmLogger.breadcrumb("着信: 録音ボイスを流せなかった")
+                }
 
             } catch {
                 // エラーだよメッセージを流す

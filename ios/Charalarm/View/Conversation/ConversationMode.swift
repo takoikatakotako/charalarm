@@ -8,6 +8,14 @@ enum ConversationMode {
     /// 終了は CXEndCallAction 経由でシステム通話を終わらせる。
     case callKit(callUUID: UUID?)
 
+    /// CallKit の通話の UUID。着信の計測（CallTimeline）に渡す。ホームからの会話は nil
+    var callUUID: UUID? {
+        if case .callKit(let callUUID) = self {
+            return callUUID
+        }
+        return nil
+    }
+
     /// ログに出す名前
     var logName: String {
         switch self {
