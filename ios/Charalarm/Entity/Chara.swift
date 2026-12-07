@@ -81,6 +81,13 @@ struct Chara: Identifiable, Hashable, Equatable {
 enum CharaAppearanceKind: String {
     case illustration
     case vrm
+
+    var displayName: String {
+        switch self {
+        case .illustration: String(localized: "profile-appearance-illustration")
+        case .vrm: String(localized: "profile-appearance-3d")
+        }
+    }
 }
 
 /// キャラの見た目。

@@ -1,30 +1,22 @@
-import SwiftUI
 import AVFoundation
 import Speech
+import SwiftUI
 
-/// チュートリアルの電話。結衣さんから電話がかかってきて、決まったセリフで短く話す（サーバは使わない）。
-/// マイクと音声認識の許可はここで取る。朝のアラームの電話の最中に許可のダイアログを出さないため。
+/// 選んだキャラの録音ボイスで電話を体験する。返事は音声認識で聞き取り、決まった返事を出す。
 @MainActor @Observable final class TutorialCallViewState {
-    enum Phase: Equatable {
-        /// 着信中
-        case incoming
-        /// 結衣さんが話している
-        case speaking
-        /// マイクを使うか聞いている
-        case askingPermission
-        /// 返事を聞いている
-        case listening
-        /// 話し終わった
-        case finished
+    enum Phase {
+        case incoming, speaking, askingPermission, listening, finished
     }
 
-    /// セリフ（音声と字幕）
-    enum Line {
-        case greeting
-        case heard
-        case notHeard
+    enum Subtitle {
+        case spoken(String)
+        case guidance(String)
+    }
 
-        var assetBaseName: String {
+    private enum Line {
+        case greeting, heard, notHeard
+
+        var assetName: String {
             switch self {
             case .greeting: "tutorial-yui-greeting"
             case .heard: "tutorial-yui-heard"
@@ -41,49 +33,52 @@ import Speech
         }
     }
 
-    static let charaID = "com.charalarm.yui"
-    static let modelFileURL = URL(string: "\(Variables.resourceEndpoint)/\(charaID)/yui.vrm")
-
-    private(set) var phase: Phase = .incoming
-    private(set) var subtitle = ""
-    private(set) var mouthTrack: VRMMouthTrack?
-    /// ユーザーが話したこと。字幕に出す
-    private(set) var userText = ""
+    let character: TutorialCharacter
     let listener = TutorialSpeechListener()
+    private(set) var phase: Phase = .incoming
+    private(set) var subtitle: Subtitle?
+    private(set) var mouthTrack: VRMMouthTrack?
+    private(set) var userText = ""
 
     private var incomingAudioPlayer: AVAudioPlayer?
     private var voiceAudioPlayer: AVAudioPlayer?
     private var callTask: Task<Void, Never>?
     private var permissionContinuation: CheckedContinuation<Bool, Never>?
-
-    /// 端末の言語が日本語なら日本語、それ以外は英語で話す
     private let isJapanese = Bundle.main.preferredLocalizations.first?.hasPrefix("ja") ?? false
 
-    func onAppear() {
-        guard phase == .incoming else { return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback)
-        try? AVAudioSession.sharedInstance().setActive(true)
-        if let sound = NSDataAsset(name: "ringtone") {
-            incomingAudioPlayer = try? AVAudioPlayer(data: sound.data)
-            incomingAudioPlayer?.numberOfLoops = -1
-            incomingAudioPlayer?.volume = 0.3
-            incomingAudioPlayer?.play()
-            incomingAudioPlayer?.setVolume(1.0, fadeDuration: 0.5)
+    init(character: TutorialCharacter) {
+        self.character = character
+    }
+
+    private var language: ConversationLanguage {
+        if character.id == TutorialCharacter.yuiID {
+            return isJapanese ? .japanese : .english
         }
+        let preferred = ConversationLanguage.deviceDefault
+        return character.chara?.conversation?.language(preferred: preferred) ?? preferred
+    }
+
+    func onAppear() {
+        guard phase == .incoming, let sound = NSDataAsset(name: "ringtone") else { return }
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback)
+        try? session.setActive(true)
+        incomingAudioPlayer = try? AVAudioPlayer(data: sound.data)
+        incomingAudioPlayer?.numberOfLoops = -1
+        incomingAudioPlayer?.volume = 0.3
+        incomingAudioPlayer?.play()
+        incomingAudioPlayer?.setVolume(1.0, fadeDuration: 0.5)
     }
 
     func answerButtonTapped() {
         guard phase == .incoming else { return }
-        incomingAudioPlayer?.setVolume(0, fadeDuration: 1)
-        withAnimation {
-            phase = .speaking
-        }
+        incomingAudioPlayer?.setVolume(0, fadeDuration: 0.4)
+        phase = .speaking
         callTask = Task { [weak self] in
             await self?.runCall()
         }
     }
 
-    /// マイクの説明で「使う」「あとで」を選んだ
     func permissionChoiceMade(allow: Bool) {
         permissionContinuation?.resume(returning: allow)
         permissionContinuation = nil
@@ -94,74 +89,108 @@ import Speech
         callTask = nil
         listener.stop()
         permissionChoiceMade(allow: false)
-        incomingAudioPlayer?.setVolume(0.0, fadeDuration: 0.5)
-        voiceAudioPlayer?.setVolume(0.0, fadeDuration: 0.5)
+        incomingAudioPlayer?.stop()
+        voiceAudioPlayer?.stop()
         mouthTrack = nil
     }
 
     private func runCall() async {
-        try? await Task.sleep(for: .seconds(1))
+        try? await Task.sleep(for: .milliseconds(400))
         incomingAudioPlayer?.stop()
         guard !Task.isCancelled else { return }
 
-        await play(.greeting)
+        await playGreeting()
         guard !Task.isCancelled else { return }
+        guard character.supportsConversation else {
+            phase = .finished
+            return
+        }
 
-        // 許可の説明。許可済みなら聞かずに進む
         let allowed: Bool
         if TutorialSpeechListener.hasPermissions {
             allowed = true
         } else {
-            withAnimation { phase = .askingPermission }
+            phase = .askingPermission
             let wantsToTry = await withCheckedContinuation { continuation in
                 permissionContinuation = continuation
             }
+            guard !Task.isCancelled else { return }
             allowed = wantsToTry ? await TutorialSpeechListener.requestPermissions() : false
         }
         guard !Task.isCancelled else { return }
 
-        var heard = ""
         if allowed {
-            withAnimation { phase = .listening }
-            let locale = Locale(identifier: isJapanese ? "ja-JP" : "en-US")
-            heard = await listener.listen(locale: locale)
-            userText = heard
+            phase = .listening
+            userText = await listener.listen(locale: language.locale)
         }
         guard !Task.isCancelled else { return }
 
-        withAnimation { phase = .speaking }
-        await play(heard.isEmpty ? .notHeard : .heard)
+        if character.id == TutorialCharacter.yuiID {
+            phase = .speaking
+            await playBundled(userText.isEmpty ? .notHeard : .heard)
+        } else {
+            let message = userText.isEmpty ? String(localized: "tutorial-call-reply-later") : String(localized: "tutorial-call-reply-heard")
+            subtitle = .guidance(message)
+        }
         guard !Task.isCancelled else { return }
-
-        withAnimation { phase = .finished }
+        phase = .finished
     }
 
-    /// セリフを流し、口を動かす。流し終わるまで待つ
-    private func play(_ line: Line) async {
-        let name = "\(line.assetBaseName)-\(isJapanese ? "ja" : "en")"
-        subtitle = line.subtitle
-        guard let asset = NSDataAsset(name: name),
-              let player = try? AVAudioPlayer(data: asset.data) else {
-            CharalarmLogger.error("チュートリアルの音声が見つかりません: \(name)", error: ConversationError.ringtoneNotFound)
+    private func playGreeting() async {
+        if character.id == TutorialCharacter.yuiID {
+            await playBundled(.greeting)
             return
         }
-        // 聞き取りのあとでも鳴るように、スピーカーから流す
-        let audioSession = AVAudioSession.sharedInstance()
-        if audioSession.category != .playAndRecord {
-            try? audioSession.setCategory(.playback)
+        guard let chara = character.chara else { return }
+        let lines = TapLineSelector.lines(chara.tapLines, in: language)
+        let calendar = Calendar.current
+        let morning = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: Date()).flatMap { date in
+            lines.first { line in
+                !line.isAnytime && line.when.dates.isEmpty && line.when.weekdays.isEmpty && line.when.matches(date, calendar: calendar)
+            }
         }
-        try? audioSession.setActive(true)
+        do {
+            if character.supportsConversation, let line = morning ?? lines.first(where: \.isAnytime) {
+                subtitle = .spoken(line.text)
+                let data = try await TapLineRepository().voice(charaID: chara.charaID, line: line)
+                await playAudio(data)
+            } else if let call = chara.calls.first {
+                subtitle = .spoken(call.message)
+                let data = try await FileRepository().downloadFile(url: call.voiceFileURL)
+                await playAudio(data)
+            } else {
+                subtitle = .guidance(String(localized: "tutorial-call-no-recording"))
+            }
+        } catch {
+            guard !Task.isCancelled else { return }
+            CharalarmLogger.error("お試し電話の録音ボイスを取得できませんでした", error: error)
+        }
+    }
 
+    private func playBundled(_ line: Line) async {
+        subtitle = .spoken(line.subtitle)
+        let asset = "\(line.assetName)-\(isJapanese ? "ja" : "en")"
+        if let data = NSDataAsset(name: asset)?.data {
+            await playAudio(data)
+        }
+    }
+
+    private func playAudio(_ data: Data) async {
+        guard !Task.isCancelled, let player = try? AVAudioPlayer(data: data) else { return }
+        let session = AVAudioSession.sharedInstance()
+        if session.category != .playAndRecord {
+            try? session.setCategory(.playback)
+        }
+        try? session.setActive(true)
         voiceAudioPlayer = player
-        mouthTrack = VRMMouthTrack(audioData: asset.data)
+        mouthTrack = VRMMouthTrack(audioData: data)
         player.play()
-        try? await Task.sleep(for: .seconds(player.duration + 0.3))
+        try? await Task.sleep(for: .seconds(player.duration + 0.2))
         mouthTrack = nil
     }
 }
 
 extension TutorialSpeechListener {
-    /// マイクと音声認識のどちらも許可済みか
     static var hasPermissions: Bool {
         SFSpeechRecognizer.authorizationStatus() == .authorized
             && AVAudioApplication.shared.recordPermission == .granted

@@ -54,8 +54,10 @@ final class ScreenTourTests: XCTestCase {
         require(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'もしもし'")).element, "結衣さんのセリフ", timeout: 10)
         snap("tutorial-call-greeting")
 
-        let allow = app.buttons["マイクを使う"]
-        if allow.waitForExistence(timeout: 30) {
+        let allow = app.buttons["tutorial-use-microphone"]
+        let next = app.buttons["tutorial-call-next"]
+        XCTAssertTrue(waitForAny([allow, next], timeout: 65), "お試し通話の完了かマイクの案内が出ませんでした")
+        if allow.exists {
             snap("tutorial-call-permission")
             allow.tap()
             // 音声認識とマイクの許可のダイアログ（2 つ）を SpringBoard で許可する
@@ -74,7 +76,7 @@ final class ScreenTourTests: XCTestCase {
             }
         }
 
-        require(app.buttons["次へ"], "話し終わったあとの次へ", timeout: 40)
+        require(next, "話し終わったあとの次へ", timeout: 40)
         snap("tutorial-call-finished")
     }
 
@@ -86,7 +88,7 @@ final class ScreenTourTests: XCTestCase {
         app.launchArguments.append("--ui-test-reset-age-confirmation")
         app.launch()
 
-        let tutorialStart = app.staticTexts["キャラームにようこそ！"].firstMatch
+        let tutorialStart = app.buttons["tutorial-start"].firstMatch
         let callButton = app.buttons["電話"].firstMatch
         XCTAssertTrue(waitForAny([tutorialStart, callButton], timeout: 60), "チュートリアルもホームも出ませんでした")
         if tutorialStart.exists {
@@ -121,7 +123,7 @@ final class ScreenTourTests: XCTestCase {
         app.launchArguments += ["--ui-test-reset-age-confirmation", "--ui-test-trend-news"]
         app.launch()
 
-        let tutorialStart = app.staticTexts["キャラームにようこそ！"].firstMatch
+        let tutorialStart = app.buttons["tutorial-start"].firstMatch
         let ageConfirmation = app.buttons["age-confirmation-start"].firstMatch
         XCTAssertTrue(waitForAny([tutorialStart, ageConfirmation], timeout: 60), "チュートリアルも年齢の確認も出ませんでした")
         if tutorialStart.exists {
@@ -221,7 +223,7 @@ final class ScreenTourTests: XCTestCase {
         app.launch()
 
         // はじめてならチュートリアル、登録済みならホームが出る
-        let tutorialStart = app.staticTexts["キャラームにようこそ！"].firstMatch
+        let tutorialStart = app.buttons["tutorial-start"].firstMatch
         let topCharaButton = app.buttons["キャラ"].firstMatch
         XCTAssertTrue(waitForAny([tutorialStart, topCharaButton], timeout: 30), "チュートリアルもホームも出ませんでした")
 
@@ -319,56 +321,157 @@ final class ScreenTourTests: XCTestCase {
         app.alerts.buttons["キャンセル"].tap()
     }
 
-    /// チュートリアルの7画面
-    /// チュートリアルをたどる。順番は ようこそ → プライバシーポリシー → 電話 → アラームの説明 → キャラ一覧 → ATT → 通知
+    /// キャラクターを切り替えると、着信から完了画面まで相手が変わる。
+    func testTutorialCharacterSelection() {
+        app.launchArguments.append("--ui-test-tutorial")
+        app.launch()
+
+        let start = require(app.buttons["tutorial-start"], "チュートリアルの冒頭")
+        snap("tutorial-welcome")
+        start.tap()
+        let shiori = require(app.buttons["tutorial-character-com.charalarm.shiori"], "しおりの選択肢", timeout: 30)
+        require(app.staticTexts["誰からの電話がいい？"], "キャラ選択の見出し")
+        snap("tutorial-characters")
+        XCTAssertFalse(app.buttons["tutorial-confirm-character"].isEnabled)
+        shiori.tap()
+        XCTAssertFalse(app.buttons["tutorial-appearance-picker"].exists)
+        require(app.buttons["tutorial-confirm-character"], "選んだキャラの確認").tap()
+
+        let accept = require(app.buttons["tutorial-accept"], "プライバシーの確認")
+        snap("tutorial-privacy")
+        XCTAssertFalse(accept.isEnabled)
+        app.buttons["age-confirmation-check"].tap()
+        accept.tap()
+
+        require(app.staticTexts["時守しおり"], "しおりからの着信")
+        snap("tutorial-shiori-incoming")
+        require(app.buttons["answer"], "しおりからの電話に出る").tap()
+        let skipMicrophone = app.buttons["tutorial-skip-microphone"]
+        let next = app.buttons["tutorial-call-next"]
+        XCTAssertTrue(waitForAny([skipMicrophone, next], timeout: 45))
+        if skipMicrophone.exists {
+            skipMicrophone.tap()
+        }
+        require(app.staticTexts["お試し電話の案内"], "通話後のアプリの案内")
+        snap("tutorial-shiori-call-guide")
+        require(next, "お試し通話のあと").tap()
+
+        require(app.staticTexts["朝の電話をセット"], "アラームの案内")
+        require(text(containing: "起こしてほしい時間と曜日"), "アラームの説明")
+        require(app.staticTexts["天気"], "天気の案内")
+        require(app.staticTexts["今日の予定"], "カレンダーの案内")
+        require(app.staticTexts["話題のニュース"], "ニュースの案内")
+        snap("tutorial-alarm-guide")
+        require(app.buttons["tutorial-guide-next"], "広告の設定へ").tap()
+        require(app.staticTexts["広告の設定"], "トラッキングの案内")
+        snap("tutorial-tracking")
+        continueThroughTracking()
+
+        require(app.staticTexts["準備できたよ！"], "完了画面の見出し")
+        require(text(containing: "ホームでは、時守しおりが待っています。"), "しおりをホームに引き継ぐ案内")
+        let allowNotifications = require(app.buttons["tutorial-allow-notifications"], "通知を受け取るボタン")
+        XCTAssertEqual(allowNotifications.label, "お知らせを受け取ってはじめる")
+        require(app.buttons["tutorial-skip-notifications"], "通知を後回し")
+        snap("tutorial-notifications")
+    }
+
+    func testTutorialAppearanceComparison() {
+        app.launchArguments.append("--ui-test-tutorial")
+        app.launch()
+        require(app.buttons["tutorial-start"], "チュートリアルの冒頭").tap()
+        require(app.buttons["tutorial-character-com.senpu-ki-soft.momiji"], "アラーム専用キャラの選択肢", timeout: 30).tap()
+        let listen = require(app.buttons["tutorial-confirm-character"], "録音ボイスの体験へ")
+        XCTAssertEqual(listen.label, "このキャラの声を聞く")
+        require(app.buttons["tutorial-character-com.charalarm.yui"], "結衣の選択肢").tap()
+
+        let appearance = require(app.buttons["tutorial-appearance-picker"], "見た目の変更")
+        XCTAssertEqual(appearance.value as? String, "3D")
+        appearance.tap()
+        require(app.staticTexts["tutorial-appearance-dialog-title"], "見比べカード")
+        snap("tutorial-yui-appearance-comparison")
+
+        let illustration = require(app.buttons["tutorial-appearance-card-illustration"], "イラストのカード")
+        illustration.tap()
+        require(app.buttons["tutorial-cancel-appearance"], "キャンセル").tap()
+        XCTAssertEqual(appearance.value as? String, "3D")
+
+        appearance.tap()
+        illustration.tap()
+        let confirmAppearance = require(app.buttons["tutorial-confirm-appearance"], "見た目の確定")
+        XCTAssertEqual(confirmAppearance.label, "これにする")
+        confirmAppearance.tap()
+        XCTAssertEqual(appearance.value as? String, "イラスト")
+        snap("tutorial-yui-illustration-selected")
+
+        let startCall = require(app.buttons["tutorial-confirm-character"], "キャラ選択の確定")
+        XCTAssertEqual(startCall.label, "このキャラと話す")
+        startCall.tap()
+        require(app.buttons["age-confirmation-check"], "年齢の確認").tap()
+        require(app.buttons["tutorial-accept"], "お試し電話へ").tap()
+        let caller = require(app.staticTexts["tutorial-caller"], "選んだ見た目でのお試し着信")
+        XCTAssertEqual(caller.label, "井上結衣")
+        XCTAssertEqual(caller.value as? String, "イラスト")
+        snap("tutorial-yui-illustration-incoming")
+    }
+
+    /// ようこそ → キャラ選択 → プライバシー → 電話 → アラームと機能 → ATT → 通知。
     private func tourTutorial() {
         snap("01-tutorial-intro")
-        app.buttons["次へ"].firstMatch.tap()
+        app.buttons["tutorial-start"].tap()
 
-        require(app.buttons["プライバシーポリシーに同意する"], "チュートリアル（プライバシーポリシー）")
-        // 「13歳以上です」にチェックするまで同意できない
-        XCTAssertFalse(app.buttons["プライバシーポリシーに同意する"].firstMatch.isEnabled, "年齢のチェックの前に同意できます")
-        app.buttons["age-confirmation-check"].firstMatch.tap()
-        snap("02-tutorial-privacy")
-        app.buttons["プライバシーポリシーに同意する"].firstMatch.tap()
+        require(app.buttons["tutorial-character-com.charalarm.yui"], "キャラクター選択", timeout: 30).tap()
+        snap("02-tutorial-character")
+        app.buttons["tutorial-confirm-character"].tap()
 
-        // ユーザー登録（development の API）が終わると電話がかかってくる
-        require(app.buttons["answer"], "チュートリアルの着信", timeout: 30)
-        sleep(1)
-        snap("03-tutorial-call")
-        app.buttons["answer"].firstMatch.tap()
+        let accept = require(app.buttons["tutorial-accept"], "プライバシーの確認")
+        XCTAssertFalse(accept.isEnabled, "年齢のチェックの前に同意できます")
+        app.buttons["age-confirmation-check"].tap()
+        snap("03-tutorial-privacy")
+        accept.tap()
 
-        // 結衣さんが話し終わるとマイクの説明が出る。巡回ではマイクを使わずに進む（許可済みなら説明は出ない）
-        let later = app.buttons["あとで"].firstMatch
-        if later.waitForExistence(timeout: 30) {
-            snap("03b-tutorial-call-permission")
+        require(app.buttons["answer"], "お試し着信", timeout: 30)
+        snap("04-tutorial-incoming")
+        app.buttons["answer"].tap()
+
+        let later = app.buttons["tutorial-skip-microphone"].firstMatch
+        let next = app.buttons["tutorial-call-next"].firstMatch
+        XCTAssertTrue(waitForAny([later, next], timeout: 40))
+        if later.exists {
+            snap("05-tutorial-permission")
             later.tap()
         }
+        require(next, "お試し通話のあと", timeout: 40).tap()
 
-        // 返事のセリフを話し終わると「次へ」が出る
-        require(app.buttons["次へ"], "チュートリアルの通話のあと", timeout: 40).tap()
+        require(app.staticTexts["朝の電話をセット"], "アラームと機能の案内")
+        snap("06-tutorial-alarm-guide")
+        app.buttons["tutorial-guide-next"].tap()
 
-        require(text(containing: "無事に電話がかかってきましたか"), "チュートリアル（アラームの説明）")
-        snap("04-tutorial-third")
-        app.buttons["次へ"].firstMatch.tap()
+        require(app.staticTexts["広告の設定"], "トラッキングの案内")
+        snap("07-tutorial-tracking")
+        continueThroughTracking()
 
-        require(text(containing: "キャラクター一覧から着信を受けられる"), "チュートリアル（キャラ一覧）")
-        snap("05-tutorial-chara-list")
-        app.buttons["次へ"].firstMatch.tap()
-
-        require(text(containing: "カスタマイズした広告を表示"), "チュートリアル（トラッキング）")
-        snap("06-tutorial-tracking")
-        app.buttons["次へ"].firstMatch.tap()
-        // トラッキングの許可のダイアログを閉じるきっかけ（割り込みの監視はアプリを触ったときに動く）
+        require(app.buttons["tutorial-allow-notifications"], "通知の案内")
+        snap("08-tutorial-notifications")
+        app.buttons["tutorial-allow-notifications"].tap()
+        // アプリに触ると iOS の許可ダイアログを処理する割り込み監視が動く
         sleep(2)
         app.tap()
+    }
 
-        require(app.buttons["通知を許可してはじめる"], "チュートリアル7", timeout: 15)
-        snap("07-tutorial-finally")
-        app.buttons["通知を許可してはじめる"].firstMatch.tap()
-        // 通知の許可のダイアログを閉じるきっかけ（割り込みの監視はアプリを触ったときに動く）
-        sleep(2)
-        app.tap()
+    private func continueThroughTracking() {
+        let next = require(app.buttons["tutorial-confirm-tracking"], "iOSのトラッキング設定へ")
+        XCTAssertEqual(app.buttons.count, 1)
+        next.tap()
+
+        if !app.buttons["tutorial-allow-notifications"].waitForExistence(timeout: 3) {
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let deny = springboard.buttons.containing(NSPredicate(
+                format: "label CONTAINS[c] %@ OR label CONTAINS %@", "Not to Track", "トラッキングしない"
+            )).firstMatch
+            if deny.waitForExistence(timeout: 5) {
+                deny.tap()
+            }
+        }
     }
 
     /// その画面にしかない要素が出るのを待つ。出なければ失敗にして止める

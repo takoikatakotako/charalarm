@@ -11,6 +11,7 @@ import AVFoundation
     private(set) var heardText = ""
 
     private let engine = AVAudioEngine()
+    private var hasInputTap = false
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var continuation: CheckedContinuation<String, Never>?
@@ -57,7 +58,7 @@ import AVFoundation
 
             // マイクの準備ができるまで少し待つ（電話の音声に切り替えた直後は 0Hz・0ch のことがある）。
             // 準備ができていない形のまま installTap すると、catch できない例外で落ちる
-            guard await installInputTap(request: request) else {
+            guard await installInputTap(request: request), !Task.isCancelled else {
                 CharalarmLogger.breadcrumb("チュートリアルの聞き取り: マイクの準備ができなかった")
                 stop()
                 return ""
@@ -98,14 +99,15 @@ import AVFoundation
     private func installInputTap(request: SFSpeechAudioBufferRecognitionRequest) async -> Bool {
         let inputNode = engine.inputNode
         for attempt in 1...3 {
+            guard !Task.isCancelled else { return false }
             let format = inputNode.outputFormat(forBus: 0)
             if format.sampleRate > 0, format.channelCount > 0 {
-                inputNode.removeTap(onBus: 0)
                 inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
                     request.append(buffer)
                     let level = Self.level(of: buffer)
                     Task { @MainActor in self?.level = level }
                 }
+                hasInputTap = true
                 return true
             }
             CharalarmLogger.breadcrumb("チュートリアルの聞き取り: マイクの準備待ち（\(attempt)回目）rate=\(format.sampleRate) ch=\(format.channelCount)")
@@ -135,7 +137,10 @@ import AVFoundation
         timeoutTask = nil
         if engine.isRunning {
             engine.stop()
+        }
+        if hasInputTap {
             engine.inputNode.removeTap(onBus: 0)
+            hasInputTap = false
         }
         request?.endAudio()
         request = nil

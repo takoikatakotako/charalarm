@@ -1,32 +1,34 @@
-import SwiftUI
 import AppTrackingTransparency
+import SwiftUI
 
 struct TutorialRequireTrackingView: View {
-    @State private var goNextView = false
+    let character: TutorialCharacter
+    let onContinue: () -> Void
+
+    @State private var isRequesting = false
 
     var body: some View {
-        TutorialPage(
-            image: .yuiNormal,
-            title: String(localized: "tutorial-customize-your-ads"),
-            messages: [String(localized: "tutorial-charalarm-development-is-supported-by-advertising-revenue")]
-        ) {
-            Button {
+        TutorialPage(step: 6) {
+            TutorialInformation(
+                character: character,
+                icon: "slider.horizontal.3",
+                title: String(localized: "tutorial-customize-your-ads"),
+                message: String(localized: "tutorial-charalarm-development-is-supported-by-advertising-revenue")
+            ) {
+                EmptyView()
+            }
+        } footer: {
+            Button(String(localized: "common-next")) {
+                guard !isRequesting else { return }
+                isRequesting = true
                 Task {
                     _ = await ATTrackingManager.requestTrackingAuthorization()
-                    goNextView = true
+                    onContinue()
                 }
-            } label: {
-                TutorialButtonContent(text: String(localized: "common-next"))
             }
+            .buttonStyle(.primary)
+            .disabled(isRequesting)
+            .accessibilityIdentifier("tutorial-confirm-tracking")
         }
-        .navigationDestination(isPresented: $goNextView) {
-            TutorialFinallyView()
-        }
-    }
-}
-
-#Preview {
-    NavigationStack {
-        TutorialRequireTrackingView()
     }
 }

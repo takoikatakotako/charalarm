@@ -1,17 +1,68 @@
 import SwiftUI
 
 struct TutorialHolderView: View {
-    // 画面の順番（フォルダの番号は昔の順番のまま）
-    // 1. TutorialIntroductionView
-    // 2. TutorialAcceptPrivacyPolicyView（ここでユーザー登録）
-    // 3. TutorialCallView（結衣さんと短く話す。マイク・音声認識の許可もここで取る）
-    // 4. TutorialThirdView
-    // 5. TutorialCharaListView
-    // 6. TutorialRequireTrackingView
-    // 7. TutorialFinallyView
+    private enum Step {
+        case introduction, characters, privacy, call, guide, tracking, finish
+    }
+
+    @State private var step: Step = .introduction
+    @State private var selectedCharacter: TutorialCharacter?
+    @State private var yuiAppearance: CharaAppearanceKind = .vrm
+    @State private var characters: [TutorialCharacter]?
+    @State private var isAgeConfirmed = false
+    @State private var weatherRegion = UserDefaultsRepository().getWeatherRegion()
+    @State private var mentionNews = UserDefaultsRepository().getMentionNewsOnCall()
+
+    private var selectedAppearance: CharaAppearanceKind? {
+        selectedCharacter?.offersAppearanceChoice == true ? yuiAppearance : nil
+    }
+
     var body: some View {
-        NavigationStack {
-            TutorialIntroductionView()
+        switch step {
+        case .introduction:
+            TutorialIntroductionView { step = .characters }
+        case .characters:
+            TutorialCharaListView(characters: $characters, selection: $selectedCharacter, yuiAppearance: $yuiAppearance) {
+                step = .introduction
+            } onContinue: {
+                step = .privacy
+            }
+        case .privacy:
+            if let selectedCharacter {
+                TutorialAcceptPrivacyPolicyView(character: selectedCharacter, isAgeConfirmed: $isAgeConfirmed) {
+                    step = .characters
+                } onContinue: {
+                    step = .call
+                }
+            }
+        case .call:
+            if let selectedCharacter {
+                TutorialCallView(character: selectedCharacter, appearance: selectedAppearance) {
+                    step = .privacy
+                } onContinue: {
+                    step = .guide
+                }
+            }
+        case .guide:
+            if let selectedCharacter {
+                TutorialGuideView(character: selectedCharacter, weatherRegion: $weatherRegion, mentionNews: $mentionNews) {
+                    step = .call
+                } onContinue: {
+                    step = .tracking
+                }
+            }
+        case .tracking:
+            if let selectedCharacter {
+                TutorialRequireTrackingView(character: selectedCharacter) {
+                    step = .finish
+                }
+            }
+        case .finish:
+            if let selectedCharacter {
+                TutorialFinallyView(character: selectedCharacter, appearance: selectedAppearance, weatherRegion: weatherRegion, mentionNews: mentionNews) {
+                    step = .guide
+                }
+            }
         }
     }
 }

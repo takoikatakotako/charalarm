@@ -9,6 +9,8 @@ struct CharaVRMView: View {
     var expression: VRMExpression = .neutral
     /// 口パク。声を流しているあいだだけ入れる
     var mouthTrack: VRMMouthTrack?
+    /// 初回読み込み中や読み込めなかったときに表示する立ち絵。
+    var fallbackImage: Image?
 
     @State private var localModelFileURL: URL?
     @State private var isLoaded = false
@@ -29,7 +31,9 @@ struct CharaVRMView: View {
                 .opacity(isLoaded ? 1 : 0)
             }
 
-            if failed {
+            if !isLoaded, let fallbackImage {
+                fallbackImage.resizable().scaledToFit()
+            } else if failed {
                 Image(systemName: "exclamationmark.triangle")
                     .foregroundStyle(Color.secondary)
             } else if !isLoaded {
