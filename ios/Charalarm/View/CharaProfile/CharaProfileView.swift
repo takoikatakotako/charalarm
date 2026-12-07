@@ -33,7 +33,7 @@ struct CharaProfileView: View {
                         set: { viewState.selectAppearance(kind: $0) }
                     )) {
                         ForEach(chara.appearances.map(\.kind), id: \.self) { kind in
-                            Text(kind == .vrm ? String(localized: "profile-appearance-3d") : String(localized: "profile-appearance-illustration"))
+                            Text(kind.displayName)
                                 .tag(kind)
                         }
                     }

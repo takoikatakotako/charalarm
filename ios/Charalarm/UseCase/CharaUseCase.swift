@@ -92,6 +92,19 @@ struct CharaUseCase: CharaUseCaseProtcol {
         try LocalCharaResourceUseCase().saveCharaResource(charaID: defaultsCharaID, localCharaResource: localCharaResource)
     }
 
+    /// キャラのファイルを用意してから、ホームで読み込む情報を保存する。
+    func prepareResources(for chara: Chara, onProgress: (Int) -> Void = { _ in }) async throws {
+        for (index, resource) in chara.resources.enumerated() {
+            let fileData = try await fileRepository.downloadFile(url: resource.fileURL)
+            try fileRepository.saveFile(directoryName: chara.charaID, fileName: resource.fileURL.lastPathComponent, data: fileData)
+            onProgress(Int(round(Double(index + 1) / Double(chara.resources.count) * 100)))
+        }
+        if let modelFileURL = chara.modelFileURL {
+            _ = try await VRMModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: modelFileURL)
+        }
+        try LocalCharaResourceUseCase().saveCharaResource(charaID: chara.charaID, localCharaResource: LocalCharaResource(chara: chara))
+    }
+
     func loadLocalCharaResource() throws -> LocalCharaResource {
         guard let charaID = userDefaultsRepository.getCharaID() else {
             throw CharalarmError.clientError

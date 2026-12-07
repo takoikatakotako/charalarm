@@ -1,62 +1,129 @@
 import SwiftUI
 
-/// チュートリアルの1画面の型（画像・見出し・文・下のボタン）。画面ごとの寄せ方や余白をそろえる
-struct TutorialPage<Accessory: View, Footer: View>: View {
-    let image: ImageResource
-    var imageHeight: CGFloat = 280
-    var title: String?
-    let messages: [String]
-    @ViewBuilder var accessory: () -> Accessory
+struct TutorialPage<Content: View, Footer: View>: View {
+    var step: Int?
+    var onBack: (() -> Void)?
+    var contentAlignment: Alignment = .center
+    @ViewBuilder var content: () -> Content
     @ViewBuilder var footer: () -> Footer
 
     var body: some View {
         VStack(spacing: 0) {
-            Spacer(minLength: 16)
-
-            Image(image)
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: imageHeight)
-                .padding(.bottom, 32)
-
-            VStack(spacing: 12) {
-                if let title {
-                    Text(title)
-                        .font(.title3.bold())
-                }
-                ForEach(messages, id: \.self) { message in
-                    Text(message)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                }
-                accessory()
+            if let step, let onBack {
+                TutorialProgressHeader(step: step, onBack: onBack)
             }
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 24)
 
-            Spacer(minLength: 16)
+            GeometryReader { geometry in
+                ScrollView {
+                    content()
+                        .frame(maxWidth: 480)
+                        .frame(minHeight: geometry.size.height, alignment: contentAlignment)
+                        .frame(maxWidth: .infinity)
+                }
+                .defaultScrollAnchor(.top)
+            }
 
             footer()
-                .padding(.horizontal, 16)
-                .padding(.bottom, 16)
+                .frame(maxWidth: 480)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 10)
         }
-        .frame(maxWidth: .infinity)
-        .background(Color(.systemBackground))
-        .navigationTitle("")
-        .toolbar(.hidden, for: .navigationBar)
+        .background(TutorialPalette.background.ignoresSafeArea())
     }
 }
 
-extension TutorialPage where Accessory == EmptyView {
-    init(image: ImageResource, imageHeight: CGFloat = 280, title: String? = nil, messages: [String], @ViewBuilder footer: @escaping () -> Footer) {
-        self.init(image: image, imageHeight: imageHeight, title: title, messages: messages, accessory: { EmptyView() }, footer: footer)
+struct TutorialProgressHeader: View {
+    let step: Int
+    let onBack: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: onBack) {
+                Image(systemName: "chevron.left")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .background(.primary.opacity(0.07), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "tutorial-back"))
+
+            HStack(spacing: 5) {
+                ForEach(1...7, id: \.self) { index in
+                    Capsule()
+                        .fill(index <= step ? Color.brand : Color.primary.opacity(0.15))
+                        .frame(maxWidth: 22)
+                        .frame(height: 3)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
+
+            Color.clear.frame(width: 44, height: 1)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 4)
     }
 }
 
-#Preview {
-    NavigationStack {
-        TutorialPage(image: .yuiNormal, title: "キャラームへようこそ！", messages: ["説明の文です。"]) {
-            TutorialButtonContent(text: "次へ")
+struct TutorialCharacterLabel: View {
+    let character: TutorialCharacter
+
+    var body: some View {
+        HStack(spacing: 8) {
+            TutorialPortrait(character: character)
+                .frame(width: 34, height: 34)
+                .background(Color.brand.opacity(0.13))
+                .clipShape(Circle())
+                .accessibilityHidden(true)
+
+            Text(character.name)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.brand)
         }
     }
+}
+
+struct TutorialInformation<Accessory: View>: View {
+    let character: TutorialCharacter
+    let icon: String
+    let title: String
+    let message: String
+    @ViewBuilder var accessory: () -> Accessory
+
+    var body: some View {
+        VStack(spacing: 18) {
+            TutorialCharacterLabel(character: character)
+            Image(systemName: icon)
+                .font(.title)
+                .foregroundStyle(.brand)
+                .frame(width: 68, height: 68)
+                .background(Color.brand.opacity(0.12), in: RoundedRectangle(cornerRadius: 22))
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
+            Text(message)
+                .font(.body)
+                .foregroundStyle(.secondary)
+            accessory()
+        }
+        .multilineTextAlignment(.center)
+        .padding(24)
+    }
+}
+
+enum TutorialPalette {
+    static let background = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0.18, green: 0.16, blue: 0.14, alpha: 1)
+        }
+        return UIColor(red: 0.97, green: 0.94, blue: 0.89, alpha: 1)
+    })
+
+    static let surface = Color(uiColor: UIColor { traits in
+        if traits.userInterfaceStyle == .dark {
+            return UIColor(red: 0.22, green: 0.20, blue: 0.17, alpha: 1)
+        }
+        return UIColor(red: 1, green: 0.98, blue: 0.95, alpha: 1)
+    })
 }
