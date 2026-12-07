@@ -244,7 +244,7 @@ func (a *AWS) UpdateAlarm(alarm database.Alarm) error {
 	return nil
 }
 
-// DeleteAlarm は userID の人のアラームを消す。アラームが無いか別の人のものなら ErrAlarmNotOwned を返す
+// DeleteAlarm は userID の人のアラームを消す。アラームが無いか別の人のものなら、消さずに ErrAlarmNotOwned を返す (API は成功として扱う)
 func (a *AWS) DeleteAlarm(userID string, alarmID string) error {
 	client, err := a.createDynamoDBClient()
 	if err != nil {

@@ -129,8 +129,13 @@ func (a *Alarm) DeleteAlarm(userID string, authToken string, alarmID string) err
 		return errors.New(common.AuthenticationFailure)
 	}
 
-	// アラームを削除する
-	return a.AWS.DeleteAlarm(userID, alarmID)
+	// アラームを削除する。本人のアラームが無ければ (消し済み・別の人のもの) 何も消さずに成功とする。
+	// 削除の応答が届かずに再送されても、失敗と出さないため
+	err = a.AWS.DeleteAlarm(userID, alarmID)
+	if errors.Is(err, infrastructure.ErrAlarmNotOwned) {
+		return nil
+	}
+	return err
 }
 
 // GetAlarms アラームを取得

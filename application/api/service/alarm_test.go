@@ -167,6 +167,12 @@ func TestAlarmService_AddAlarm(t *testing.T) {
 		t.Errorf("unexpected error: %v", err)
 	}
 
+	// 消し済みのアラームをもう一度消しても (応答が届かず再送したとき) 成功する
+	err = alarmService.DeleteAlarm(userID, authToken, getAlarm.AlarmID)
+	if err != nil {
+		t.Errorf("unexpected error on retry: %v", err)
+	}
+
 	// アラームを取得
 	getAlarmsOutput, err = alarmService.GetAlarms(userID, authToken)
 	if err != nil {
