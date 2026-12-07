@@ -332,8 +332,21 @@ func databaseCharaToResponseCharaResourceList(databaseChara database.Chara, reso
 		})
 	}
 
-	// TODO: responseCharaResources の中から重複要素を削除
-	return responseCharaResources
+	// 表情と電話で同じファイルを使うことがあるので、重複を除く (順番は保つ)
+	return uniqueCharaResources(responseCharaResources)
+}
+
+func uniqueCharaResources(resources []output.CharaResource) []output.CharaResource {
+	seen := make(map[string]struct{}, len(resources))
+	unique := make([]output.CharaResource, 0, len(resources))
+	for _, resource := range resources {
+		if _, ok := seen[resource.FileURL]; ok {
+			continue
+		}
+		seen[resource.FileURL] = struct{}{}
+		unique = append(unique, resource)
+	}
+	return unique
 }
 
 func databaseCharaExpressionMapToResponseCharaExpressionMap(databaseCharaExpressionMap map[string]database.CharaExpression, baseURL string, charaID string) map[string]output.CharaExpression {

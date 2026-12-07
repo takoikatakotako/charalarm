@@ -1,5 +1,4 @@
 import SwiftUI
-import FirebaseAuth
 
 @MainActor @Observable final class RootViewState {
     var type: RootViewType = .loading
@@ -20,6 +19,8 @@ import FirebaseAuth
 
     /// 起動の確認を始めたか (一度だけ行う)
     private var hasStartedLaunching = false
+    /// 起動の確認の最中か (もう一度試すを続けて押しても、二重に走らせない。エラーの画面のボタンもこれで押せなくする)
+    private(set) var isLaunching = false
     /// 電話以外で出す画面 (起動の確認の結果、チュートリアルの完了・リセットで変わる)。電話が終わったらここに戻る
     private var launchDestination: RootViewType?
 
@@ -33,11 +34,21 @@ import FirebaseAuth
         syncWithAnsweredCall()
         guard !hasStartedLaunching else { return }
         hasStartedLaunching = true
+        startLaunching()
+    }
 
+    /// 起動の確認に失敗した画面から、もう一度確かめる
+    func retryLaunching() {
+        startLaunching()
+    }
+
+    private func startLaunching() {
+        guard !isLaunching else { return }
+        isLaunching = true
         Task { @MainActor in
+            defer { isLaunching = false }
             do {
-                // TODO: ネットワークチェック
-
+                // 通信できないときは、この確認で失敗してエラーの画面（もう一度試せる）を出す
                 // メンテナンス中か確認
                 let isMaintenance = try await apiRepository.fetchMaintenance()
                 if isMaintenance {
@@ -51,9 +62,6 @@ import FirebaseAuth
                     finishLaunching(.updateRequire)
                     return
                 }
-
-                // Firebaseログイン
-                try await Auth.auth().signInAnonymously()
 
                 // UserDefaults に初期値を入れる
                 charaUseCase.keepLegacyDefaultCharaForExistingUser()

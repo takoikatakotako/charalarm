@@ -140,7 +140,7 @@ func TestInsertAndDelete(t *testing.T) {
 	assert.Equal(t, alarmList[0], alarm)
 
 	// Delete
-	err = repository.DeleteAlarm(alarmID)
+	err = repository.DeleteAlarm(userID, alarmID)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -153,6 +153,41 @@ func TestInsertAndDelete(t *testing.T) {
 
 	// // Assert
 	assert.Equal(t, len(alarmList), 0)
+}
+
+// 別の人のアラームは、更新も削除もできない
+func TestUpdateAndDeleteAlarmOfOtherUser(t *testing.T) {
+	repository := AWS{Profile: "local"}
+
+	alarm := createAlarm()
+	if err := repository.InsertAlarm(alarm); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	// 別の人が同じ alarmID で上書きしようとする
+	other := alarm
+	other.UserID = uuid.New().String()
+	other.Name = "Overwritten"
+	err := repository.UpdateAlarm(other)
+	assert.ErrorIs(t, err, ErrAlarmNotOwned)
+
+	// 別の人が消そうとする
+	err = repository.DeleteAlarm(other.UserID, alarm.AlarmID)
+	assert.ErrorIs(t, err, ErrAlarmNotOwned)
+
+	// 本人のアラームは元のまま残っている
+	alarmList, err := repository.GetAlarmList(alarm.UserID)
+	assert.NoError(t, err)
+	assert.Equal(t, 1, len(alarmList))
+	assert.Equal(t, alarm.Name, alarmList[0].Name)
+
+	// 無いアラームは、更新しても作られない
+	missing := createAlarm()
+	err = repository.UpdateAlarm(missing)
+	assert.ErrorIs(t, err, ErrAlarmNotOwned)
+	alarmList, err = repository.GetAlarmList(missing.UserID)
+	assert.NoError(t, err)
+	assert.Equal(t, 0, len(alarmList))
 }
 
 // 複数のユーザーが作成したアラームを削除できる

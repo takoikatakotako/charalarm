@@ -475,7 +475,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新しいアラーム"
+            "value" : "New Alarm"
           }
         },
         "ja" : {
@@ -1383,7 +1383,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プライバシーポリシー"
+            "value" : "Privacy Policy"
           }
         },
         "ja" : {
@@ -1425,7 +1425,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "利用規約"
+            "value" : "Terms of Use"
           }
         },
         "ja" : {
@@ -1441,7 +1441,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プレミアムプランについて"
+            "value" : "About the Premium Plan"
           }
         },
         "ja" : {
@@ -1843,7 +1843,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "その他アプリ設定"
+            "value" : "Other Settings"
           }
         },
         "ja" : {
@@ -1859,7 +1859,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プレミアムプラン"
+            "value" : "Premium Plan"
           }
         },
         "ja" : {
@@ -2476,13 +2476,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "購入履歴が見つかりませんでした"
+            "value" : "No active subscription was found to restore."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "購入履歴が見つかりませんでした"
+            "value" : "復元できる有効なサブスクリプションが見つかりませんでした"
           }
         }
       }
@@ -2492,7 +2492,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "認証情報の取得に失敗しました。"
+            "value" : "Failed to get your account information."
           }
         },
         "ja" : {
@@ -2508,7 +2508,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラクターの情報の取得に失敗しました"
+            "value" : "Failed to get the character information."
           }
         },
         "ja" : {
@@ -2524,7 +2524,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラクターの選択情報の取得に失敗しました"
+            "value" : "Failed to get the selected character."
           }
         },
         "ja" : {
@@ -2540,7 +2540,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラクターのリソースを取得に失敗しました"
+            "value" : "Failed to get the character's resources."
           }
         },
         "ja" : {
@@ -2556,7 +2556,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サブスクリプションの情報を取得できませんでした"
+            "value" : "Couldn't get your subscription information."
           }
         },
         "ja" : {
@@ -2589,7 +2589,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラクターの画像を設定できませんでした"
+            "value" : "Couldn't set the character image."
           }
         },
         "ja" : {
@@ -2605,7 +2605,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サブスクリプションのリストアに失敗しました"
+            "value" : "Failed to restore your subscription."
           }
         },
         "ja" : {
@@ -2621,7 +2621,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プレミアムプランへのアップデートに失敗しました"
+            "value" : "Failed to upgrade to the Premium Plan."
           }
         },
         "ja" : {
@@ -2653,7 +2653,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この機能はお住まいの地域ではご利用いただけません。"
+            "value" : "This feature is not available in your region."
           }
         },
         "ja" : {
@@ -2667,13 +2667,67 @@
     "Key" : {
       "extractionState" : "manual"
     },
+    "launch-error-message" : {
+      "comment" : "起動の確認に失敗した画面の本文",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please check your connection and try again. If the problem continues, try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通信状況を確認して、もう一度お試しください。解決しないときは、時間をおいてお試しください。"
+          }
+        }
+      }
+    },
+    "launch-error-retry" : {
+      "comment" : "起動の確認に失敗した画面のボタン",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度試す"
+          }
+        }
+      }
+    },
+    "launch-error-title" : {
+      "comment" : "起動の確認に失敗した画面の見出し",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't start Charalarm"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動できませんでした"
+          }
+        }
+      }
+    },
     "license-character" : {
       "comment" : "License",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラクター"
+            "value" : "Characters"
           }
         },
         "ja" : {
@@ -2689,7 +2743,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "その他"
+            "value" : "Other"
           }
         },
         "ja" : {
@@ -2705,7 +2759,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iOSアプリに使用しているライブラリのライセンスはアプリの設定画面から確認できます"
+            "value" : "You can see the licenses of the libraries used in this app under Charalarm in the iOS Settings app."
           }
         },
         "ja" : {
@@ -2721,7 +2775,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ソフトウェア"
+            "value" : "Software"
           }
         },
         "ja" : {
@@ -3614,7 +3668,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "はい!!"
+            "value" : "Yes!"
           }
         },
         "ja" : {
@@ -3951,7 +4005,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "解約方法について"
+            "value" : "How to Cancel"
           }
         },
         "ja" : {
@@ -3967,7 +4021,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アラームを10個まで設定することができます"
+            "value" : "You can set up to 10 alarms."
           }
         },
         "ja" : {
@@ -3983,7 +4037,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "特典１: アラーム数上限アップ"
+            "value" : "Benefit 1: More Alarms"
           }
         },
         "ja" : {
@@ -3999,7 +4053,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリ内の広告が全て非表示になります"
+            "value" : "All ads in the app are hidden."
           }
         },
         "ja" : {
@@ -4015,7 +4069,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "特典2: 広告表示なし"
+            "value" : "Benefit 2: No Ads"
           }
         },
         "ja" : {
@@ -4066,7 +4120,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Charalarmのサブスクリプションプランに\nアップデートすることでいくつかの機能が解放されます！！"
+            "value" : "Upgrade to the Charalarm subscription plan\nto unlock more features!"
           }
         },
         "ja" : {
@@ -4082,7 +4136,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "購入を復元"
+            "value" : "Restore Purchases"
           }
         },
         "ja" : {
@@ -4098,7 +4152,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サブスクリプションの復元に成功しました"
+            "value" : "Your subscription has been restored."
           }
         },
         "ja" : {
@@ -4131,7 +4185,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プレミアムプランにアップデート"
+            "value" : "Upgrade to the Premium Plan"
           }
         },
         "ja" : {
@@ -4539,13 +4593,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Charalarmの運営、開発は広告の収益により支えられています。\n適切な広告が表示されるために必要な情報の利用を許可をお願いします。"
+            "value" : "Ad revenue helps support Charalarm. If iOS asks for permission, you can choose whether to allow tracking for personalized ads."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Charalarmの運営、開発は広告の収益により支えられています。\n適切な広告が表示されるために必要な情報の利用を許可をお願いします。"
+            "value" : "Charalarmの運営、開発は広告の収益により支えられています。\niOS から確認されたときは、あなたに合った広告のためのトラッキングを許可するかを選べます。"
           }
         }
       }
@@ -4555,7 +4609,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "カスタマイズした広告を表示"
+            "value" : "Show personalized ads"
           }
         },
         "ja" : {
@@ -4588,7 +4642,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "情報の利用を許可しない"
+            "value" : "Don't allow use of information"
           }
         },
         "ja" : {

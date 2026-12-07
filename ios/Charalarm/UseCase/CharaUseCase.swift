@@ -61,7 +61,8 @@ struct CharaUseCase: CharaUseCaseProtcol {
         guard let resourceFileURL = Bundle.main.url(forResource: "resource", withExtension: "json", subdirectory: "Resource/\(defaultsCharaID)"),
               let resourceData = try? Data(contentsOf: resourceFileURL),
               var localCharaResource: LocalCharaResource = try? JSONDecoder().decode(LocalCharaResource.self, from: resourceData) else {
-            // TODO: エラー
+            // 同梱のリソースが無いのはビルドの不具合。起動は止めず、Crashlytics に残す
+            CharalarmLogger.error("同梱のキャラの resource.json を読めませんでした", attributes: ["charaID": defaultsCharaID])
             return
         }
 
@@ -70,7 +71,7 @@ struct CharaUseCase: CharaUseCaseProtcol {
             for imageFileName in expression.value.imageFileNames {
                 guard let imageFileURL = Bundle.main.url(forResource: imageFileName, withExtension: "", subdirectory: "Resource/\(defaultsCharaID)"),
                       let imageData = try? Data(contentsOf: imageFileURL) else {
-                    // TODO: エラーハンドリング
+                    CharalarmLogger.error("同梱のキャラの画像を読めませんでした", attributes: ["fileName": imageFileName])
                     return
                 }
                 try fileRepository.saveFile(directoryName: defaultsCharaID, fileName: imageFileName, data: imageData)
@@ -79,7 +80,7 @@ struct CharaUseCase: CharaUseCaseProtcol {
             for voiceFileName in expression.value.voiceFileNames {
                 guard let voiceFileURL = Bundle.main.url(forResource: voiceFileName, withExtension: "", subdirectory: "Resource/\(defaultsCharaID)"),
                       let voiceData = try? Data(contentsOf: voiceFileURL) else {
-                    // TODO: エラーハンドリング
+                    CharalarmLogger.error("同梱のキャラのボイスを読めませんでした", attributes: ["fileName": voiceFileName])
                     return
                 }
                 try fileRepository.saveFile(directoryName: defaultsCharaID, fileName: voiceFileName, data: voiceData)

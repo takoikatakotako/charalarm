@@ -25,7 +25,9 @@ struct RootView: View {
                     fallbackVoiceFileURL: viewState.fallbackVoiceFileURL
                 )
             } else if viewState.type == .error {
-                ErrorView(viewState: ErrorViewState())
+                ErrorView(isRetrying: viewState.isLaunching) {
+                    viewState.retryLaunching()
+                }
             }
         }
         .onAppear {

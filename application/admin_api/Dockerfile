@@ -5,7 +5,8 @@ RUN go mod tidy
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o main admin_api/main.go
 
 
-FROM alpine:3.24
+# 実行用は distroless（シェルもパッケージマネージャもない。CA 証明書とタイムゾーンは入っている）
+FROM gcr.io/distroless/static-debian13
 
 WORKDIR /app
 COPY --from=builder /app/main .

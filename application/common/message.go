@@ -26,5 +26,6 @@ const (
 	ErrorAuthenticationFailure         = "error authentication failure"
 	ErrorUsageLimitExceeded            = "error usage limit exceeded"
 	ErrorAlarmAlreadyExists            = "error alarm already exists"
+	ErrorTooManyAlarms                 = "error too many alarms"
 	ErrorCanNotFindEnvironmentVariable = "error can not find environment variable"
 )

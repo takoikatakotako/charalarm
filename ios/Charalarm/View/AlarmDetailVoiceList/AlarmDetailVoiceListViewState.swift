@@ -13,7 +13,7 @@ import AVFoundation
     func randomPlayAndSelecVoice() {
         selectedCharaCall = nil
         guard let randomCharaCall = chara.calls.randomElement() else {
-            // TODO: なにか
+            // ボイスの無いキャラでは何もしない
             return
         }
         playVoice(url: randomCharaCall.voiceFileURL)

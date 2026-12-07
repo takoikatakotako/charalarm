@@ -27,19 +27,11 @@ func (a *Alarm) AddAlarm(input input.AddAlarm) error {
 		return err
 	}
 
-	fmt.Println("@@@@@user@@@@@")
-	fmt.Println(user.UserID)
-	fmt.Println("@@@@@user@@@@@")
-
 	// UserID, AuthToken, Alarm.UserID が一致する
 	if user.UserID == input.UserID && user.AuthToken == input.AuthToken && input.Alarm.UserID == input.UserID {
 	} else {
 		return errors.New(common.ErrorAuthenticationFailure)
 	}
-
-	fmt.Println("@@@@@user.UserID@@@@@")
-	fmt.Println(user.UserID)
-	fmt.Println("@@@@@user.UserID@@@@@")
 
 	// 既に登録されたアラームの件数を取得
 	list, err := a.AWS.GetAlarmList(user.UserID)
@@ -47,13 +39,9 @@ func (a *Alarm) AddAlarm(input input.AddAlarm) error {
 		return err
 	}
 
-	fmt.Println("@@@@@list@@@@@")
-	fmt.Println(list)
-	fmt.Println("@@@@@list@@@@@")
-
 	// 件数が多い場合はエラーを吐く
 	if len(list) > MaxUsersAlarm {
-		return errors.New("なんか登録してるアラームの件数多くね？")
+		return errors.New(common.ErrorTooManyAlarms)
 	}
 
 	// すでに登録されていないか調べる
@@ -119,16 +107,12 @@ func (a *Alarm) EditAlarm(input input.EditAlarm) error {
 		return errors.New(common.ErrorInvalidValue)
 	}
 
-	fmt.Println("@@@@@target@@@@@")
-	fmt.Println(target)
-	fmt.Println("@@@@@target@@@@@")
-
 	if input.Alarm.Call != nil && !input.Alarm.Call.IsValid() {
 		return invalidValue("alarm: call time limit", slog.Int("time_limit", input.Alarm.Call.TimeLimit))
 	}
 	databaseAlarm := convertToDatabaseAlarm(input.Alarm, target)
 
-	// アラームを更新する
+	// アラームを更新する。保存済みのアラームが本人のものでなければ、UpdateAlarm が書き換えずに失敗する
 	return a.AWS.UpdateAlarm(databaseAlarm)
 }
 
@@ -145,8 +129,13 @@ func (a *Alarm) DeleteAlarm(userID string, authToken string, alarmID string) err
 		return errors.New(common.AuthenticationFailure)
 	}
 
-	// アラームを削除する
-	return a.AWS.DeleteAlarm(alarmID)
+	// アラームを削除する。本人のアラームが無ければ (消し済み・別の人のもの) 何も消さずに成功とする。
+	// 削除の応答が届かずに再送されても、失敗と出さないため
+	err = a.AWS.DeleteAlarm(userID, alarmID)
+	if errors.Is(err, infrastructure.ErrAlarmNotOwned) {
+		return nil
+	}
+	return err
 }
 
 // GetAlarms アラームを取得

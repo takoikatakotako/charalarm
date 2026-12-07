@@ -4,6 +4,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/takoikatakotako/charalarm/api/service/input"
+	"github.com/takoikatakotako/charalarm/api/service/output"
 	"github.com/takoikatakotako/charalarm/infrastructure/database"
 	"testing"
 )
@@ -305,4 +306,20 @@ func TestAlarmCallConversion(t *testing.T) {
 	databaseAlarm = convertToDatabaseAlarm(input.Alarm{AlarmID: "b", Hour: 7, TimeDifference: 9}, "target")
 	assert.Nil(t, databaseAlarm.Call)
 	assert.Nil(t, convertToAlarmOutput(databaseAlarm).Call)
+}
+
+func TestUniqueCharaResources(t *testing.T) {
+	resources := []output.CharaResource{
+		{FileURL: "https://example.com/a.png"},
+		{FileURL: "https://example.com/b.caf"},
+		{FileURL: "https://example.com/a.png"},
+		{FileURL: "https://example.com/c.caf"},
+		{FileURL: "https://example.com/b.caf"},
+	}
+	assert.Equal(t, []output.CharaResource{
+		{FileURL: "https://example.com/a.png"},
+		{FileURL: "https://example.com/b.caf"},
+		{FileURL: "https://example.com/c.caf"},
+	}, uniqueCharaResources(resources))
+	assert.Equal(t, []output.CharaResource{}, uniqueCharaResources(nil))
 }

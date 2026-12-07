@@ -42,15 +42,15 @@ jobs:
         working-directory: terraform/environment/${{ matrix.environment }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configure AWS profiles (plan)
         run: ${{ github.workspace }}/.github/scripts/terraform-aws-profiles.sh ${{ matrix.environment }} plan
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
-          terraform_version: 1.14.3
+          terraform_version: 1.17.3
           terraform_wrapper: false
 
       - name: Install tfcmt
