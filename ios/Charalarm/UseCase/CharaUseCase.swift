@@ -93,11 +93,12 @@ struct CharaUseCase: CharaUseCaseProtcol {
     }
 
     /// キャラのファイルを用意してから、ホームで読み込む情報を保存する。
-    func prepareResources(for chara: Chara, onProgress: (Int) -> Void = { _ in }) async throws {
+    func prepareResources(for chara: Chara, onProgress: @MainActor (Int) -> Void = { _ in }) async throws {
         for (index, resource) in chara.resources.enumerated() {
             let fileData = try await fileRepository.downloadFile(url: resource.fileURL)
             try fileRepository.saveFile(directoryName: chara.charaID, fileName: resource.fileURL.lastPathComponent, data: fileData)
-            onProgress(Int(round(Double(index + 1) / Double(chara.resources.count) * 100)))
+            let percent = Int(round(Double(index + 1) / Double(chara.resources.count) * 100))
+            await onProgress(percent)
         }
         if let modelFileURL = chara.modelFileURL {
             _ = try await VRMModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: modelFileURL)

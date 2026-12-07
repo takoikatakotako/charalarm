@@ -4593,13 +4593,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ads support Charalarm. In the iOS prompt, you can choose whether to allow tracking for personalized ads."
+            "value" : "Ads support Charalarm. If iOS asks, you can choose whether to allow tracking for personalized ads."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラームの運営を広告が支えています。表示する広告をあなたに合わせるかは、iOSの画面で選べます。"
+            "value" : "キャラームの運営を広告が支えています。iOSから確認されたときは、あなたに合った広告のためのトラッキングを許可するかを選べます。"
           }
         }
       }
@@ -5320,6 +5320,23 @@
         }
       }
     },
+    "tutorial-call-guide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Practice call guide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お試し電話の案内"
+          }
+        }
+      }
+    },
     "tutorial-call-no-recording" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5343,13 +5360,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I heard you! Now let's see how to set up your morning call."
+            "value" : "Your voice came through. Next, see how to set a morning call."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "聞こえたよ！ 次は朝の電話の設定を見てみよう。"
+            "value" : "声を聞き取れました。次は、朝の電話の設定を見てみましょう。"
           }
         }
       }
@@ -5452,23 +5469,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ずんだもん"
-          }
-        }
-      }
-    },
-    "tutorial-check-ios-settings" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Review your iOS settings"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iOSの設定を確認する"
           }
         }
       }

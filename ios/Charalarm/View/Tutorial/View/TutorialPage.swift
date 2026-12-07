@@ -9,7 +9,7 @@ struct TutorialPage<Content: View, Footer: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let step, let onBack {
+            if let step {
                 TutorialProgressHeader(step: step, onBack: onBack)
             }
 
@@ -34,18 +34,22 @@ struct TutorialPage<Content: View, Footer: View>: View {
 
 struct TutorialProgressHeader: View {
     let step: Int
-    let onBack: () -> Void
+    let onBack: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 12) {
-            Button(action: onBack) {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 44, height: 44)
-                    .background(.primary.opacity(0.07), in: Circle())
+            if let onBack {
+                Button(action: onBack) {
+                    Image(systemName: "chevron.left")
+                        .font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .background(.primary.opacity(0.07), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "tutorial-back"))
+            } else {
+                Color.clear.frame(width: 44, height: 44)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "tutorial-back"))
 
             HStack(spacing: 5) {
                 ForEach(1...7, id: \.self) { index in

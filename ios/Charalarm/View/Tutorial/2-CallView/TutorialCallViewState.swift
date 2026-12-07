@@ -8,6 +8,11 @@ import SwiftUI
         case incoming, speaking, askingPermission, listening, finished
     }
 
+    enum Subtitle {
+        case spoken(String)
+        case guidance(String)
+    }
+
     private enum Line {
         case greeting, heard, notHeard
 
@@ -31,7 +36,7 @@ import SwiftUI
     let character: TutorialCharacter
     let listener = TutorialSpeechListener()
     private(set) var phase: Phase = .incoming
-    private(set) var subtitle = ""
+    private(set) var subtitle: Subtitle?
     private(set) var mouthTrack: VRMMouthTrack?
     private(set) var userText = ""
 
@@ -120,11 +125,12 @@ import SwiftUI
         }
         guard !Task.isCancelled else { return }
 
-        phase = .speaking
         if character.id == TutorialCharacter.yuiID {
+            phase = .speaking
             await playBundled(userText.isEmpty ? .notHeard : .heard)
         } else {
-            subtitle = userText.isEmpty ? String(localized: "tutorial-call-reply-later") : String(localized: "tutorial-call-reply-heard")
+            let message = userText.isEmpty ? String(localized: "tutorial-call-reply-later") : String(localized: "tutorial-call-reply-heard")
+            subtitle = .guidance(message)
         }
         guard !Task.isCancelled else { return }
         phase = .finished
@@ -145,15 +151,15 @@ import SwiftUI
         }
         do {
             if character.supportsConversation, let line = morning ?? lines.first(where: \.isAnytime) {
-                subtitle = line.text
+                subtitle = .spoken(line.text)
                 let data = try await TapLineRepository().voice(charaID: chara.charaID, line: line)
                 await playAudio(data)
             } else if let call = chara.calls.first {
-                subtitle = call.message
+                subtitle = .spoken(call.message)
                 let data = try await FileRepository().downloadFile(url: call.voiceFileURL)
                 await playAudio(data)
             } else {
-                subtitle = String(localized: "tutorial-call-no-recording")
+                subtitle = .guidance(String(localized: "tutorial-call-no-recording"))
             }
         } catch {
             guard !Task.isCancelled else { return }
@@ -162,7 +168,7 @@ import SwiftUI
     }
 
     private func playBundled(_ line: Line) async {
-        subtitle = line.subtitle
+        subtitle = .spoken(line.subtitle)
         let asset = "\(line.assetName)-\(isJapanese ? "ja" : "en")"
         if let data = NSDataAsset(name: asset)?.data {
             await playAudio(data)

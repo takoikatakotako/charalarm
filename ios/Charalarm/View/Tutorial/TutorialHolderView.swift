@@ -54,15 +54,13 @@ struct TutorialHolderView: View {
         case .tracking:
             if let selectedCharacter {
                 TutorialRequireTrackingView(character: selectedCharacter) {
-                    step = .guide
-                } onContinue: {
                     step = .finish
                 }
             }
         case .finish:
             if let selectedCharacter {
                 TutorialFinallyView(character: selectedCharacter, appearance: selectedAppearance, weatherRegion: weatherRegion, mentionNews: mentionNews) {
-                    step = .tracking
+                    step = .guide
                 }
             }
         }

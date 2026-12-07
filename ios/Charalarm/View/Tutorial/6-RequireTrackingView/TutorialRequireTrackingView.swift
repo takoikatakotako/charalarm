@@ -3,15 +3,12 @@ import SwiftUI
 
 struct TutorialRequireTrackingView: View {
     let character: TutorialCharacter
-    let onBack: () -> Void
     let onContinue: () -> Void
 
     @State private var isRequesting = false
 
     var body: some View {
-        TutorialPage(step: 6, onBack: {
-            if !isRequesting { onBack() }
-        }) {
+        TutorialPage(step: 6) {
             TutorialInformation(
                 character: character,
                 icon: "slider.horizontal.3",
@@ -21,21 +18,17 @@ struct TutorialRequireTrackingView: View {
                 EmptyView()
             }
         } footer: {
-            VStack(spacing: 8) {
-                Button(String(localized: "tutorial-check-ios-settings")) {
-                    isRequesting = true
-                    Task {
-                        _ = await ATTrackingManager.requestTrackingAuthorization()
-                        onContinue()
-                    }
+            Button(String(localized: "common-next")) {
+                guard !isRequesting else { return }
+                isRequesting = true
+                Task {
+                    _ = await ATTrackingManager.requestTrackingAuthorization()
+                    onContinue()
                 }
-                .buttonStyle(.primary)
-                Button(String(localized: "tutorial-notifications-later"), action: onContinue)
-                    .font(.body.weight(.semibold))
-                    .frame(minHeight: 44)
-                    .accessibilityIdentifier("tutorial-skip-tracking")
             }
+            .buttonStyle(.primary)
             .disabled(isRequesting)
+            .accessibilityIdentifier("tutorial-confirm-tracking")
         }
     }
 }

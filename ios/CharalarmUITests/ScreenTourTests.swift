@@ -345,7 +345,16 @@ final class ScreenTourTests: XCTestCase {
 
         require(app.staticTexts["時守しおり"], "しおりからの着信")
         snap("tutorial-shiori-incoming")
-        require(app.buttons["tutorial-skip-call"], "着信のスキップ").tap()
+        require(app.buttons["answer"], "しおりからの電話に出る").tap()
+        let skipMicrophone = app.buttons["tutorial-skip-microphone"]
+        let next = app.buttons["tutorial-call-next"]
+        XCTAssertTrue(waitForAny([skipMicrophone, next], timeout: 45))
+        if skipMicrophone.exists {
+            skipMicrophone.tap()
+        }
+        require(app.staticTexts["お試し電話の案内"], "通話後のアプリの案内")
+        snap("tutorial-shiori-call-guide")
+        require(next, "お試し通話のあと").tap()
 
         require(app.staticTexts["朝の電話をセット"], "アラームの案内")
         require(text(containing: "起こしてほしい時間と曜日"), "アラームの説明")
@@ -354,9 +363,9 @@ final class ScreenTourTests: XCTestCase {
         require(app.staticTexts["話題のニュース"], "ニュースの案内")
         snap("tutorial-alarm-guide")
         require(app.buttons["tutorial-guide-next"], "広告の設定へ").tap()
-        let skipTracking = require(app.buttons["tutorial-skip-tracking"], "広告設定を後回し")
+        require(app.staticTexts["広告の設定"], "トラッキングの案内")
         snap("tutorial-tracking")
-        skipTracking.tap()
+        continueThroughTracking()
 
         require(app.staticTexts["準備できたよ！"], "完了画面の見出し")
         require(text(containing: "ホームでは、時守しおりが待っています。"), "しおりをホームに引き継ぐ案内")
@@ -439,7 +448,7 @@ final class ScreenTourTests: XCTestCase {
 
         require(app.staticTexts["広告の設定"], "トラッキングの案内")
         snap("07-tutorial-tracking")
-        app.buttons["tutorial-skip-tracking"].tap()
+        continueThroughTracking()
 
         require(app.buttons["tutorial-allow-notifications"], "通知の案内")
         snap("08-tutorial-notifications")
@@ -447,6 +456,22 @@ final class ScreenTourTests: XCTestCase {
         // アプリに触ると iOS の許可ダイアログを処理する割り込み監視が動く
         sleep(2)
         app.tap()
+    }
+
+    private func continueThroughTracking() {
+        let next = require(app.buttons["tutorial-confirm-tracking"], "iOSのトラッキング設定へ")
+        XCTAssertEqual(app.buttons.count, 1)
+        next.tap()
+
+        if !app.buttons["tutorial-allow-notifications"].waitForExistence(timeout: 3) {
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let deny = springboard.buttons.containing(NSPredicate(
+                format: "label CONTAINS[c] %@ OR label CONTAINS %@", "Not to Track", "トラッキングしない"
+            )).firstMatch
+            if deny.waitForExistence(timeout: 5) {
+                deny.tap()
+            }
+        }
     }
 
     /// その画面にしかない要素が出るのを待つ。出なければ失敗にして止める

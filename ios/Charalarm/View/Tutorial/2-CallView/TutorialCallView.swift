@@ -126,8 +126,15 @@ struct TutorialCallView: View {
                 if !viewState.listener.heardText.isEmpty {
                     caption(viewState.listener.heardText, speaker: String(localized: "tutorial-call-you"))
                 }
-            } else if !viewState.subtitle.isEmpty {
-                caption(viewState.subtitle)
+            } else {
+                switch viewState.subtitle {
+                case .spoken(let text):
+                    caption(text, speaker: viewState.character.name)
+                case .guidance(let text):
+                    caption(text)
+                case nil:
+                    EmptyView()
+                }
             }
 
             if viewState.phase == .askingPermission {
@@ -148,8 +155,13 @@ struct TutorialCallView: View {
 
     private func caption(_ text: String, speaker: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(speaker ?? viewState.character.name)
-                .font(.caption.weight(.semibold))
+            if let speaker {
+                Text(speaker)
+                    .font(.caption.weight(.semibold))
+            } else {
+                Label(String(localized: "tutorial-call-guide"), systemImage: "info.circle")
+                    .font(.caption.weight(.semibold))
+            }
             Text(text)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
