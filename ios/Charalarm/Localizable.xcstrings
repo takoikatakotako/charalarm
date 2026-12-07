@@ -4593,13 +4593,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ad revenue helps support Charalarm. On the next screen, you can choose whether to allow tracking for personalized ads."
+            "value" : "Ad revenue helps support Charalarm. If iOS asks for permission, you can choose whether to allow tracking for personalized ads."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Charalarmの運営、開発は広告の収益により支えられています。\n次の画面で、あなたに合った広告のためのトラッキングを許可するかを選べます。"
+            "value" : "Charalarmの運営、開発は広告の収益により支えられています。\niOS から確認されたときは、あなたに合った広告のためのトラッキングを許可するかを選べます。"
           }
         }
       }

@@ -114,6 +114,7 @@ import SwiftUI
                 shouldDismiss = true
                 showingIndicator = false
             } catch {
+                showingIndicator = false
                 self.alertMessage = String(localized: "alarm-failed-to-delete-the-alarm")
                 self.showingAlert = true
             }
@@ -175,6 +176,7 @@ import SwiftUI
                 shouldDismiss = true
                 showingIndicator = false
             } catch {
+                showingIndicator = false
                 CharalarmLogger.error("failed to create alarm, file: \(#file), line: \(#line)", error: error)
                 alertMessage = String(localized: "alarm-failed-to-create-an-alarm")
                 showingAlert = true
@@ -204,6 +206,7 @@ import SwiftUI
                 shouldDismiss = true
                 showingIndicator = false
             } catch {
+                showingIndicator = false
                 alertMessage = String(localized: "alarm-failed-to-edit-the-alarm")
                 showingAlert = true
             }
