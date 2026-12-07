@@ -136,6 +136,8 @@ class AppDelegateModel {
                 audioPlayer = try AVAudioPlayer(data: fileData)
                 audioPlayer.prepareToPlay()
                 audioPlayer.play()
+                // アラーム専用のキャラは、この録音ボイスが最初の声
+                CallTimeline.record(.firstVoice)
 
             } catch {
                 // エラーだよメッセージを流す

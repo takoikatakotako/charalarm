@@ -99,6 +99,8 @@ extension AppDelegate: PKPushRegistryDelegate {
 
     // VoIP Pushを受信
     func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
+        // PKPushRegistry はメインキューで作っているので、知らせはメインスレッドで届く
+        MainActor.assumeIsolated { CallTimeline.start() }
         // ペイロードのパース
         if let aps = payload.dictionaryPayload["aps"] as? NSDictionary,
            let alert = aps["alert"] as? String,
@@ -123,6 +125,7 @@ extension AppDelegate: PKPushRegistryDelegate {
             if let error {
                 CharalarmLogger.error("着信を出せませんでした", error: error)
             }
+            Task { @MainActor in CallTimeline.record(.callReported) }
             completion()
         }
     }
@@ -145,6 +148,7 @@ extension AppDelegate: CXProviderDelegate {
     /// CallKit がリセットされた。通話はすべて終わったものとして、画面と音声を片付ける。
     /// リセット後の provider は使えなくなるので捨て、次の着信で作り直す
     func providerDidReset(_ provider: CXProvider) {
+        MainActor.assumeIsolated { CallTimeline.end() }
         model.endCall()
         provider.invalidate()
         if provider === callProvider {
@@ -153,6 +157,7 @@ extension AppDelegate: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+        MainActor.assumeIsolated { CallTimeline.record(.answered) }
         model.configureAudioSessionForAnsweredCall()
         action.fulfill()
         model.answerCall(callUUID: action.callUUID)
@@ -161,12 +166,14 @@ extension AppDelegate: CXProviderDelegate {
     func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
         // CallKit の知らせはメインスレッドで届く (CXProvider の delegate の queue が nil)
         MainActor.assumeIsolated {
+            CallTimeline.record(.audioActivated)
             AnsweredCallStore.shared.activateAudio()
         }
         model.receiveVoipPush()
     }
 
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+        MainActor.assumeIsolated { CallTimeline.end() }
         action.fulfill()
         model.endCall()
     }

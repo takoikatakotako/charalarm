@@ -65,6 +65,7 @@ extension ConversationViewState {
         audioPlayer = player
         player.prepareToPlay()
         player.play()
+        CallTimeline.record(.fallbackVoice)
         mouthTrack = VRMMouthTrack(audioData: data)
         try? await Task.sleep(for: .seconds(player.duration))
         mouthTrack = nil
