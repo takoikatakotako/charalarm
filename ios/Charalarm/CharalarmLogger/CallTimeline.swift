@@ -65,10 +65,11 @@ enum CallTimeline {
     }
 
     /// 区切りを記録する。測っていない通話（ホームからかけた電話など、callUUID が nil のときも）は何もしない。
-    /// 同じ区切りは最初の 1 回だけ記録する。最初の声（または録音ボイス）を流したら、まとめを出して測るのをやめる
-    static func record(_ mark: Mark, callUUID: UUID?) {
+    /// 同じ区切りは最初の 1 回だけ記録する。最初の声（または録音ボイス）を流したら、まとめを出して測るのをやめる。
+    /// at: 起きた時刻。メインスレッドの外で起きたことは、その場で取った時刻を渡す
+    static func record(_ mark: Mark, callUUID: UUID?, at instant: ContinuousClock.Instant = .now) {
         guard let callUUID, var timeline = timelines[callUUID], timeline.elapsed(mark) == nil else { return }
-        let elapsed = ContinuousClock.now - timeline.startedAt
+        let elapsed = instant - timeline.startedAt
         timeline.marks.append((mark, elapsed))
         timelines[callUUID] = timeline
         signposter.emitEvent("CallTimeline", "\(mark.rawValue, privacy: .public)")
@@ -108,7 +109,7 @@ enum CallTimeline {
             "answered→\(spoken.rawValue)=\(span(.answered, spoken))",
             "synth=\(span(.synthesizerSetupStarted, .synthesizerReady))"
         ]
-        let all = timeline.marks.map { "\($0.mark.rawValue)=\(milliseconds($0.elapsed))" }.joined(separator: " ")
+        let all = timeline.marks.sorted { $0.elapsed < $1.elapsed }.map { "\($0.mark.rawValue)=\(milliseconds($0.elapsed))" }.joined(separator: " ")
         return "着信の計測まとめ \(parts.joined(separator: " ")) | \(all)"
     }
 

@@ -103,36 +103,41 @@ extension AppDelegate: PKPushRegistryDelegate {
         // PKPushRegistry はメインキューで作っているので、知らせはメインスレッドで届く
         let callUUID = UUID()
         MainActor.assumeIsolated { CallTimeline.start(callUUID: callUUID) }
-        // ペイロードのパース
+        // ペイロードのパース。中身は通話の UUID ごとに覚える
+        var call = IncomingCall()
         if let aps = payload.dictionaryPayload["aps"] as? NSDictionary,
            let alert = aps["alert"] as? String,
            let data = alert.data(using: .utf8),
            let dataDictionary = try? JSONSerialization.jsonObject(with: data, options: []) as? [String: String],
-           let charaNeme = dataDictionary["charaName"],
+           let charaName = dataDictionary["charaName"],
            let voiceFileURL = dataDictionary["voiceFileURL"] {
-            model.setCharaID(charaID: dataDictionary["charaID"] ?? "")
-            model.setCharaName(charaName: charaNeme)
-            model.setVoiceFileURL(voiceFileURL: voiceFileURL)
+            call.charaID = dataDictionary["charaID"] ?? ""
+            call.charaName = charaName
+            call.voiceFileURL = voiceFileURL
             // 会話できるキャラか（サーバがキャラ情報を見て "true" / "false" を入れる）。
             // 入っていない（古いサーバ・キャラ情報を読めなかった）ときは nil
-            model.setConversation(dataDictionary["conversation"].flatMap(Bool.init))
+            call.conversation = dataDictionary["conversation"].flatMap(Bool.init)
             // アラームの電話の設定（長さ・話す内容）。設定の無い古いアラームは nil（アプリ共通の設定を使う）
-            model.setCallSettings(CallSettings(payload: dataDictionary))
+            call.callSettings = CallSettings(payload: dataDictionary)
         }
+        model.receiveIncomingCall(call, callUUID: callUUID)
 
         // 通話画面を表示。着信を出し終えたら PushKit に知らせる
         let update = CXCallUpdate()
-        update.remoteHandle = CXHandle(type: .generic, value: model.charaName)
-        makeCallProviderIfNeeded().reportNewIncomingCall(with: callUUID, update: update) { error in
+        update.remoteHandle = CXHandle(type: .generic, value: call.charaName)
+        makeCallProviderIfNeeded().reportNewIncomingCall(with: callUUID, update: update) { [model] error in
+            // 着信を出し終えた時刻は、メインスレッドに移る前にここで取る（移るまでの待ちや、応答との前後を入れないため）
+            let reportedAt = ContinuousClock.now
             if let error {
                 CharalarmLogger.error("着信を出せませんでした", error: error)
             }
             Task { @MainActor in
-                // 集中モードなどで CallKit が着信を断ったときは、電話にならないので測るのをやめる
+                // 集中モードなどで CallKit が着信を断ったときは、電話にならないので中身を捨て、測るのをやめる
                 if let error {
+                    model.discardIncomingCall(callUUID: callUUID)
                     CallTimeline.end(callUUID: callUUID, reason: "着信を出せなかった \((error as NSError).code)")
                 } else {
-                    CallTimeline.record(.callReported, callUUID: callUUID)
+                    CallTimeline.record(.callReported, callUUID: callUUID, at: reportedAt)
                 }
             }
             completion()
@@ -158,7 +163,7 @@ extension AppDelegate: CXProviderDelegate {
     /// リセット後の provider は使えなくなるので捨て、次の着信で作り直す
     func providerDidReset(_ provider: CXProvider) {
         MainActor.assumeIsolated { CallTimeline.endAll(reason: "CallKit のリセット") }
-        model.endCall()
+        model.endAllCalls()
         provider.invalidate()
         if provider === callProvider {
             callProvider = nil
@@ -167,7 +172,7 @@ extension AppDelegate: CXProviderDelegate {
 
     func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
         MainActor.assumeIsolated { CallTimeline.record(.answered, callUUID: action.callUUID) }
-        model.configureAudioSessionForAnsweredCall()
+        model.configureAudioSessionForAnsweredCall(callUUID: action.callUUID)
         action.fulfill()
         model.answerCall(callUUID: action.callUUID)
     }
@@ -184,6 +189,6 @@ extension AppDelegate: CXProviderDelegate {
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
         MainActor.assumeIsolated { CallTimeline.end(callUUID: action.callUUID, reason: "電話が終わった") }
         action.fulfill()
-        model.endCall()
+        model.endCall(callUUID: action.callUUID)
     }
 }
