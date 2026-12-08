@@ -64,7 +64,12 @@ extension ConversationViewState {
         CharalarmLogger.breadcrumb("会話: 録音ボイスを流す reason=\(reason)")
         audioPlayer = player
         player.prepareToPlay()
-        player.play()
+        // 流せなかったときは記録せず、終話で「話す前に終了」になる
+        if player.play() {
+            CallTimeline.record(.fallbackVoice, callUUID: mode.callUUID)
+        } else {
+            CharalarmLogger.breadcrumb("会話: 録音ボイスを流せなかった reason=\(reason)")
+        }
         mouthTrack = VRMMouthTrack(audioData: data)
         try? await Task.sleep(for: .seconds(player.duration))
         mouthTrack = nil

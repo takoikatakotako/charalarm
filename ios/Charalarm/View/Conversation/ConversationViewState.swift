@@ -283,9 +283,11 @@ final class ConversationViewState: NSObject {
         CharalarmLogger.breadcrumb("会話: 開始 chara=\(charaID) mode=\(mode.logName) topic=\(topic.logName)")
         // 着信で出たときは、キャラの設定を取りにいく前から着信音を流して、最初のひとことまでの待ちを埋める
         if case .callKit = mode, topic.isCall {
+            CallTimeline.record(.conversationStarted, callUUID: mode.callUUID)
             playRingtoneWhenCallAudioIsActive()
         }
         let chara = try await apiRepository.fetchCharacter(charaID: charaID)
+        CallTimeline.record(.charaFetched, callUUID: mode.callUUID)
         guard let conversation = chara.conversation else {
             throw ConversationError.notConversationChara
         }
@@ -303,7 +305,9 @@ final class ConversationViewState: NSObject {
         let textToSpeechRepository = self.textToSpeechRepository
             ?? Self.makeTextToSpeechRepository(charaID: charaID, conversation: conversation)
         self.textToSpeechRepository = textToSpeechRepository
+        CallTimeline.record(.synthesizerSetupStarted, callUUID: mode.callUUID)
         try textToSpeechRepository.setupSynthesizer()
+        CallTimeline.record(.synthesizerReady, callUUID: mode.callUUID)
         guard !isFinished else { return }
 
         // 音声認識とマイクの許可。会話の最初からマイクを開くので、録音を始める前に確かめる
