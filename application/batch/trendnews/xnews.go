@@ -1,4 +1,4 @@
-// Package trendnews は X の話題のニュースを取り、子ども（9+）が朝に聞いてよいものを選んで配る。
+// Package trendnews は X の話題のニュースを取り、出せないものを除き、ジャンルを付けて配る。
 // batch が 1 日に数回まとめて作り、アプリ（ホームの「話題」とモーニングコール）は配った JSON を使い回す。
 package trendnews
 

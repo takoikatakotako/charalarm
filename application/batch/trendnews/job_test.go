@@ -29,13 +29,24 @@ func (f *fakeSearcher) Search(_ context.Context, query string, _ int, _ int) ([]
 }
 
 type fakeLLM struct {
-	answer   string
+	answer string
+	// answers があれば、呼ばれた順に返す (空の文字なら失敗)
+	answers  []string
 	err      error
 	messages []llm.Message
+	calls    int
 }
 
 func (f *fakeLLM) Chat(_ context.Context, messages []llm.Message) (string, error) {
 	f.messages = messages
+	f.calls++
+	if len(f.answers) > 0 {
+		answer := f.answers[f.calls-1]
+		if answer == "" {
+			return "", errors.New("timeout")
+		}
+		return answer, nil
+	}
 	return f.answer, f.err
 }
 
@@ -62,11 +73,12 @@ func story(id, name string) Story {
 	return Story{ID: id, Name: name, Hook: name + "のつかみ", Summary: name + "の要約", UpdatedAt: "2026-11-04T09:46:08.000Z"}
 }
 
-// answer は Gemini の答え。番号ごとに日本語版・英語版を付ける
-func answer(numbers ...int) string {
+// answer は Gemini の答え。もとの見出しごとに、日本語版・英語版 (見出し1・Title 1 …) を付ける
+func answer(sources ...string) string {
 	items := []string{}
-	for _, n := range numbers {
-		items = append(items, fmt.Sprintf(`{"number":%d,"ja":{"title":"見出し%d","hook":"つかみ%d","summary":"要約%d"},"en":{"title":"Title %d","hook":"Hook %d","summary":"Summary %d"}}`, n, n, n, n, n, n, n))
+	for i, source := range sources {
+		n := i + 1
+		items = append(items, fmt.Sprintf(`{"source":%q,"genre":"game","call":true,"ja":{"title":"見出し%d","hook":"つかみ%d","summary":"要約%d"},"en":{"title":"Title %d","hook":"Hook %d","summary":"Summary %d"}}`, source, n, n, n, n, n, n))
 	}
 	return "```json\n{\"items\":[" + strings.Join(items, ",") + "]}\n```"
 }
@@ -87,7 +99,7 @@ func TestJobRun(t *testing.T) {
 			"アニメ": {story("1", "人狼バーガー"), story("3", "Fans Celebrate Amuro Ray's Birthday")},
 			"マンガ": {{ID: "4", Name: "要約なし"}},
 		}}
-		model := &fakeLLM{answer: answer(3, 1)}
+		model := &fakeLLM{answer: answer("Fans celebrate  Amuro Ray’s Birthday", "人狼バーガー")}
 		publisher := &fakePublisher{}
 		job := Job{Searcher: searcher, LLM: model, Publisher: publisher, Now: func() time.Time { return now }}
 
@@ -97,19 +109,19 @@ func TestJobRun(t *testing.T) {
 		ja := decodeFeed(t, publisher.files[FeedKeyJapanese])
 		assert.Equal(t, "2026-11-04T19:00:00Z", ja.GeneratedAt)
 		require.Len(t, ja.Items, 2)
-		assert.Equal(t, FeedItem{ID: "3", Title: "見出し3", Hook: "つかみ3", Summary: "要約3", URL: "https://x.com/i/trending/3", UpdatedAt: "2026-11-04T09:46:08.000Z"}, ja.Items[0])
+		assert.Equal(t, FeedItem{ID: "3", Title: "見出し1", Hook: "つかみ1", Summary: "要約1", URL: "https://x.com/i/trending/3", UpdatedAt: "2026-11-04T09:46:08.000Z", Genre: GenreGame, ForCall: true}, ja.Items[0])
 		assert.Equal(t, "1", ja.Items[1].ID)
 
 		en := decodeFeed(t, publisher.files[FeedKeyEnglish])
 		require.Len(t, en.Items, 2)
-		assert.Equal(t, "Title 3", en.Items[0].Title)
+		assert.Equal(t, "Title 1", en.Items[0].Title)
 		assert.Equal(t, "https://x.com/i/trending/3", en.Items[0].URL)
 		assert.Equal(t, ja.GeneratedAt, en.GeneratedAt)
 
-		// Gemini には番号つきで 3 件 (重なりと要約なしを除く。英語のニュースも渡す) を渡す
+		// Gemini には 3 件 (重なりと要約なしを除く。英語のニュースも渡す) を渡す
 		user := model.messages[len(model.messages)-1].Content
-		assert.Contains(t, user, "1. 人狼バーガー")
-		assert.Contains(t, user, "3. Fans Celebrate Amuro Ray's Birthday")
+		assert.Contains(t, user, "見出し: 人狼バーガー")
+		assert.Contains(t, user, "見出し: Fans Celebrate Amuro Ray's Birthday")
 		assert.NotContains(t, user, "要約なし")
 	})
 
@@ -119,15 +131,32 @@ func TestJobRun(t *testing.T) {
 			errs:    map[string]error{"ゲーム": errors.New("status 503")},
 		}
 		publisher := &fakePublisher{}
-		job := Job{Searcher: searcher, LLM: &fakeLLM{answer: answer(1)}, Publisher: publisher}
+		job := Job{Searcher: searcher, LLM: &fakeLLM{answer: answer("薬屋のひとりごと")}, Publisher: publisher}
 		require.NoError(t, job.Run(context.Background()))
 		assert.Equal(t, 2, publisher.calls)
+	})
+
+	t.Run("5 件ずつ頼み、失敗したらやり直し、それでもだめなら残りで続ける。検索語が偏らないように並べる", func(t *testing.T) {
+		stories := []Story{}
+		for i := 1; i <= 25; i++ {
+			stories = append(stories, story(fmt.Sprint(i), fmt.Sprintf("ニュース%d", i)))
+		}
+		model := &fakeLLM{answers: []string{"崩れた答え", answer("ニュース1", "ニュース2"), "", "", `{"items":[]}`, `{"items":[]}`, answer("ニュース25")}}
+		publisher := &fakePublisher{}
+		job := Job{Searcher: &fakeSearcher{results: map[string][]Story{"ゲーム": stories}}, LLM: model, Publisher: publisher}
+		require.NoError(t, job.Run(context.Background()))
+		assert.Equal(t, 7, model.calls, "失敗したら 1 回だけやり直す")
+		ids := []string{}
+		for _, item := range decodeFeed(t, publisher.files[FeedKeyJapanese]).Items {
+			ids = append(ids, item.ID)
+		}
+		assert.Equal(t, []string{"1", "25", "2"}, ids)
 	})
 
 	t.Run("取れない・選べない・Gemini が失敗・答えが JSON でないなら、前の一覧を残す", func(t *testing.T) {
 		one := map[string][]Story{"ゲーム": {story("1", "a")}}
 		cases := map[string]Job{
-			"取れない":         {Searcher: &fakeSearcher{}, LLM: &fakeLLM{answer: answer(1)}},
+			"取れない":         {Searcher: &fakeSearcher{}, LLM: &fakeLLM{answer: answer("a")}},
 			"選べるものがない":     {Searcher: &fakeSearcher{results: one}, LLM: &fakeLLM{answer: `{"items":[]}`}},
 			"Gemini が失敗":   {Searcher: &fakeSearcher{results: one}, LLM: &fakeLLM{err: errors.New("timeout")}},
 			"答えが JSON でない": {Searcher: &fakeSearcher{results: one}, LLM: &fakeLLM{answer: "1"}},
@@ -152,17 +181,40 @@ func TestPickStories(t *testing.T) {
 		}
 		return out
 	}
-	pick := func(answer string, limit int) []SelectedStory {
-		selected, err := pickStories(stories, answer, limit)
+	pick := func(answer string) []SelectedStory {
+		selected, err := pickStories(stories, answer)
 		require.NoError(t, err)
 		return selected
 	}
-	assert.Equal(t, []string{"c", "a"}, ids(pick(answer(3, 1), 5)))
-	assert.Equal(t, []string{"b"}, ids(pick(answer(2, 2, 0, 4), 5)), "重なり・範囲外は捨てる")
-	assert.Equal(t, []string{"a", "b"}, ids(pick(answer(1, 2, 3), 2)), "上限まで")
-	assert.Empty(t, pick(`{"items":[{"number":1,"ja":{"title":"見出し","summary":"要約"},"en":{"title":"","summary":""}}]}`, 5), "英語版が欠けていたら捨てる")
-	_, err := pickStories(stories, "なし", 5)
+	assert.Equal(t, []string{"c", "a"}, ids(pick(answer("C", "A"))))
+	assert.Equal(t, []string{"b"}, ids(pick(answer("B", "B", "", "D"))), "重なり・知らない見出しは捨てる")
+	assert.Empty(t, pick(`{"items":[{"source":"A","ja":{"title":"見出し","summary":"要約"},"en":{"title":"","summary":""}}]}`), "英語版が欠けていたら捨てる")
+	_, err := pickStories(stories, "なし")
 	assert.Error(t, err)
+
+	text := `"ja":{"title":"見出し","summary":"要約"},"en":{"title":"Title","summary":"Summary"}`
+	selected := pick(`{"items":[{"source":"A","genre":"anime","call":true,` + text + `},{"source":"B","genre":"sports",` + text + `}]}`)
+	require.Len(t, selected, 2)
+	assert.Equal(t, GenreAnime, selected[0].Genre)
+	assert.True(t, selected[0].ForCall)
+	assert.Equal(t, GenreOther, selected[1].Genre, "知らないジャンルは other")
+	assert.False(t, selected[1].ForCall, "call がなければ電話では触れない")
+}
+
+func TestArrange(t *testing.T) {
+	item := func(id string, forCall bool) SelectedStory {
+		return SelectedStory{Story: Story{ID: id}, ForCall: forCall}
+	}
+	got := arrange([][]SelectedStory{
+		{item("a1", true), item("a2", false), item("a3", true)},
+		{item("b1", false), item("b2", true)},
+	})
+	ids := []string{}
+	for _, s := range got {
+		ids = append(ids, s.Story.ID)
+	}
+	assert.Equal(t, []string{"a1", "b2", "a3", "b1", "a2"}, ids, "明るい話題が先")
+	assert.Empty(t, arrange(nil))
 }
 
 func TestXClientSearch(t *testing.T) {

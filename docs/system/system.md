@@ -42,7 +42,7 @@ CloudFront + Lambda（関数 URL）+ DynamoDB。アプリからのリクエス�
 EventBridge + Lambda。入力の `job` で仕事を分けます。
 
 - **毎分 (job なし)**: alarm-table から今の時刻 (UTC) のアラームを引き、SQS に 1 件ずつ入れる
-- **話題のニュース (`{"job":"trendNews"}`)**: X API の News 検索で話題を取り、Gemini で子ども (9+) が朝に聞いてよいものを選んで、日本語・英語の両方の文を作る。S3 のリソースに `trend-news/ja.json`・`trend-news/en.json` として置き、アプリはそれを使い回す。development は 1 日 1 回
+- **話題のニュース (`{"job":"trendNews"}`)**: X API の News 検索で話題を取り、Gemini で事件・訃報・性的な内容などを除き、ジャンル (ゲーム / アニメ・マンガ / その他) と、朝の電話で触れてよいか、日本語・英語の両方の文を付ける (最大 30 件)。S3 のリソースに `trend-news/ja.json`・`trend-news/en.json` として置き、アプリはそれを使い回す。development は 1 日 1 回
 
 
 ## Worker (application/worker)
