@@ -1,9 +1,6 @@
 import SwiftUI
 
 struct ConfigView: View {
-    /// WeatherKit のデータ提供元のページ（Apple Weather の表記と一緒に出す）
-    private static let weatherLegalAttributionURL = URL(string: "https://weatherkit.apple.com/legal-attribution.html")!
-
     #if DEBUG
     private static let debugConversationCharaID = "jp.zunko.zundamon"
     #endif
@@ -15,127 +12,51 @@ struct ConfigView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(String(localized: "config-user-info")) {
-                    NavigationLink(String(localized: "config-user-info")) {
-                        UserInfoView(viewState: UserInfoViewState())
+                Section {
+                    Button {
+                        viewState.subscriptionButtonTapped()
+                    } label: {
+                        ConfigRow(
+                            systemImageName: "crown.fill",
+                            title: String(localized: "config-premium-plan"),
+                            value: viewState.premiumStatus,
+                            accessory: .disclosure
+                        )
                     }
+                    .accessibilityIdentifier("config-premium-plan")
+                }
+
+                appearanceSection
+
+                Section(String(localized: "config-talk")) {
+                    NavigationLink {
+                        ConversationConfigView(viewState: viewState)
+                    } label: {
+                        ConfigRow(systemImageName: "phone.fill", title: String(localized: "config-conversation"))
+                    }
+                    .accessibilityIdentifier("config-conversation")
+                    NavigationLink {
+                        CalendarConfigView(viewState: viewState)
+                    } label: {
+                        ConfigRow(systemImageName: "calendar", title: String(localized: "config-calendar"))
+                    }
+                    .accessibilityIdentifier("config-calendar")
                 }
 
                 Section {
-                    NavigationLink(String(localized: "config-background")) {
-                        BackgroundSelectionView()
+                    Toggle(isOn: $viewState.tapVoiceInSilentMode) {
+                        ConfigRow(systemImageName: "speaker.wave.2.fill", title: String(localized: "config-tap-voice-in-silent-mode"))
                     }
-                    NavigationLink(String(localized: "config-app-icon")) {
-                        AppIconSelectionView()
-                    }
-                    .accessibilityIdentifier("config-app-icon")
-                }
-
-                Section {
-                    Toggle(String(localized: "config-tap-voice-in-silent-mode"), isOn: $viewState.tapVoiceInSilentMode)
-                } header: {
-                    Text(String(localized: "config-sound"))
                 } footer: {
                     Text(String(localized: "config-tap-voice-in-silent-mode-footer"))
                 }
 
-                Section {
-                    Picker(String(localized: "config-conversation-language"), selection: $viewState.conversationLanguage) {
-                        ForEach(ConversationLanguage.allCases) { language in
-                            Text(language.displayName).tag(language)
-                        }
-                    }
-                    Picker(String(localized: "config-call-time-limit"), selection: $viewState.callTimeLimit) {
-                        ForEach(CallTimeLimit.allCases) { limit in
-                            Text(limit.displayName).tag(limit)
-                        }
-                    }
-                    Picker(String(localized: "config-weather-region"), selection: $viewState.weatherRegion) {
-                        Text(String(localized: "config-weather-region-none")).tag(WeatherRegion?.none)
-                        ForEach(WeatherRegion.all) { region in
-                            Text(region.displayName).tag(WeatherRegion?.some(region))
-                        }
-                    }
-                    Toggle(String(localized: "config-mention-news-on-call"), isOn: $viewState.mentionNewsOnCall)
-                    Toggle(String(localized: "config-use-calendar"), isOn: Binding(
-                        get: { viewState.useCalendarInConversation },
-                        set: { viewState.setUseCalendarInConversation($0) }
-                    ))
-                    NavigationLink(String(localized: "calendar-selection-title")) {
-                        CalendarSelectionView()
-                    }
-                    Toggle(String(localized: "config-mention-schedule-on-call"), isOn: Binding(
-                        get: { viewState.mentionScheduleOnCall },
-                        set: { viewState.setMentionScheduleOnCall($0) }
-                    ))
-                } header: {
-                    Text(String(localized: "config-conversation"))
-                } footer: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(String(localized: "config-conversation-language-footer"))
-                        Text(String(localized: "config-call-time-limit-footer"))
-                        Text(String(localized: "config-weather-region-footer"))
-                        Text(String(localized: "config-mention-news-on-call-footer"))
-                        // WeatherKit の利用条件: Apple Weather の表記と、データ提供元のページへのリンクを出す
-                        HStack(spacing: 8) {
-                            Text(verbatim: "\u{F8FF} Weather")
-                            Link(String(localized: "config-weather-data-sources"), destination: Self.weatherLegalAttributionURL)
-                        }
-                        Text(String(localized: "config-use-calendar-footer"))
-                        Text(String(localized: "config-mention-schedule-on-call-footer"))
-                    }
-                }
+                supportSection
+                applicationSection
 
-                Section(String(localized: "config-premium-plan")) {
-                    Button(String(localized: "config-about-premium-plan")) {
-                        viewState.subscriptionButtonTapped()
-                    }
-                }
-
-                Section(String(localized: "config-contact")) {
-                    NavigationLink(String(localized: "config-contact")) {
-                        ContactView(viewState: ContactViewState())
-                    }
-                }
-
-                Section(String(localized: "config-developer-info")) {
-                    if let url = URL(string: OfficialDiscordUrlString) {
-                        Link(String(localized: "config-official-discord"), destination: url)
-                    }
-                    if let url = URL(string: OfficialTwitterUrlString) {
-                        Link(String(localized: "config-official-twitter"), destination: url)
-                    }
-
-                    #if DEBUG
-                    // ずんだもん会話の開発用動線（本番の動線はホーム画面の電話ボタン）
-                    // Stub: 返答はオウム返し（キャラの会話の設定はサーバから取得する）
-                    NavigationLink("[DEBUG] ずんだもんと通話 (Stub)") {
-                        ConversationView(charaID: Self.debugConversationCharaID, textGenerationRepository: StubTextGenerationRepository())
-                    }
-                    #endif
-
-                    #if DEBUG
-                    // 同梱した時守しおりの VRM の表示確認（サーバに登録していなくても見られる）。
-                    // 開発中のキャラなので Debug ビルドだけに出す
-                    if let shioriModelURL = URL(string: "\(Variables.resourceEndpoint)/com.charalarm.shiori/shiori.vrm") {
-                        NavigationLink("[DEBUG] VRM プレビュー（時守しおり）") {
-                            CharaVRMView(charaID: "com.charalarm.shiori", modelFileURL: shioriModelURL, framing: .full)
-                        }
-                    }
-                    #endif
-                }
-
-                Section(String(localized: "config-application-info")) {
-                    LabeledContent(String(localized: "config-version-info"), value: viewState.versionString)
-                    NavigationLink(String(localized: "config-license")) {
-                        LicenceView()
-                    }
-                    Button(String(localized: "config-other-app-setting")) {
-                        if let settingsUrl = URL(string: UIApplication.openSettingsURLString) {
-                            openURL(settingsUrl)
-                        }
-                    }
-                }
+                #if DEBUG
+                debugSection
+                #endif
 
                 Section {
                     Button(String(localized: "config-reset"), role: .destructive) {
@@ -158,6 +79,7 @@ struct ConfigView: View {
             .onAppear {
                 viewState.reloadCalendarSettings()
                 viewState.reloadPremiumPlan()
+                viewState.reloadCharaName()
             }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -166,6 +88,11 @@ struct ConfigView: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $viewState.showingCharacterList, onDismiss: {
+            viewState.reloadCharaName()
+        }) {
+            CharaListView(viewState: CharacterListViewState())
         }
         .fullScreenCover(isPresented: $viewState.showingSubscriptionSheet, onDismiss: {
             // 購入・復元したら、すぐに広告を消す
@@ -179,6 +106,110 @@ struct ConfigView: View {
             Text(viewState.alertMessage)
         }
     }
+}
+
+extension ConfigView {
+    /// キャラ・背景・アプリアイコン
+    private var appearanceSection: some View {
+        Section(String(localized: "config-appearance")) {
+            Button {
+                viewState.showingCharacterList = true
+            } label: {
+                ConfigRow(
+                    systemImageName: "person.fill",
+                    title: String(localized: "config-character"),
+                    value: viewState.charaName,
+                    accessory: .disclosure
+                )
+            }
+            .accessibilityIdentifier("config-character")
+            NavigationLink {
+                BackgroundSelectionView()
+            } label: {
+                ConfigRow(systemImageName: "photo.fill", title: String(localized: "config-background"))
+            }
+            .accessibilityIdentifier("config-background")
+            NavigationLink {
+                AppIconSelectionView()
+            } label: {
+                ConfigRow(systemImageName: "app.fill", title: String(localized: "config-app-icon"))
+            }
+            .accessibilityIdentifier("config-app-icon")
+        }
+    }
+
+    private var supportSection: some View {
+        Section(String(localized: "config-support")) {
+            NavigationLink {
+                ContactView(viewState: ContactViewState())
+            } label: {
+                ConfigRow(systemImageName: "envelope.fill", title: String(localized: "config-contact"))
+            }
+            .accessibilityIdentifier("config-contact")
+            if let url = URL(string: OfficialDiscordUrlString) {
+                Link(destination: url) {
+                    ConfigRow(systemImageName: "bubble.left.and.bubble.right.fill", title: String(localized: "config-official-discord"), accessory: .external)
+                }
+            }
+            if let url = URL(string: OfficialTwitterUrlString) {
+                Link(destination: url) {
+                    ConfigRow(systemImageName: "at", title: String(localized: "config-official-twitter"), accessory: .external)
+                }
+            }
+        }
+    }
+
+    private var applicationSection: some View {
+        Section(String(localized: "config-application-info")) {
+            Button {
+                if let settingsUrl = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(settingsUrl)
+                }
+            } label: {
+                ConfigRow(systemImageName: "bell.fill", title: String(localized: "config-other-app-setting"), accessory: .external)
+            }
+            NavigationLink {
+                UserInfoView(viewState: UserInfoViewState())
+            } label: {
+                ConfigRow(systemImageName: "person.text.rectangle.fill", title: String(localized: "config-user-info"))
+            }
+            .accessibilityIdentifier("config-user-info")
+            NavigationLink {
+                LicenceView()
+            } label: {
+                ConfigRow(systemImageName: "doc.text.fill", title: String(localized: "config-license"))
+            }
+            Button {
+                openURL(OpenURLRepository().terms)
+            } label: {
+                ConfigRow(systemImageName: "text.book.closed.fill", title: String(localized: "common-terms"), accessory: .external)
+            }
+            Button {
+                openURL(OpenURLRepository().privacyPolicy)
+            } label: {
+                ConfigRow(systemImageName: "hand.raised.fill", title: String(localized: "common-privacy"), accessory: .external)
+            }
+            ConfigRow(systemImageName: "info.circle.fill", title: String(localized: "config-version-info"), value: viewState.versionString)
+        }
+    }
+
+    #if DEBUG
+    private var debugSection: some View {
+        Section("DEBUG") {
+            // ずんだもん会話の開発用動線（本番の動線はホーム画面の電話ボタン）
+            // Stub: 返答はオウム返し（キャラの会話の設定はサーバから取得する）
+            NavigationLink("[DEBUG] ずんだもんと通話 (Stub)") {
+                ConversationView(charaID: Self.debugConversationCharaID, textGenerationRepository: StubTextGenerationRepository())
+            }
+            // 同梱した時守しおりの VRM の表示確認（サーバに登録していなくても見られる）
+            if let shioriModelURL = URL(string: "\(Variables.resourceEndpoint)/com.charalarm.shiori/shiori.vrm") {
+                NavigationLink("[DEBUG] VRM プレビュー（時守しおり）") {
+                    CharaVRMView(charaID: "com.charalarm.shiori", modelFileURL: shioriModelURL, framing: .full)
+                }
+            }
+        }
+    }
+    #endif
 }
 
 #Preview {

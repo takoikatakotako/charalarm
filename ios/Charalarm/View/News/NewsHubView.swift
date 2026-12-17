@@ -62,7 +62,7 @@ struct NewsHubView: View {
                     }
                 }
                 ToolbarItem(placement: .principal) {
-                    Picker(String(localized: "top-news"), selection: $tab.animation()) {
+                    Picker(String(localized: "news-news"), selection: $tab.animation()) {
                         Text(String(localized: "top-trend-news")).tag(Tab.trend)
                         Text(String(localized: "top-news")).tag(Tab.news)
                     }

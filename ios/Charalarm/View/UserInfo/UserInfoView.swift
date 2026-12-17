@@ -1,121 +1,70 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct UserInfoView: View {
-    @Environment(\.dismiss) private var dismiss
-
     @State var viewState: UserInfoViewState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading) {
-                Text(String(localized: "user-info-user-name"))
-                    .font(Font.body.bold())
-
-                Text(viewState.userID)
-                    .textSelection(.enabled)
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(String(localized: "contact-user-id"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(viewState.userID)
+                        .font(.footnote.monospaced())
+                        .textSelection(.enabled)
+                }
+                // 5 回押すと、調べるときに使う詳しい情報が出る
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    viewState.tapHidenButton()
+                }
+                Button {
+                    viewState.copyUserID()
+                } label: {
+                    Label(
+                        String(localized: viewState.didCopyUserID ? "user-info-copied" : "user-info-copy"),
+                        systemImage: viewState.didCopyUserID ? "checkmark" : "doc.on.doc"
+                    )
+                }
+            } footer: {
+                Text(String(localized: "user-info-user-id-footer"))
             }
 
-            VStack(alignment: .leading) {
-                Text("PremiumPlan")
-                    .font(Font.body.bold())
-
-                Text(viewState.premiumPlan)
-                    .textSelection(.enabled)
+            Section {
+                LabeledContent(String(localized: "config-premium-plan"), value: viewState.premiumPlan)
             }
 
             if viewState.showHidenInfos {
-                VStack(alignment: .leading) {
-                    Text("AuthToken")
-                        .font(Font.body.bold())
-
-                    Text(viewState.authToken)
-                        .textSelection(.enabled)
+                Section("Debug") {
+                    ForEach(viewState.hiddenInfos, id: \.title) { info in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(info.title)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            Text(info.value)
+                                .font(.caption.monospaced())
+                                .textSelection(.enabled)
+                        }
+                    }
                 }
-
-                VStack(alignment: .leading) {
-                    Text("PushTokenEndpoint")
-                        .font(Font.body.bold())
-                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-
-                    Text(viewState.userInfo?.iOSPlatformInfo.pushTokenSNSEndpoint ?? "Loading")
-                        .textSelection(.enabled)
-                }
-
-                VStack(alignment: .leading) {
-                    Text("VoIPPushTokenEndpoint")
-                        .font(Font.body.bold())
-                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-
-                    Text(viewState.userInfo?.iOSPlatformInfo.voIPPushTokenSNSEndpoint ?? "Loading")
-                        .textSelection(.enabled)
-                }
-
-                VStack(alignment: .leading) {
-                    Text("PushToken")
-                        .font(Font.body.bold())
-                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-
-                    Text(viewState.pushToken ?? "empty")
-                        .textSelection(.enabled)
-                }
-
-                VStack(alignment: .leading) {
-                    Text("VoIPPushToken")
-                        .font(Font.body.bold())
-                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-
-                    Text(viewState.voipPushToken ?? "empty")
-                        .textSelection(.enabled)
-                }
-
-                VStack(alignment: .leading) {
-                    Text("PremiumPlan@UserDefaults")
-                        .font(Font.body.bold())
-                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-
-                    Text(viewState.premiumPlanAtUserDefaults)
-                        .textSelection(.enabled)
-                }
-            }
-
-            Spacer()
-
-            Button {
-                viewState.tapHidenButton()
-            } label: {
-                Color.clear
-                    .frame(height: 40)
-                    .frame(minWidth: 0, maxWidth: .infinity)
-
             }
         }
         .onAppear {
             viewState.fetchUserInfo()
         }
-        .alert(
-            "Error",
-            isPresented: $viewState.showingAlert,
-            presenting: viewState.alertMessage
-        ) { _ in
-            Button("Close") {}
-        } message: { message in
-            Text(message)
+        .alert("", isPresented: $viewState.showingAlert) {
+            Button(String(localized: "common-close")) {}
+        } message: {
+            Text(viewState.alertMessage ?? "")
         }
-        .padding()
-        .navigationTitle(String(localized: "user-info-user-nfo"))
+        .navigationTitle(String(localized: "config-user-info"))
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                BackBarButton {
-                    dismiss()
-                }
-            }
-        }
     }
 }
 
 #Preview {
-    UserInfoView(viewState: UserInfoViewState())
+    NavigationStack {
+        UserInfoView(viewState: UserInfoViewState())
+    }
 }

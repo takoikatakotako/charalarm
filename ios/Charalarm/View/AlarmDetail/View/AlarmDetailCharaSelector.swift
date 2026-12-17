@@ -3,7 +3,7 @@ import SDWebImageSwiftUI
 
 protocol AlarmDetailCharaSelectorDelegate {
     func setRandomChara()
-    func showVoiceList(chara: Chara)
+    func setChara(_ chara: Chara)
 }
 
 /// アラームで電話をかけてくるキャラを選ぶ（先頭はランダム）
@@ -36,7 +36,7 @@ struct AlarmDetailCharaSelector: View {
 
                 ForEach(charas) { chara in
                     Button {
-                        delegate.showVoiceList(chara: chara)
+                        delegate.setChara(chara)
                     } label: {
                         WebImage(url: URL(string: chara.thumbnailUrlString)) { image in
                             image.resizable()

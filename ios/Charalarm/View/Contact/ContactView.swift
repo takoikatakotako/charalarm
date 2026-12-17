@@ -2,28 +2,38 @@ import SwiftUI
 
 struct ContactView: View {
     @State var viewState: ContactViewState
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Form {
-            Section(String(localized: "contact-user-id")) {
-                Text(viewState.id)
-                    .font(.footnote.monospaced())
-                    .textSelection(.enabled)
+            Section {
+                TextField(String(localized: "contact-message-placeholder"), text: $viewState.message, axis: .vertical)
+                    .lineLimit(8...)
+                    .accessibilityIdentifier("contact-message")
+            } header: {
+                Text(String(localized: "contact-message"))
+            } footer: {
+                if viewState.isMessageTooLong {
+                    Text(String(localized: "contact-message-too-long"))
+                        .foregroundStyle(.red)
+                }
             }
 
-            Section(String(localized: "contact-email")) {
-                TextField(String(localized: "contact-email"), text: $viewState.email)
+            Section {
+                TextField("name@example.com", text: $viewState.email)
                     .keyboardType(.emailAddress)
                     .textContentType(.emailAddress)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-            }
-
-            Section(String(localized: "contact-message")) {
-                TextEditor(text: $viewState.message)
-                    .frame(minHeight: 240)
+                    .accessibilityLabel(String(localized: "contact-email"))
+                    .accessibilityIdentifier("contact-email")
+            } header: {
+                Text(String(localized: "contact-email"))
+            } footer: {
+                Text(String(localized: "contact-email-footer"))
             }
         }
+        .scrollDismissesKeyboard(.interactively)
         .overlay {
             if viewState.showingIndicator {
                 CharalarmActivityIndicator()
@@ -37,19 +47,18 @@ struct ContactView: View {
                     viewState.sendMessage()
                 }
                 .fontWeight(.semibold)
+                .disabled(!viewState.canSend)
             }
         }
-        .onAppear {
-            viewState.onAppear()
-        }
-        .alert(
-            viewState.alertEntity?.title ?? "",
-            isPresented: $viewState.showingAlert,
-            presenting: viewState.alertEntity
-        ) { entity in
-            Button(entity.actionText) {}
-        } message: { entity in
-            Text(entity.message)
+        .alert("", isPresented: $viewState.showingAlert) {
+            Button(String(localized: "common-close")) {
+                // 送れたら設定に戻る。失敗したときは、書いた文を残す
+                if viewState.didSend {
+                    dismiss()
+                }
+            }
+        } message: {
+            Text(String(localized: viewState.didSend ? "contact-sent" : "contact-failed"))
         }
     }
 }

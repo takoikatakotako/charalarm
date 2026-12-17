@@ -8,7 +8,6 @@ import SwiftUI
     var alertMessage = ""
     var sheet: AlarmDetailViewSheetItem?
     var selectedChara: Chara?
-    var selectedCharaCall: CharaCall?
     var showingIndicator: Bool = false
     /// true にすると画面を閉じる（保存・削除が終わったとき）
     var shouldDismiss = false
@@ -72,11 +71,6 @@ import SwiftUI
                 if alarm.charaID.isNotEmpty {
                     let chara = try await apiRepository.fetchCharacter(charaID: alarm.charaID)
                     self.selectedChara = chara
-
-                    // CharaCallを設定
-                    self.selectedCharaCall = chara.calls.first { charaCall in
-                        charaCall.voiceFileURL.lastPathComponent == alarm.voiceFileName
-                    }
                 }
             } catch {
                 CharalarmLogger.error("failed to fetch character info, file: \(#file), line: \(#line)", error: error)
@@ -84,10 +78,6 @@ import SwiftUI
                 showingAlert = true
             }
         }
-    }
-
-    func onDisappear() {
-        AudioManagerSingleton.shared.pauseAudio()
     }
 
     func createOrEditAlarm() {
@@ -122,20 +112,15 @@ import SwiftUI
     }
 
     func setRandomChara() {
+        alarm.charaID = ""
+        alarm.charaName = ""
         selectedChara = nil
-        selectedCharaCall = nil
     }
 
-    func setCharaAndCharaCall(chara: Chara, charaCall: CharaCall?) {
+    func setChara(_ chara: Chara) {
         alarm.charaID = chara.charaID
         alarm.charaName = chara.name
-        alarm.voiceFileName = charaCall?.voiceFileURL.lastPathComponent ?? ""
         selectedChara = chara
-        selectedCharaCall = charaCall
-    }
-
-    func showVoiceList(chara: Chara) {
-        sheet = .voiceList(chara)
     }
 
     func updateAlarmName(name: String) {
@@ -170,6 +155,8 @@ import SwiftUI
             showingIndicator = true
             do {
                 alarm.call = callSettings
+                // ボイスは選ばせず、サーバがランダムに選ぶ。前に選んだボイスが残っているアラームも、保存したらランダムにする
+                alarm.voiceFileName = ""
                 let alarmRequest = alarm.toAlarmRequest(userID: userUUID)
                 let alarmAddRequest = AlarmAddRequest(alarm: alarmRequest)
                 try await apiRepository.addAlarm(userID: userID, authToken: authToken, requestBody: alarmAddRequest)
@@ -200,6 +187,8 @@ import SwiftUI
             showingIndicator = true
             do {
                 alarm.call = callSettings
+                // ボイスは選ばせず、サーバがランダムに選ぶ。前に選んだボイスが残っているアラームも、保存したらランダムにする
+                alarm.voiceFileName = ""
                 let alarmRequest = alarm.toAlarmRequest(userID: userUUID)
                 let alarmEditRequest = AlarmEditRequest(alarm: alarmRequest)
                 try await apiRepository.editAlarm(userID: userID, authToken: authToken, requestBody: alarmEditRequest)

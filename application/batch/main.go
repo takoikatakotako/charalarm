@@ -80,7 +80,7 @@ func runAlarm() (events.APIGatewayProxyResponse, error) {
 	return response, nil
 }
 
-// runTrendNews は X のニュースを取り、Gemini で子ども（9+）が朝に聞いてよいものを選び、resource のバケットに置く。
+// runTrendNews は X のニュースを取り、Gemini で出せないものを除いてジャンルと日本語版・英語版を付け、resource のバケットに置く。
 func runTrendNews(ctx context.Context) error {
 	// X の Bearer Token は "ssm://" で Parameter Store から読む
 	if err := environment.ResolveSSMEnv(ctx); err != nil {

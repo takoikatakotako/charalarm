@@ -57,10 +57,6 @@ struct AlarmDetailView: View {
                         .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
                 }
 
-                Section(String(localized: "alarm-voice")) {
-                    Text(viewState.selectedCharaCall?.message ?? String(localized: "alarm-random"))
-                }
-
                 // アラーム専用のキャラは電話でお話ししないので、電話の設定を出さない (#252)。ランダムのときは出す
                 if viewState.selectedChara?.supportsConversation ?? true {
                     morningCallSection
@@ -94,9 +90,6 @@ struct AlarmDetailView: View {
             .onAppear {
                 viewState.onAppear()
             }
-            .onDisappear {
-                viewState.onDisappear()
-            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     CloseBarButton {
@@ -117,8 +110,6 @@ struct AlarmDetailView: View {
             }
             .sheet(item: $viewState.sheet) { item in
                 switch item {
-                case let .voiceList(chara):
-                    AlarmDetailVoiceList(delegate: self, viewState: AlarmDetailVoiceListViewState(chara: chara))
                 case .timeDifferenceList:
                     AlarmDetailTimeDifferenceSelector(timeDifference: $viewState.alarm.timeDifference)
                 }
@@ -161,13 +152,7 @@ extension AlarmDetailView: AlarmDetailCharaSelectorDelegate {
         viewState.setRandomChara()
     }
 
-    func showVoiceList(chara: Chara) {
-        viewState.showVoiceList(chara: chara)
-    }
-}
-
-extension AlarmDetailView: AlarmDetailVoiceListDelegate {
-    func selectCharaAndCall(chara: Chara, charaCall: CharaCall?) {
-        viewState.setCharaAndCharaCall(chara: chara, charaCall: charaCall)
+    func setChara(_ chara: Chara) {
+        viewState.setChara(chara)
     }
 }

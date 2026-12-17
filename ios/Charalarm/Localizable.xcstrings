@@ -502,23 +502,6 @@
         }
       }
     },
-    "alarm-random" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Random"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ランダム"
-          }
-        }
-      }
-    },
     "alarm-random-chara" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -566,40 +549,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "時差"
-          }
-        }
-      }
-    },
-    "alarm-voice" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voice"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ボイス"
-          }
-        }
-      }
-    },
-    "alarm-voice-list-title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@'s voices"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@のボイス"
           }
         }
       }
@@ -1436,22 +1385,6 @@
         }
       }
     },
-    "config-about-premium-plan" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About the Premium Plan"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プレミアムプランについて"
-          }
-        }
-      }
-    },
     "config-app-icon" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1469,18 +1402,35 @@
         }
       }
     },
-    "config-application-info" : {
+    "config-appearance" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Application Info"
+            "value" : "Character & Look"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アプリケーション情報"
+            "value" : "キャラと見た目"
+          }
+        }
+      }
+    },
+    "config-application-info" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリについて"
           }
         }
       }
@@ -1514,6 +1464,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "背景"
+          }
+        }
+      }
+    },
+    "config-calendar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カレンダー"
           }
         }
       }
@@ -1569,13 +1536,30 @@
         }
       }
     },
+    "config-character" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Character"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクター"
+          }
+        }
+      }
+    },
     "config-config" : {
       "comment" : "Config",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Config"
+            "value" : "Settings"
           }
         },
         "ja" : {
@@ -1609,13 +1593,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conversation"
+            "value" : "Calls & Conversation"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "会話"
+            "value" : "電話と会話"
           }
         }
       }
@@ -1650,57 +1634,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "キャラが話せる言語なら、その言語で会話します。話せないキャラは、そのキャラの言語で会話します。"
-          }
-        }
-      }
-    },
-    "config-developer-info" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Developer"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開発者情報"
-          }
-        }
-      }
-    },
-    "config-inquires-about-the-app" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inquiries about the app"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アプリについてのお問い合わせ"
-          }
-        }
-      }
-    },
-    "config-inquires-adding-characters" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inquiries about adding characters"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キャラクター追加のお問い合わせ"
           }
         }
       }
@@ -1800,7 +1733,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公式Discordアカウント"
+            "value" : "公式 Discord"
           }
         }
       }
@@ -1810,30 +1743,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Official Twitter"
+            "value" : "Developer on X"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開発者のXアカウント"
-          }
-        }
-      }
-    },
-    "config-other" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Other"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "その他"
+            "value" : "開発者の X"
           }
         }
       }
@@ -1843,13 +1759,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Other Settings"
+            "value" : "Notifications & Permissions"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "その他アプリ設定"
+            "value" : "通知などの許可"
           }
         }
       }
@@ -1870,6 +1786,40 @@
         }
       }
     },
+    "config-premium-status-active" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用中"
+          }
+        }
+      }
+    },
+    "config-premium-status-free" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料プラン"
+          }
+        }
+      }
+    },
     "config-reset" : {
       "localizations" : {
         "en" : {
@@ -1886,19 +1836,36 @@
         }
       }
     },
-    "config-sound" : {
+    "config-support" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sound"
+            "value" : "Support"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "サウンド"
+            "value" : "サポート"
+          }
+        }
+      }
+    },
+    "config-talk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talking"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "おしゃべり"
           }
         }
       }
@@ -1909,13 +1876,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play Tap Voices in Silent Mode"
+            "value" : "Tap Voices in Silent Mode"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "マナーモードでもタップで声を出す"
+            "value" : "マナーモードでも声を出す"
           }
         }
       }
@@ -1993,13 +1960,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Version Info"
+            "value" : "Version"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "バージョン情報"
+            "value" : "バージョン"
           }
         }
       }
@@ -2078,13 +2045,47 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Email"
+            "value" : "Email (optional)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メールアドレス"
+            "value" : "メールアドレス（任意）"
+          }
+        }
+      }
+    },
+    "contact-email-footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter this only if you would like a reply. Your user ID and app version are sent with your message."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返事が必要なときだけ入力してください。ユーザー ID とアプリのバージョンも一緒に送ります。"
+          }
+        }
+      }
+    },
+    "contact-failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't send your message. Please try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信できませんでした。時間をあけて、もう一度お試しください。"
           }
         }
       }
@@ -2106,6 +2107,40 @@
         }
       }
     },
+    "contact-message-placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback, requests, or problems"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ご意見・ご要望・困っていることなど"
+          }
+        }
+      }
+    },
+    "contact-message-too-long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please keep your message within 1,000 characters."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1,000 文字以内で入力してください。"
+          }
+        }
+      }
+    },
     "contact-send" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2123,6 +2158,23 @@
         }
       }
     },
+    "contact-sent" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent. Thank you!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "送信しました。ありがとうございます！"
+          }
+        }
+      }
+    },
     "contact-user-id" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2135,7 +2187,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザーID"
+            "value" : "ユーザー ID"
           }
         }
       }
@@ -4315,6 +4367,23 @@
         }
       }
     },
+    "top-calls-remaining" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld left"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あと%lld回"
+          }
+        }
+      }
+    },
     "top-chara" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4366,6 +4435,23 @@
         }
       }
     },
+    "top-schedule-short" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "予定"
+          }
+        }
+      }
+    },
     "top-today-schedule" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4400,6 +4486,23 @@
         }
       }
     },
+    "top-weather" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weather"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天気"
+          }
+        }
+      }
+    },
     "trend-news-empty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4430,6 +4533,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ニュースを読み込めませんでした。"
+          }
+        }
+      }
+    },
+    "trend-news-genre-all" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて"
+          }
+        }
+      }
+    },
+    "trend-news-genre-anime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anime"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アニメ・マンガ"
+          }
+        }
+      }
+    },
+    "trend-news-genre-game" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲーム"
+          }
+        }
+      }
+    },
+    "trend-news-genre-other" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music etc."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音楽など"
           }
         }
       }
@@ -4508,13 +4679,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Summaries of posts on X, picked for a morning chat."
+            "value" : "News summarized from posts on X."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "X の投稿をまとめたニュースから、朝に聞いて楽しいものを選んでいます。"
+            "value" : "X の投稿をまとめたニュースです。"
           }
         }
       }
@@ -5118,59 +5289,73 @@
         }
       }
     },
-    "usage-remaining" : {
+    "user-info-copied" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld calls left today"
+            "value" : "Copied"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日のおしゃべり あと%lld回"
+            "value" : "コピーしました"
           }
         }
       }
     },
-    "user-info-user-info" : {
+    "user-info-copy" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "User Info"
+            "value" : "Copy User ID"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザー情報"
+            "value" : "ユーザー ID をコピー"
           }
         }
       }
     },
-    "user-info-user-name" : {
-      "comment" : "UserInfoView",
+    "user-info-failed" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "User Name"
+            "value" : "Couldn't get your user info."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ユーザー名"
+            "value" : "ユーザー情報を取得できませんでした。"
           }
         }
       }
     },
-    "user-info-user-nfo" : {
-
+    "user-info-user-id-footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Used by our team to identify your account when you contact us."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お問い合わせのときに、運営がアカウントを確かめるために使います。"
+          }
+        }
+      }
     },
     "VOICEVOX:ずんだもん" : {
 

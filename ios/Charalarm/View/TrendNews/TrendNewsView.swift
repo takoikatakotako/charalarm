@@ -10,21 +10,35 @@ struct TrendNewsList: View {
     @State private var newsList: [TrendNews] = []
     @State private var failed = false
     @State private var loaded = false
+    /// 絞り込んでいるジャンル（nil ならすべて）
+    @State private var genre: TrendNewsGenre?
+
+    /// まとめて読んでもらう件数。会話の 1 メッセージの上限（500 文字）があり、長いと 4 件ほどで切れる
+    private static let readAllCount = 5
+
+    private var shownNews: [TrendNews] {
+        guard let genre else { return newsList }
+        return newsList.filter { $0.genre == genre.rawValue }
+    }
 
     var body: some View {
         List {
             Text(String(localized: repository.isSample ? "trend-news-sample-notice" : "trend-news-source-notice"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            if !newsList.isEmpty {
+            let genres = TrendNewsGenre.available(in: newsList)
+            if genres.count > 1 {
+                genreButtons(genres)
+            }
+            if !shownNews.isEmpty {
                 Button {
-                    onRead(newsList)
+                    onRead(Array(shownNews.prefix(Self.readAllCount)))
                 } label: {
                     Label(String(localized: "trend-news-read-all"), systemImage: "play.circle.fill")
                         .font(.headline)
                 }
             }
-            ForEach(newsList) { news in
+            ForEach(shownNews) { news in
                 VStack(alignment: .leading, spacing: 6) {
                     Button {
                         onRead([news])
@@ -75,6 +89,34 @@ struct TrendNewsList: View {
                 failed = true
             }
         }
+    }
+
+    private func genreButtons(_ genres: [TrendNewsGenre]) -> some View {
+        HStack(spacing: 8) {
+            genreButton(nil, title: String(localized: "trend-news-genre-all"))
+            ForEach(genres) { genre in
+                genreButton(genre, title: genre.displayName)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func genreButton(_ genre: TrendNewsGenre?, title: String) -> some View {
+        let isSelected = self.genre == genre
+        return Button {
+            self.genre = genre
+        } label: {
+            Text(title)
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 36)
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .background(isSelected ? Color.brand : Color(.tertiarySystemFill), in: Capsule())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
