@@ -142,6 +142,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Charalarm/CharalarmDebug.entitlements
           API_ENDPOINT: https://api.charalarm-development.swiswiswift.com
           RESOURCE_ENDPOINT: https://resource.charalarm-development.swiswiswift.com
+          TREND_NEWS_MAX_AGE_HOURS: 192
           GAD_APPLICATION_IDENTIFER: ca-app-pub-3940256099942544~1458002511
           ADMOB_ALARM_LIST: ca-app-pub-3940256099942544/2934735716
           ADMOB_CONFIG: ca-app-pub-3940256099942544/2934735716
@@ -152,6 +153,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Charalarm/CharalarmRelease.entitlements
           API_ENDPOINT: https://api.charalarm-development.swiswiswift.com
           RESOURCE_ENDPOINT: https://resource.charalarm-development.swiswiswift.com
+          TREND_NEWS_MAX_AGE_HOURS: 192
           GAD_APPLICATION_IDENTIFER: ca-app-pub-3940256099942544~1458002511
           ADMOB_ALARM_LIST: ca-app-pub-3940256099942544/2934735716
           ADMOB_CONFIG: ca-app-pub-3940256099942544/2934735716
@@ -191,6 +193,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Charalarm/CharalarmDebug.entitlements
           API_ENDPOINT: https://api.charalarm-staging.swiswiswift.com
           RESOURCE_ENDPOINT: https://resource.charalarm-staging.swiswiswift.com
+          TREND_NEWS_MAX_AGE_HOURS: 192
           GAD_APPLICATION_IDENTIFER: ca-app-pub-3940256099942544~1458002511
           ADMOB_ALARM_LIST: ca-app-pub-3940256099942544/2934735716
           ADMOB_CONFIG: ca-app-pub-3940256099942544/2934735716
@@ -201,6 +204,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Charalarm/CharalarmRelease.entitlements
           API_ENDPOINT: https://api.charalarm-staging.swiswiswift.com
           RESOURCE_ENDPOINT: https://resource.charalarm-staging.swiswiswift.com
+          TREND_NEWS_MAX_AGE_HOURS: 192
           GAD_APPLICATION_IDENTIFER: ca-app-pub-3940256099942544~1458002511
           ADMOB_ALARM_LIST: ca-app-pub-3940256099942544/2934735716
           ADMOB_CONFIG: ca-app-pub-3940256099942544/2934735716
@@ -240,6 +244,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Charalarm/CharalarmDebug.entitlements
           API_ENDPOINT: https://api3.charalarm.com
           RESOURCE_ENDPOINT: https://resource.charalarm.com
+          TREND_NEWS_MAX_AGE_HOURS: 24
           GAD_APPLICATION_IDENTIFER: ca-app-pub-5587141252700968~9053558907
           ADMOB_ALARM_LIST: ca-app-pub-5587141252700968/8220227024
           ADMOB_CONFIG: ca-app-pub-5587141252700968/1355204268
@@ -250,6 +255,7 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Charalarm/CharalarmRelease.entitlements
           API_ENDPOINT: https://api3.charalarm.com
           RESOURCE_ENDPOINT: https://resource.charalarm.com
+          TREND_NEWS_MAX_AGE_HOURS: 24
           GAD_APPLICATION_IDENTIFER: ca-app-pub-5587141252700968~9053558907
           ADMOB_ALARM_LIST: ca-app-pub-5587141252700968/8220227024
           ADMOB_CONFIG: ca-app-pub-5587141252700968/1355204268

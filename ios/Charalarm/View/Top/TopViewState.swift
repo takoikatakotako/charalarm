@@ -60,6 +60,8 @@ struct TopConversationChara: Identifiable {
 
 @MainActor @Observable final class TopViewState {
     var charaImage = UIImage()
+    /// いまのキャラの名前（名札に出す）。まだ分からなければ nil
+    var charaName: String?
     /// まだ読んでいないお知らせがある（ベルに点を付ける）
     var hasUnreadNews = false
     /// VRM のキャラを選んでいれば、立ち絵の代わりに 3D で出す
@@ -148,6 +150,7 @@ struct TopConversationChara: Identifiable {
         }
         // 古いリソース（会話できるかの記録がない）は出しておき、押したときのサーバの答えで判断する
         isAlarmOnlyChara = resource.supportsConversation == false
+        loadCharaName(charaID: charaID, resource: resource)
         setVRMChara(charaID: charaID, resource: resource)
         tapLinePlayer.load(charaID: charaID, language: conversationLanguage)
 
@@ -385,6 +388,7 @@ struct TopConversationChara: Identifiable {
         }
         // 古いリソース（会話できるかの記録がない）は出しておき、押したときのサーバの答えで判断する
         isAlarmOnlyChara = resource.supportsConversation == false
+        loadCharaName(charaID: charaID, resource: resource)
         setVRMChara(charaID: charaID, resource: resource)
         tapLinePlayer.load(charaID: charaID, language: conversationLanguage)
 

@@ -6,6 +6,7 @@ import SwiftUI
     var alertMessage = ""
     var showingResetAlert = false
     var showingSubscriptionSheet = false
+    var showingCharacterList = false
     /// マナーモードでも、ホームでタップしたときの声を出す
     var tapVoiceInSilentMode = UserDefaultsRepository().getTapVoiceInSilentMode() {
         didSet {
@@ -108,6 +109,18 @@ import SwiftUI
 
     func reloadPremiumPlan() {
         isShowingADs = !userDefaultsRepository.getEnablePremiumPlan()
+    }
+
+    /// プレミアムかどうかの表示
+    var premiumStatus: String {
+        String(localized: isShowingADs ? "config-premium-status-free" : "config-premium-status-active")
+    }
+
+    /// 今のキャラの名前。記録がなければ出さない
+    private(set) var charaName: String?
+
+    func reloadCharaName() {
+        charaName = (try? LocalCharaResourceUseCase().loadCharaResource(charaID: charaDomain))?.name
     }
 
     var versionString: String {

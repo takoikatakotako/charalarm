@@ -51,6 +51,8 @@
 	<string>Used to show ads that are more relevant to you.</string>
 	<key>RESOURCE_ENDPOINT</key>
 	<string>$(RESOURCE_ENDPOINT)</string>
+	<key>TREND_NEWS_MAX_AGE_HOURS</key>
+	<string>$(TREND_NEWS_MAX_AGE_HOURS)</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

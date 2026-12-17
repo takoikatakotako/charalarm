@@ -8,7 +8,8 @@ extension ConversationViewState {
     func callNewsPrompt() async -> String? {
         guard callSettings.news else { return nil }
         do {
-            let news = try await ResourceTrendNewsRepository().fetchTrendNews()
+            // 一覧には課金や炎上の話も出るので、電話では明るい話題だけに触れる
+            let news = try await ResourceTrendNewsRepository.forCall.fetchTrendNews().filter { $0.forCall ?? true }
             guard !news.isEmpty else { return nil }
             return ConversationTopic.callNewsPrompt(Array(news.prefix(3)))
         } catch {

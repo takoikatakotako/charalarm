@@ -27,7 +27,7 @@
 
 ## 審査メモ（App Review Information）の下書き
 
-> Charalarm is an alarm app where a character calls you at the alarm time. In version 5.0, you can also talk with some characters by voice (Yui, Shiori, Zundamon). Momiji is alarm only.
+> Charalarm is an alarm app where a character calls you at the alarm time. In version 5.0, you can also talk with some characters by voice (Yui, Shiori, Momiji, Zundamon).
 >
 > **How to try the conversation**
 > 1. Finish the tutorial. On the first call, Yui speaks a fixed script (no AI).

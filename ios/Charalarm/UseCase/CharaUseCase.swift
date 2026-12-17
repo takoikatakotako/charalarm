@@ -94,16 +94,21 @@ struct CharaUseCase: CharaUseCaseProtcol {
 
     /// キャラのファイルを用意してから、ホームで読み込む情報を保存する。
     func prepareResources(for chara: Chara, onProgress: @MainActor (Int) -> Void = { _ in }) async throws {
+        try await downloadFiles(for: chara, onProgress: onProgress)
+        if let modelFileURL = chara.modelFileURL {
+            _ = try await VRMModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: modelFileURL)
+        }
+        try LocalCharaResourceUseCase().saveCharaResource(charaID: chara.charaID, localCharaResource: LocalCharaResource(chara: chara))
+    }
+
+    /// 画像と音声のファイルを端末に保存する
+    private func downloadFiles(for chara: Chara, onProgress: @MainActor (Int) -> Void = { _ in }) async throws {
         for (index, resource) in chara.resources.enumerated() {
             let fileData = try await fileRepository.downloadFile(url: resource.fileURL)
             try fileRepository.saveFile(directoryName: chara.charaID, fileName: resource.fileURL.lastPathComponent, data: fileData)
             let percent = Int(round(Double(index + 1) / Double(chara.resources.count) * 100))
             await onProgress(percent)
         }
-        if let modelFileURL = chara.modelFileURL {
-            _ = try await VRMModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: modelFileURL)
-        }
-        try LocalCharaResourceUseCase().saveCharaResource(charaID: chara.charaID, localCharaResource: LocalCharaResource(chara: chara))
     }
 
     func loadLocalCharaResource() throws -> LocalCharaResource {
@@ -119,6 +124,7 @@ struct CharaUseCase: CharaUseCaseProtcol {
     func fetchAndDownloadCharaResource() async throws {
         let charaID = userDefaultsRepository.getCharaID() ?? defaultsCharaID
         let chara = try await apiRepository.fetchCharacter(charaID: charaID)
+        try await downloadFiles(for: chara)
         let localCharaResource: LocalCharaResource = LocalCharaResource(chara: chara)
         let data = try JSONEncoder().encode(localCharaResource)
         try fileRepository.saveFile(directoryName: charaID, fileName: "resource.json", data: data)
@@ -132,6 +138,8 @@ struct CharaUseCase: CharaUseCaseProtcol {
         guard localCharaResource.updatedAt > updatedAt else {
             return
         }
+        // 情報だけ新しくすると、端末にない画像や音声を読もうとして失敗する。ファイルをそろえてから保存する
+        try await downloadFiles(for: chara)
         let data = try JSONEncoder().encode(localCharaResource)
         try fileRepository.saveFile(directoryName: charaID, fileName: "resource.json", data: data)
     }

@@ -40,7 +40,7 @@ VRM は環境ごとのバケットに同じファイルを置く（環境をま�
 | Production | まだ置いていない（立ち絵のまま） | 未設定 |
 
 Development の結衣には会話の設定（`conversationPrompt`、`voiceProvider=gemini`）も入っているが、検証用の一時的な設定。
-5.0 の結衣はアラーム専用の予定（#252）なので、Staging / Production には入れない。
+Staging / Production には、5.0 のリリースのときに入れる。
 
 Production に置く手順（5.0 のリリースのとき）:
 

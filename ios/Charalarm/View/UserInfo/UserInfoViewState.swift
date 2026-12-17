@@ -3,6 +3,8 @@ import SwiftUI
 @MainActor @Observable final class UserInfoViewState {
     private var tapCount: Int = 0
     var userInfo: UserInfo?
+    /// ユーザー ID をコピーしたか（ボタンの表示を変える）
+    private(set) var didCopyUserID = false
     var showingAlert = false
     var alertMessage: String? {
         didSet {
@@ -24,46 +26,50 @@ import SwiftUI
 
     var premiumPlan: String {
         guard let premiumPlan = userInfo?.premiumPlan else {
-            return "Loading"
+            return "–"
         }
-        return premiumPlan ? "有効" : "無効"
+        return Self.premiumStatus(premiumPlan)
     }
 
-    var authToken: String {
-        if let authToken = keychainRepository.getAuthToken() {
-            // セキュリティのために全て表示しない
-            return String(authToken.prefix(3)) + "***-****-****-****-****************"
-        } else {
-            return "Not Found..."
-        }
+    /// 調べるときに使う詳しい情報（認証の値は、セキュリティのために頭だけ出す）
+    var hiddenInfos: [(title: String, value: String)] {
+        let platformInfo = userInfo?.iOSPlatformInfo
+        return [
+            ("AuthToken", keychainRepository.getAuthToken().map { $0.prefix(3) + "***-****-****-****-****************" } ?? "Not Found..."),
+            ("PushToken", Self.text(platformInfo?.pushToken)),
+            ("PushTokenEndpoint", Self.text(platformInfo?.pushTokenSNSEndpoint)),
+            ("VoIPPushToken", Self.text(platformInfo?.voIPPushToken)),
+            ("VoIPPushTokenEndpoint", Self.text(platformInfo?.voIPPushTokenSNSEndpoint)),
+            ("PremiumPlan@UserDefaults", Self.premiumStatus(userDefaultsRepository.getEnablePremiumPlan()))
+        ]
     }
 
-    var pushToken: String? {
-        return "temp"
-        // return appDelegate?.model.pushToken
+    private static func premiumStatus(_ isPremium: Bool) -> String {
+        String(localized: isPremium ? "config-premium-status-active" : "config-premium-status-free")
     }
 
-    var voipPushToken: String? {
-        return "temp"
-        // return appDelegate?.model.voipPushToken
+    private static func text(_ value: String?) -> String {
+        guard let value else { return "Loading" }
+        return value.isEmpty ? "empty" : value
     }
 
-    var premiumPlanAtUserDefaults: String {
-        return userDefaultsRepository.getEnablePremiumPlan() ? "有効" : "無効"
+    func copyUserID() {
+        UIPasteboard.general.string = userID
+        didCopyUserID = true
     }
 
     func fetchUserInfo() {
         Task { @MainActor in
             guard let userID = keychainRepository.getUserID(),
                   let authToken = keychainRepository.getAuthToken() else {
-                alertMessage = "認証情報の取得に失敗しました"
+                alertMessage = String(localized: "error-failed-to-get-authentication-information")
                 return
             }
 
             do {
                 userInfo = try await apiRepository.getUserInfo(userID: userID, authToken: authToken)
             } catch {
-                alertMessage = "ユーザー情報の取得に失敗しました"
+                alertMessage = String(localized: "user-info-failed")
             }
         }
     }

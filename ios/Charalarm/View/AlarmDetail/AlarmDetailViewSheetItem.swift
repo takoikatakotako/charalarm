@@ -6,5 +6,4 @@ enum AlarmDetailViewSheetItem: Identifiable, Hashable {
     }
 
     case timeDifferenceList
-    case voiceList(Chara)
 }

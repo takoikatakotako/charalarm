@@ -140,11 +140,10 @@ final class ScreenTourTests: XCTestCase {
         app.launchArguments.append("--ui-test-settings")
         app.launch()
         require(app.navigationBars["設定"], "設定", timeout: 30)
+        require(app.buttons["config-calendar"], "設定のカレンダー").tap()
+        require(app.navigationBars["カレンダー"], "カレンダーの設定")
 
         let toggle = app.switches["電話の最初に今日の予定を話す"].firstMatch
-        for _ in 0..<5 where !toggle.isHittable {
-            app.swipeUp()
-        }
         require(toggle, "今日の予定を話すスイッチ")
         toggle.switches.firstMatch.tap()
 
@@ -165,12 +164,11 @@ final class ScreenTourTests: XCTestCase {
         ]
         app.launch()
         require(app.navigationBars["設定"], "設定", timeout: 30)
+        require(app.buttons["config-calendar"], "設定のカレンダー").tap()
+        require(app.navigationBars["カレンダー"], "カレンダーの設定")
 
         let useCalendar = app.switches["会話で今日の予定を使う"].firstMatch
         let mentionSchedule = app.switches["電話の最初に今日の予定を話す"].firstMatch
-        for _ in 0..<5 where !mentionSchedule.isHittable {
-            app.swipeUp()
-        }
         require(mentionSchedule, "今日の予定を話すスイッチ")
         // 同意する前は、保存した値がオンでもオフと出す
         XCTAssertEqual(useCalendar.value as? String, "0")
@@ -271,7 +269,7 @@ final class ScreenTourTests: XCTestCase {
         require(app.buttons["設定"], "ホーム").tap()
         require(app.navigationBars["設定"], "設定")
         snap("13-config")
-        require(app.buttons["背景"], "設定の背景").tap()
+        require(app.buttons["config-background"], "設定の背景").tap()
         require(app.navigationBars["背景"], "背景選択")
         require(app.buttons["和室"], "和室の背景")
         snap("13a-background")
@@ -282,9 +280,7 @@ final class ScreenTourTests: XCTestCase {
         app.buttons["和室"].firstMatch.tap()
         app.navigationBars["背景"].buttons.firstMatch.tap()
         require(app.navigationBars["設定"], "設定（背景から戻った）")
-        // 設定の項目が増えて、プレミアムプランは画面の外にある
-        app.collectionViews.firstMatch.swipeUp()
-        require(app.buttons["プレミアムプランについて"], "設定のプレミアムプラン").tap()
+        require(app.buttons["config-premium-plan"], "設定のプレミアムプラン").tap()
         require(app.navigationBars["プレミアムプラン"], "プレミアムプラン")
         sleep(2)
         snap("13b-subscription")
@@ -297,7 +293,7 @@ final class ScreenTourTests: XCTestCase {
 
         // 話題のニュース・お知らせ（1つの画面のタブ）
         // はじめてなら、読んでいないお知らせがあるのでお知らせのタブから開く
-        require(app.buttons["お知らせ"], "ホーム").tap()
+        require(app.buttons["ニュース"], "ホーム").tap()
         require(app.segmentedControls.buttons["話題"], "お知らせのタブ")
         sleep(2)
         snap("16-news")
@@ -313,7 +309,7 @@ final class ScreenTourTests: XCTestCase {
         require(app.buttons["キャラ"], "ホーム（最後）")
 
         // 無料の人がニュースを読んでもらうときは、先にリワード広告を見るか聞く
-        require(app.buttons["お知らせ"], "ホーム（2回目）").tap()
+        require(app.buttons["ニュース"], "ホーム（2回目）").tap()
         require(app.segmentedControls.buttons["話題"], "お知らせ（2回目）").tap()
         require(app.buttons["まとめて読んでもらう"], "話題のニュース（2回目）").tap()
         require(app.alerts["広告を見て使いますか？"], "リワード広告の確認")

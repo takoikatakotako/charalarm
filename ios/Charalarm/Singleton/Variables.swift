@@ -23,6 +23,11 @@ class Variables {
         self.resourceEndpoint = endpoint
     }
 
+    // 話題のニュースを、作ってから何時間まで出すか。開発・ステージングは週に 1 回しか作らないので長くしている
+    static var trendNewsMaxAgeHours: Double {
+        return Double(Bundle.main.infoDictionary?["TREND_NEWS_MAX_AGE_HOURS"] as? String ?? "") ?? 24
+    }
+
     // AdmobのユニットID: AlarmList
     static var admobAlarmListUnitID: String {
         return Bundle.main.infoDictionary?["ADMOB_ALARM_LIST"] as? String ?? ""
