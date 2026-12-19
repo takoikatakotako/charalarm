@@ -15,6 +15,8 @@ type Voice struct {
 	// Stability・Similarity は ElevenLabs の声の安定度と似せ具合 (0〜1、省略可)。
 	Stability  *float64
 	Similarity *float64
+	// Language は文の言語 (ISO 639-1。例: ja)。ElevenLabs だけ。空なら文から判断する。
+	Language string
 	// Fallback は、この声で作れなかったときに読み直す声 (ElevenLabs が使えないときの Gemini の声など)。
 	Fallback *Voice
 }

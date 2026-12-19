@@ -55,7 +55,10 @@ func (c *ElevenLabsClient) Synthesize(ctx context.Context, text string, voice Vo
 	reqBody := elevenLabsRequest{
 		Text:         text,
 		ModelID:      voice.Model,
-		LanguageCode: languageCodeOf(text),
+		LanguageCode: voice.Language,
+	}
+	if reqBody.LanguageCode == "" {
+		reqBody.LanguageCode = languageCodeOf(text)
 	}
 	if voice.Stability != nil || voice.Similarity != nil {
 		reqBody.VoiceSettings = &elevenLabsVoiceSettings{Stability: voice.Stability, SimilarityBoost: voice.Similarity}

@@ -14,7 +14,8 @@ struct BackendTextToSpeechRepository: TextToSpeechRepository {
               let authToken = keychainRepository.getAuthToken() else {
             throw ConversationError.notAuthenticated
         }
-        return try await apiRepository.postTextToSpeech(userID: userID, authToken: authToken, charaID: charaID, text: text)
+        let signature = VoiceSignatureStore.shared.signature(charaID: charaID, containing: text)
+        return try await apiRepository.postTextToSpeech(userID: userID, authToken: authToken, charaID: charaID, text: text, signature: signature)
     }
 
     func cleanupSynthesizer() {}

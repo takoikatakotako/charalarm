@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -90,4 +91,35 @@ func TestRouterFallback(t *testing.T) {
 
 	_, err = r.Synthesize(context.Background(), "x", Voice{Provider: ProviderElevenLabs, Name: "yui"})
 	assert.Error(t, err, "読み直す声がなければ失敗のまま")
+}
+
+type slowClient struct{}
+
+func (slowClient) Synthesize(ctx context.Context, _ string, _ Voice) (Audio, error) {
+	<-ctx.Done()
+	return Audio{}, ctx.Err()
+}
+
+func TestRouterFallbackOnTimeout(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), elevenLabsAttemptTimeout+3*time.Second)
+	defer cancel()
+	fallback := Voice{Name: "concierge"}
+	start := time.Now()
+	a, err := Router{Gemini: fakeClient{name: "gemini"}, ElevenLabs: slowClient{}}.Synthesize(ctx, "x", Voice{Provider: ProviderElevenLabs, Fallback: &fallback})
+	require.NoError(t, err, "ElevenLabs が止まっても、全体の期限の前に Gemini で読み直す")
+	assert.Equal(t, "gemini:concierge", string(a.WAV))
+	assert.Less(t, time.Since(start), elevenLabsAttemptTimeout+time.Second)
+}
+
+func TestElevenLabsClientLanguage(t *testing.T) {
+	var got elevenLabsRequest
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&got))
+		_, _ = w.Write(make([]byte, 4))
+	}))
+	defer server.Close()
+	client := &ElevenLabsClient{APIKey: "key", Endpoint: server.URL, HTTPClient: server.Client()}
+	_, err := client.Synthesize(context.Background(), "明日", Voice{Model: "m", Name: "v", Language: "ja"})
+	require.NoError(t, err)
+	assert.Equal(t, "ja", got.LanguageCode, "会話の言語があれば、漢字だけの文も日本語で読む")
 }

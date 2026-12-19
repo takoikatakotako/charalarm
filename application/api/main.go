@@ -145,6 +145,7 @@ func main() {
 	if elevenLabsEnv := environment.LoadElevenLabsEnvironment(); elevenLabsEnv.APIKey != "" {
 		ttsRouter.ElevenLabs = tts.NewElevenLabsClient(elevenLabsEnv.APIKey)
 		textToSpeechService.ElevenLabsModel = elevenLabsEnv.Model
+		textToSpeechService.VoiceTokenKey = service.NewVoiceTokenKey(elevenLabsEnv.APIKey)
 	}
 	if ttsRouter.Gemini != nil || ttsRouter.ElevenLabs != nil {
 		textToSpeechService.Client = ttsRouter

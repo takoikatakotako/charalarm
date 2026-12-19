@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -27,13 +28,37 @@ type TextToSpeech struct {
 	Voice tts.Voice
 	// ElevenLabsModel は ElevenLabs の声 (elevenLabsVoice) のキャラに使うモデル。
 	ElevenLabsModel string
+	// VoiceTokenKey は声の署名の鍵 (NewVoiceTokenKey)。空なら複製した声は使わない
+	VoiceTokenKey []byte
 	// Usage は1日の上限。nil なら数えない。
 	Usage *UsageLimit
 }
 
+// TTSRequest は /tts の中身。
+type TTSRequest struct {
+	CharaID string
+	Text    string
+	// VoiceID はプリセットのキャラで選んだ公開一覧の声
+	VoiceID string
+	// Language は会話の言語 (例: ja)。相づちなど、署名のない文で使う
+	Language string
+	// Reply と VoiceToken は /chat が返した返事の全文と署名。Text がその一部なら、キャラの複製した声で読む
+	Reply      string
+	VoiceToken string
+}
+
+// ttsOptions は合成のしかた。
+type ttsOptions struct {
+	// language は会話の言語 (例: ja)
+	language string
+	// cloned は、キャラの複製した声 (elevenLabsVoice) で読んでよいか (サーバが作った返事か、決まった相づち)
+	cloned bool
+}
+
 // Synthesize はユーザーを認証したうえで text を合成する。
 // 発話テキストはログに出さない。
-func (s *TextToSpeech) Synthesize(ctx context.Context, userID string, authToken string, charaID string, text string, voiceID string) (tts.Audio, error) {
+func (s *TextToSpeech) Synthesize(ctx context.Context, userID string, authToken string, req TTSRequest) (tts.Audio, error) {
+	charaID, text, voiceID := req.CharaID, req.Text, req.VoiceID
 	if s.Client == nil {
 		return tts.Audio{}, ErrTTSNotConfigured
 	}
@@ -63,7 +88,31 @@ func (s *TextToSpeech) Synthesize(ctx context.Context, userID string, authToken 
 	if err != nil {
 		return tts.Audio{}, invalidValue("tts: chara not found", slog.String("chara", charaID), slog.String("error", err.Error()))
 	}
-	return s.synthesizeForChara(ctx, user, chara, text, voiceID)
+	return s.synthesizeForChara(ctx, user, chara, text, voiceID, s.ttsOptionsOf(userID, req))
+}
+
+// ttsOptionsOf は、署名のある返事の一部か、決まった相づちなら、複製した声で読む。
+func (s *TextToSpeech) ttsOptionsOf(userID string, req TTSRequest) ttsOptions {
+	opts := ttsOptions{language: req.Language}
+	if req.VoiceToken != "" {
+		if language, ok := verifyVoiceToken(s.VoiceTokenKey, req.VoiceToken, userID, req.CharaID, req.Reply, time.Now()); ok && isPartOfReply(req.Text, req.Reply) {
+			opts.cloned = true
+			opts.language = language
+		}
+	}
+	if backchannelPhrases[strings.TrimSpace(req.Text)] {
+		opts.cloned = true
+	}
+	return opts
+}
+
+// voiceToken は、キャラが複製した声で話すなら、返事の署名を返す。そうでなければ空
+func (s *TextToSpeech) voiceToken(userID string, chara *database.Chara, language string, reply string) string {
+	if s == nil || chara == nil || len(s.VoiceTokenKey) == 0 || s.ElevenLabsModel == "" ||
+		chara.ElevenLabsVoice == nil || chara.ElevenLabsVoice.VoiceID == "" || reply == "" {
+		return ""
+	}
+	return signVoiceToken(s.VoiceTokenKey, userID, chara.CharaID, language, reply, time.Now())
 }
 
 // usesGeminiTTS は、サーバ (Gemini TTS) で声を作るキャラか (VOICEVOX のキャラは端末内で合成する)
@@ -72,7 +121,7 @@ func usesGeminiTTS(chara database.Chara, voiceID string) bool {
 }
 
 // synthesizeForChara は認証済みのユーザーとキャラで text を合成する。/chat が最初の声を一緒に返すときにも使う
-func (s *TextToSpeech) synthesizeForChara(ctx context.Context, user database.User, chara database.Chara, text string, voiceID string) (tts.Audio, error) {
+func (s *TextToSpeech) synthesizeForChara(ctx context.Context, user database.User, chara database.Chara, text string, voiceID string, opts ttsOptions) (tts.Audio, error) {
 	if s.Client == nil {
 		return tts.Audio{}, ErrTTSNotConfigured
 	}
@@ -84,8 +133,9 @@ func (s *TextToSpeech) synthesizeForChara(ctx context.Context, user database.Use
 	if err != nil {
 		return tts.Audio{}, err
 	}
-	if voiceID == "" {
+	if voiceID == "" && opts.cloned {
 		voice = elevenLabsVoiceOf(chara, voice, s.ElevenLabsModel)
+		voice.Language = elevenLabsLanguage(opts.language)
 	}
 
 	// 一覧外の声など、合成できない設定で利用枠を減らさない。
@@ -114,6 +164,20 @@ func elevenLabsVoiceOf(chara database.Chara, voice tts.Voice, model string) tts.
 	}
 	fallback := voice
 	return tts.Voice{Provider: tts.ProviderElevenLabs, Model: model, Name: v.VoiceID, Stability: v.Stability, Similarity: v.Similarity, Fallback: &fallback}
+}
+
+// elevenLabsLanguage は会話の言語を ElevenLabs の言語コード (ISO 639-1) にする。
+func elevenLabsLanguage(language string) string {
+	switch language {
+	case database.LanguageChineseSimplified, database.LanguageChineseTraditional:
+		return "zh"
+	case "":
+		return ""
+	}
+	if database.IsSupportedLanguage(language) {
+		return language
+	}
+	return ""
 }
 
 // voiceOf はキャラの声を返す。キャラに設定がなければ既定の声を使う。
