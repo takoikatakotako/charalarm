@@ -83,8 +83,11 @@ module "api" {
   # 問い合わせ・返事の報告を届ける Slack (アプリ charalarm-contact、チャンネル #contact-charalarm-dev-stg は staging と共有)。
   # トークンは **SSM に置いてから Apply する**（無いと API が起動時に止まる）
   slack_bot_token_ssm_parameter_name = "/charalarm/dev/slack-bot-token"
-  slack_contact_channel_id           = "C0CPH8GJ2E5"
-  slack_contact_label                = "dev"
+
+  # 結衣の声 (ElevenLabs)。キーは SecureString で手で置く
+  elevenlabs_api_key_ssm_parameter_name = "/charalarm/dev/elevenlabs-api-key"
+  slack_contact_channel_id              = "C0CPH8GJ2E5"
+  slack_contact_label                   = "dev"
 
   # テスト広告では AdMob の知らせ (SSV) が届かないので、アプリの「広告を見た」で増やす (#376)
   ad_reward_from_app = true

@@ -25,6 +25,8 @@ type TextToSpeech struct {
 	Client tts.Client
 	// Voice は既定の声。キャラ情報 (geminiVoice / geminiVoiceStyle) で上書きする。
 	Voice tts.Voice
+	// ElevenLabsModel は ElevenLabs の声 (elevenLabsVoice) のキャラに使うモデル。
+	ElevenLabsModel string
 	// Usage は1日の上限。nil なら数えない。
 	Usage *UsageLimit
 }
@@ -82,6 +84,9 @@ func (s *TextToSpeech) synthesizeForChara(ctx context.Context, user database.Use
 	if err != nil {
 		return tts.Audio{}, err
 	}
+	if voiceID == "" {
+		voice = elevenLabsVoiceOf(chara, voice, s.ElevenLabsModel)
+	}
 
 	// 一覧外の声など、合成できない設定で利用枠を減らさない。
 	if err := s.Usage.Use(user, 0, utf8.RuneCountInString(text), time.Now()); err != nil {
@@ -94,10 +99,20 @@ func (s *TextToSpeech) synthesizeForChara(ctx context.Context, user database.Use
 		return tts.Audio{}, err
 	}
 	slog.Info("tts",
-		slog.String("chara", charaID), slog.String("voice", voice.Name), slog.String("model", voice.Model),
+		slog.String("chara", charaID), slog.String("provider", voice.Provider), slog.String("voice", voice.Name), slog.String("model", voice.Model),
 		slog.Int("chars", utf8.RuneCountInString(text)), slog.Float64("audio_seconds", audio.Seconds),
 		slog.Int64("elapsed_ms", time.Since(start).Milliseconds()))
 	return audio, nil
+}
+
+// elevenLabsVoiceOf は、キャラに ElevenLabs の声があり、モデルが決まっていれば、ElevenLabs の声にする。
+// どちらかがなければ voice (Gemini の声) のまま。
+func elevenLabsVoiceOf(chara database.Chara, voice tts.Voice, model string) tts.Voice {
+	v := chara.ElevenLabsVoice
+	if v == nil || v.VoiceID == "" || model == "" {
+		return voice
+	}
+	return tts.Voice{Provider: tts.ProviderElevenLabs, Model: model, Name: v.VoiceID, Stability: v.Stability, Similarity: v.Similarity}
 }
 
 // voiceOf はキャラの声を返す。キャラに設定がなければ既定の声を使う。

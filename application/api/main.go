@@ -137,8 +137,17 @@ func main() {
 		AWS:           awsRepository,
 		EntitlementID: revenueCatEnv.EntitlementID,
 	}
+	// 声は Gemini で作る。キャラに ElevenLabs の声 (elevenLabsVoice) があり、キーがあれば ElevenLabs で作る
+	var ttsRouter tts.Router
 	if gcpHTTPClient != nil {
-		textToSpeechService.Client = tts.NewGeminiClient(gcpEnv.Project, gcpHTTPClient)
+		ttsRouter.Gemini = tts.NewGeminiClient(gcpEnv.Project, gcpHTTPClient)
+	}
+	if elevenLabsEnv := environment.LoadElevenLabsEnvironment(); elevenLabsEnv.APIKey != "" {
+		ttsRouter.ElevenLabs = tts.NewElevenLabsClient(elevenLabsEnv.APIKey)
+		textToSpeechService.ElevenLabsModel = elevenLabsEnv.Model
+	}
+	if ttsRouter.Gemini != nil || ttsRouter.ElevenLabs != nil {
+		textToSpeechService.Client = ttsRouter
 	}
 	// /chat は頼まれたら返事の最初の文の声も一緒に返す (/tts の往復を 1 回減らす)
 	chatService.TTS = &textToSpeechService

@@ -62,3 +62,14 @@ func TestVoiceOf(t *testing.T) {
 		tts.Voice{Model: "gemini-3.8-flash-tts", Name: "voice_123", Style: "明るく"},
 		voiceOf(database.Chara{GeminiVoice: "voice_123", GeminiVoiceStyle: "明るく"}, defaultVoice))
 }
+
+func TestElevenLabsVoiceOf(t *testing.T) {
+	gemini := tts.Voice{Model: "gemini-3.8-flash-tts", Name: "ja-jp-concierge-7"}
+	similarity := 1.0
+	chara := database.Chara{ElevenLabsVoice: &database.ElevenLabsVoice{VoiceID: "voice123", Similarity: &similarity}}
+
+	assert.Equal(t, tts.Voice{Provider: tts.ProviderElevenLabs, Model: "eleven_v4_turbo", Name: "voice123", Similarity: &similarity},
+		elevenLabsVoiceOf(chara, gemini, "eleven_v4_turbo"))
+	assert.Equal(t, gemini, elevenLabsVoiceOf(chara, gemini, ""), "キーがない環境では Gemini のまま")
+	assert.Equal(t, gemini, elevenLabsVoiceOf(database.Chara{}, gemini, "eleven_v4_turbo"), "ElevenLabs の声がないキャラは Gemini のまま")
+}

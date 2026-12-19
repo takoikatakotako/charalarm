@@ -84,6 +84,25 @@ type TTSEnvironment struct {
 	Voice string
 }
 
+// ElevenLabsEnvironment は ElevenLabs の設定。APIKey が空なら ElevenLabs は使わない (Gemini の声で話す)。
+type ElevenLabsEnvironment struct {
+	APIKey string
+	Model  string
+}
+
+// LoadElevenLabsEnvironment は ElevenLabs の設定を環境変数から読む。
+// API キーは "ssm://" で Parameter Store から読む (ResolveSSMEnv のあと呼ぶ)。
+func LoadElevenLabsEnvironment() ElevenLabsEnvironment {
+	e := ElevenLabsEnvironment{
+		APIKey: os.Getenv("CHARALARM_ELEVENLABS_API_KEY"),
+		Model:  "eleven_v4_turbo",
+	}
+	if val := os.Getenv("CHARALARM_ELEVENLABS_MODEL"); val != "" {
+		e.Model = val
+	}
+	return e
+}
+
 // LoadTTSEnvironment は音声合成の設定を環境変数から読む。
 func LoadTTSEnvironment() TTSEnvironment {
 	e := TTSEnvironment{

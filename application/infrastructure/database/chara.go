@@ -45,6 +45,8 @@ type Chara struct {
 	GeminiVoice string `dynamodbav:"geminiVoice"`
 	// GeminiVoiceStyle は Gemini TTS の話し方の指示 (省略可)。
 	GeminiVoiceStyle string `dynamodbav:"geminiVoiceStyle"`
+	// ElevenLabsVoice は ElevenLabs の声。あれば GeminiVoice より優先して ElevenLabs で合成する。
+	ElevenLabsVoice *ElevenLabsVoice `dynamodbav:"elevenLabsVoice,omitempty"`
 
 	// 通話の場面のプロンプト。空ならサーバの既定を使う。
 	CallOpeningPrompt       string `dynamodbav:"callOpeningPrompt"`
@@ -229,4 +231,13 @@ type VRMSettings struct {
 	SmileWeight *float64 `json:"smileWeight,omitempty" dynamodbav:"smileWeight,omitempty"`
 	// SpeakingEmotionDamping は話しているあいだ表情を弱める割合 (0〜1)
 	SpeakingEmotionDamping *float64 `json:"speakingEmotionDamping,omitempty" dynamodbav:"speakingEmotionDamping,omitempty"`
+}
+
+// ElevenLabsVoice は ElevenLabs で合成するときの声の設定。
+type ElevenLabsVoice struct {
+	// VoiceID は ElevenLabs の声の ID (複製した声など)。
+	VoiceID string `dynamodbav:"voiceID"`
+	// Stability・Similarity は声の安定度と似せ具合 (0〜1)。なければ ElevenLabs の既定。
+	Stability  *float64 `dynamodbav:"stability,omitempty"`
+	Similarity *float64 `dynamodbav:"similarity,omitempty"`
 }

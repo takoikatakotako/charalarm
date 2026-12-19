@@ -8,8 +8,13 @@ type Voice struct {
 	Model string
 	// Name は声の名前 (例: ja-jp-advisor-5)。複製した声なら voice_... の ID。
 	Name string
-	// Style は話し方の指示 (省略可)。
+	// Style は話し方の指示 (省略可。Gemini だけ)。
 	Style string
+	// Provider は合成するサービス。空なら Gemini、ProviderElevenLabs なら ElevenLabs。
+	Provider string
+	// Stability・Similarity は ElevenLabs の声の安定度と似せ具合 (0〜1、省略可)。
+	Stability  *float64
+	Similarity *float64
 }
 
 // Audio は合成した音声。
