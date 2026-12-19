@@ -82,6 +82,8 @@ func LoadGCPEnvironment() GCPEnvironment {
 type TTSEnvironment struct {
 	Model string
 	Voice string
+	// PremiumOnly はキャラの声をプレミアムの人だけに作るか (無料の人はアプリが iPhone の読み上げで話す)
+	PremiumOnly bool
 }
 
 // ElevenLabsEnvironment は ElevenLabs の設定。APIKey が空なら ElevenLabs は使わない (Gemini の声で話す)。
@@ -115,6 +117,7 @@ func LoadTTSEnvironment() TTSEnvironment {
 	if val, exists := os.LookupEnv("CHARALARM_TTS_VOICE"); exists && val != "" {
 		e.Voice = val
 	}
+	e.PremiumOnly = os.Getenv("CHARALARM_TTS_PREMIUM_ONLY") == "true"
 	return e
 }
 

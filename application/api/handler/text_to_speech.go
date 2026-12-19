@@ -38,6 +38,9 @@ func (h *TextToSpeech) TextToSpeechPost(c echo.Context) error {
 		if errors.Is(err, service.ErrTTSNotConfigured) {
 			return c.JSON(http.StatusServiceUnavailable, response.Message{Message: "Service Unavailable"})
 		}
+		if errors.Is(err, service.ErrTTSPremiumRequired) {
+			return c.JSON(http.StatusForbidden, response.Message{Message: "Premium Required"})
+		}
 		switch err.Error() {
 		case common.ErrorInvalidValue:
 			return c.JSON(http.StatusBadRequest, response.Message{Message: "Bad Request"})

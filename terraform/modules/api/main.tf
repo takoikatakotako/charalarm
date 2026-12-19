@@ -23,6 +23,8 @@ resource "aws_lambda_function" "api_lambda_function" {
       # ElevenLabs の声のキャラ (chara-table の elevenLabsVoice) に使う。空なら Gemini の声で話す
       "CHARALARM_ELEVENLABS_API_KEY" = var.elevenlabs_api_key_ssm_parameter_name == "" ? "" : "ssm://${var.elevenlabs_api_key_ssm_parameter_name}"
       "CHARALARM_ELEVENLABS_MODEL"   = var.elevenlabs_model
+      # true ならキャラの声 (/tts) はプレミアムの人だけ。無料の人はアプリが iPhone の読み上げで話す
+      "CHARALARM_TTS_PREMIUM_ONLY" = var.tts_premium_only ? "true" : "false"
       # 問い合わせ・返事の報告を届ける Slack。トークンのパラメータ名かチャンネルが空なら /contact は受けない
       "CHARALARM_SLACK_BOT_TOKEN"          = var.slack_bot_token_ssm_parameter_name == "" ? "" : "ssm://${var.slack_bot_token_ssm_parameter_name}"
       "CHARALARM_SLACK_CONTACT_CHANNEL_ID" = var.slack_contact_channel_id

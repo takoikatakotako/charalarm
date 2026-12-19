@@ -4,7 +4,11 @@ extension ConversationViewState {
     /// 相づちの声を用意する。最初のひとことを話し終えてから、裏で（最初の声の合成とぶつからないように）
     func prepareBackchannel() {
         guard backchannelVoices == nil, let repository = textToSpeechRepository else { return }
-        let voices = BackchannelVoices(charaID: charaID, language: language) { text in
+        // iPhone の読み上げの相づちは、キャラの声と別に置く（プレミアムになったら、すぐキャラの声にする）
+        let usesSystemVoice = repository is SystemTextToSpeechRepository
+            || (repository as? BackendTextToSpeechRepository)?.isUsingSystemVoice == true
+        let cacheKey = usesSystemVoice ? "\(charaID).system" : charaID
+        let voices = BackchannelVoices(charaID: cacheKey, language: language) { text in
             try await repository.synthesize(text: text)
         }
         backchannelVoices = voices

@@ -20,12 +20,17 @@ const ttsMaxTextLength = 200
 // ErrTTSNotConfigured は音声合成が設定されていない環境で返す。
 var ErrTTSNotConfigured = errors.New("tts is not configured")
 
+// ErrTTSPremiumRequired は、キャラの声をプレミアムの人だけに作る環境で、無料の人が頼んだときに返す。
+var ErrTTSPremiumRequired = errors.New("tts requires premium plan")
+
 // TextToSpeech はキャラの発話を音声にするサービス。
 type TextToSpeech struct {
 	AWS    infrastructure.AWS
 	Client tts.Client
 	// Voice は既定の声。キャラ情報 (geminiVoice / geminiVoiceStyle) で上書きする。
 	Voice tts.Voice
+	// PremiumOnly ならプレミアムの人にだけ作る (無料の人はアプリが iPhone の読み上げで話す)
+	PremiumOnly bool
 	// ElevenLabsModel は ElevenLabs の声 (elevenLabsVoice) のキャラに使うモデル。
 	ElevenLabsModel string
 	// VoiceTokenKey は声の署名の鍵 (NewVoiceTokenKey)。空なら複製した声は使わない
@@ -124,6 +129,9 @@ func usesGeminiTTS(chara database.Chara, voiceID string) bool {
 func (s *TextToSpeech) synthesizeForChara(ctx context.Context, user database.User, chara database.Chara, text string, voiceID string, opts ttsOptions) (tts.Audio, error) {
 	if s.Client == nil {
 		return tts.Audio{}, ErrTTSNotConfigured
+	}
+	if s.PremiumOnly && !user.PremiumPlan {
+		return tts.Audio{}, ErrTTSPremiumRequired
 	}
 	charaID := chara.CharaID
 	if !usesGeminiTTS(chara, voiceID) {

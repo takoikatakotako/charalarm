@@ -126,6 +126,8 @@ func main() {
 		AWS:   awsRepository,
 		Voice: tts.Voice{Model: ttsEnv.Model, Name: ttsEnv.Voice},
 		Usage: usageLimit,
+		// 無料の人の声はアプリが iPhone の読み上げで作る
+		PremiumOnly: ttsEnv.PremiumOnly,
 	}
 	contactService := service.Contact{AWS: awsRepository}
 	if contactEnv := environment.LoadContactEnvironment(); contactEnv.SlackBotToken != "" && contactEnv.SlackChannelID != "" {
