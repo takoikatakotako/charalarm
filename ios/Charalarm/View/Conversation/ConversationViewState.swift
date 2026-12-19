@@ -303,7 +303,10 @@ final class ConversationViewState: NSObject {
             charaImage = Self.loadCharaImage(charaID: charaID)
         }
         let textToSpeechRepository = self.textToSpeechRepository
-            ?? Self.makeTextToSpeechRepository(charaID: charaID, conversation: conversation)
+            ?? Self.makeTextToSpeechRepository(
+                charaID: charaID, conversation: conversation, language: language,
+                isPremium: UserDefaultsRepository().getEnablePremiumPlan()
+            )
         self.textToSpeechRepository = textToSpeechRepository
         CallTimeline.record(.synthesizerSetupStarted, callUUID: mode.callUUID)
         try textToSpeechRepository.setupSynthesizer()
@@ -485,16 +488,6 @@ final class ConversationViewState: NSObject {
     }
 
     // MARK: - Text to Speech
-
-    /// キャラの声の出し方に合わせて音声合成を選ぶ。
-    private static func makeTextToSpeechRepository(charaID: String, conversation: CharaConversation) -> TextToSpeechRepository {
-        switch conversation.voiceProvider {
-        case .voicevox:
-            return VoicevoxRepository(styleId: conversation.voicevoxStyleID)
-        case .gemini:
-            return BackendTextToSpeechRepository(charaID: charaID)
-        }
-    }
 
     /// キャラの返事をチャンクに分けて、合成しながら流す。
     /// interruptible なら、流している最中に話しかけられたら止め、会話の履歴をそこまでに縮める。

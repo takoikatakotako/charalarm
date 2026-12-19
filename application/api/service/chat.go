@@ -153,7 +153,8 @@ func firstVoiceText(reply string) string {
 
 // withFirstVoice は、頼まれていれば返事の最初の文を声にして付ける。声を作れなくても返事は返す (端末が /tts で作る)
 func (s *Chat) withFirstVoice(ctx context.Context, input ChatInput, user database.User, chara *database.Chara, reply ChatReply) ChatReply {
-	if !input.Voice || s.TTS == nil || chara == nil || input.MyChara != nil || !usesGeminiTTS(*chara, "") {
+	if !input.Voice || s.TTS == nil || chara == nil || input.MyChara != nil || !usesGeminiTTS(*chara, "") ||
+		(s.TTS.PremiumOnly && !user.PremiumPlan) {
 		return reply
 	}
 	text := firstVoiceText(reply.Text)

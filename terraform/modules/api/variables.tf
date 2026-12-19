@@ -163,3 +163,9 @@ variable "elevenlabs_model" {
   type    = string
   default = "eleven_v4_turbo"
 }
+
+variable "tts_premium_only" {
+  description = "キャラの声 (/tts) をプレミアムの人だけに作るか。無料の人はアプリが iPhone の読み上げで話す"
+  type        = bool
+  default     = false
+}

@@ -28,4 +28,18 @@ extension ConversationViewState {
         let rest = String(text.dropFirst(prefetched.text.count))
         return [prefetched.text] + TextChunker.split(rest)
     }
+
+    /// キャラの声の出し方に合わせて音声合成を選ぶ。
+    /// サーバで作るキャラの声はプレミアムの人だけ。無料の人は iPhone の読み上げで話す（費用がかからない）
+    static func makeTextToSpeechRepository(
+        charaID: String, conversation: CharaConversation, language: ConversationLanguage, isPremium: Bool
+    ) -> TextToSpeechRepository {
+        switch conversation.voiceProvider {
+        case .voicevox:
+            return VoicevoxRepository(styleId: conversation.voicevoxStyleID)
+        case .gemini:
+            guard isPremium else { return SystemTextToSpeechRepository(language: language) }
+            return BackendTextToSpeechRepository(charaID: charaID)
+        }
+    }
 }

@@ -318,6 +318,8 @@ OpenAI のプロンプトキャッシュ（先頭が同じなら自動でキャ�
 - 要約：同じモデル。
 - TTS：Gemini 3.8 Flash TTS（約 $0.0135 / 音声1分。2027-01-01 に倍額）。`elevenLabsVoice` のキャラは ElevenLabs `eleven_v4_turbo`（$0.04 / 1,000 文字。電話 1 回 400 文字で約 $0.016）。
 
+- 無料の人の声：アプリが iPhone の読み上げ（AVSpeechSynthesizer）で作る（0 円）。キャラの声（Gemini TTS・ElevenLabs）はプレミアムの人だけ。サーバは `CHARALARM_TTS_PREMIUM_ONLY=true`（Terraform の `tts_premium_only`）で、無料の人の `/tts` を `403` で断り、`/chat` の最初の声も付けない。端末でキャラの声を作れる用意ができたら置き換える（2026-12-19 決定）。
+
 **2分の通話の目安**
 
 | 項目 | 費用 |

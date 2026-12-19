@@ -415,3 +415,19 @@ func TestWithFirstVoice(t *testing.T) {
 	assert.Nil(t, s.withFirstVoice(context.Background(), ChatInput{Voice: true}, user, nil, reply).FirstVoice)
 	assert.Len(t, client.texts, 1)
 }
+
+func TestTTSPremiumOnly(t *testing.T) {
+	client := &fakeTTSClient{}
+	tts := &TextToSpeech{Client: client, PremiumOnly: true}
+	s := &Chat{TTS: tts}
+	yui := database.Chara{CharaID: "com.charalarm.yui", ConversationType: database.ConversationTypeGemini, ConversationPrompt: "あなたは結衣です。"}
+	reply := ChatReply{Text: "おはようございます。今日も一日がんばりましょう。"}
+
+	_, err := tts.synthesizeForChara(context.Background(), database.User{UserID: "free"}, yui, "おはよう", "", ttsOptions{})
+	assert.ErrorIs(t, err, ErrTTSPremiumRequired, "無料の人にはキャラの声を作らない")
+	assert.Nil(t, s.withFirstVoice(context.Background(), ChatInput{Voice: true}, database.User{UserID: "free"}, &yui, reply).FirstVoice)
+	assert.Empty(t, client.texts)
+
+	got := s.withFirstVoice(context.Background(), ChatInput{Voice: true}, database.User{UserID: "premium", PremiumPlan: true}, &yui, reply)
+	assert.NotNil(t, got.FirstVoice, "プレミアムの人には作る")
+}
