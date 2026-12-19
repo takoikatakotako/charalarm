@@ -4,12 +4,19 @@ extension ConversationViewState {
     /// 相づちの声を用意する。最初のひとことを話し終えてから、裏で（最初の声の合成とぶつからないように）
     func prepareBackchannel() {
         guard backchannelVoices == nil, let repository = textToSpeechRepository else { return }
-        // iPhone の読み上げの相づちは、キャラの声と別に置く（プレミアムになったら、すぐキャラの声にする）
+        // 相づちは合成器ごとに置く。プランや無料プランの声が変わったら作り直す。
+        let chibi = repository as? ChibiTextToSpeechRepository
         let usesSystemVoice = repository is SystemTextToSpeechRepository
             || (repository as? BackendTextToSpeechRepository)?.isUsingSystemVoice == true
-        let cacheKey = usesSystemVoice ? "\(charaID).system" : charaID
+        let cacheKey: String
+        if chibi != nil {
+            cacheKey = "\(charaID).chibi.\(ChibiTextToSpeechRepository.voiceName)"
+        } else {
+            cacheKey = usesSystemVoice ? "\(charaID).system" : charaID
+        }
         let voices = BackchannelVoices(charaID: cacheKey, language: language) { text in
-            try await repository.synthesize(text: text)
+            if let chibi { return try await chibi.synthesizeChibi(text: text) }
+            return try await repository.synthesize(text: text)
         }
         backchannelVoices = voices
         // 通話を終えたら止められるよう持っておく（cleanupResources で止めてから合成器を解放する）

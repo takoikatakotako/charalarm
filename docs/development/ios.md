@@ -8,15 +8,22 @@
 ライブラリは Swift Package Manager で、`project.yml` に書いてあります (CocoaPods は使っていません)。
 
 ```sh
-brew install mint
+brew install mint rustup
+rustup default stable
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
 cd ios
 mint bootstrap
 make setup-voicevox            # VOICEVOX (ずんだもんの声) を S3 から取る。AWS の SSO ログインが要る
+make setup-chibi              # 固定した重み・辞書を取り、chibi の XCFramework を作る
 mint run xcodegen generate     # Charalarm.xcodeproj を作る (.xcodeproj は git に入れない)
 open Charalarm.xcodeproj
 ```
 
 `project.yml` やファイルの追加・削除をしたら、`xcodegen generate` をやり直します。
+
+Mac で chibi の音を確認するときは、`ios/` で
+`bash scripts/setup-chibi.sh --speak mio /tmp/chibi-mio.wav 'おはよう！'` を実行します。
+`yamato` に変えると同じ文を別の声で試せます。
 
 ## スキーム
 
@@ -39,10 +46,14 @@ API とリソースの URL は `project.yml` の `API_ENDPOINT`・`RESOURCE_ENDP
 
 1. VoIP プッシュを受けて (`AppDelegate`)、CallKit で着信を出す。プッシュの中身は `[String: String]` で、アラームの電話の設定 (`callTimeLimit` など) もここで受け取る (`CallSettings(payload:)`)
 2. 電話を取ると `ConversationView` で会話を始める。最初のひとことで、設定に応じて今日の予定・天気・話題のニュースに触れる
-3. 返事は `/chat` から、声は VOICEVOX (端末) か `/tts` (Gemini) から作る。聞き取りは端末の音声認識
+3. 返事は `/chat` から、キャラに応じて VOICEVOX またはプレミアムの `/tts` を使う。無料プランの日本語は chibi-tts で合成し、失敗時と日本語以外は iPhone の読み上げを使う。聞き取りは端末の音声認識
 4. 設定した長さになったら、キャラが話をまとめて電話を切る
 
 会話の履歴・キャラの記憶・予定の中身・天気の地域は端末にだけ置きます。
+
+無料プランの日本語の着信を TestFlight で測るときは、iPhone をロックしてからアラームに出ます。
+端末ログの「着信の計測まとめ」で応答から最初の再生まで、「声: 流し終えた」で発話全体の経過時間を確認できます。
+「声: chibi」にはチャンクの合成時間と合成前後のプロセスのメモリ使用量が記録されます。
 
 ### VRM
 

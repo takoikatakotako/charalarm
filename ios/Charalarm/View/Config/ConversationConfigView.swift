@@ -54,13 +54,25 @@ struct ConversationConfigView: View {
                 Text(String(localized: "config-mention-news-on-call-footer"))
             }
 
-            // 無料の人は iPhone の読み上げで話す。いまの声と、拡張の声を入れる方法を出す
+            // 無料プランで使う声は会話の言語で決まる。
             if viewState.isShowingADs {
-                systemVoiceSection
+                if viewState.conversationLanguage == .japanese {
+                    chibiVoiceSection
+                } else {
+                    systemVoiceSection
+                }
             }
         }
         .navigationTitle(String(localized: "config-conversation"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var chibiVoiceSection: some View {
+        Section {
+            LabeledContent(String(localized: "config-system-voice"), value: ChibiTextToSpeechRepository.voiceName)
+        } footer: {
+            Text(String(localized: "config-chibi-voice-footer"))
+        }
     }
 
     private var systemVoiceSection: some View {
@@ -70,12 +82,7 @@ struct ConversationConfigView: View {
                 Text(voice.map { "\($0.name)（\(Self.qualityName($0.quality))）" } ?? "-")
             }
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(String(localized: "config-system-voice-footer"))
-                if viewState.conversationLanguage == .japanese {
-                    Text(String(localized: "config-system-voice-footer-ja"))
-                }
-            }
+            Text(String(localized: "config-system-voice-footer"))
         }
     }
 

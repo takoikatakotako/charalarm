@@ -1553,6 +1553,23 @@
         }
       }
     },
+    "config-chibi-voice-footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Japanese speech is generated on this iPhone. If synthesis fails, the app uses an iPhone system voice."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本語の音声は端末の中で合成します。合成できないときは、iPhone の読み上げ音声を使います。"
+          }
+        }
+      }
+    },
     "config-config" : {
       "comment" : "Config",
       "localizations" : {
@@ -1883,23 +1900,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無料プランでは、キャラは iPhone の声で話します。プレミアムプランでは、キャラ自身の声で話します。iPhone の「設定」>「アクセシビリティ」>「読み上げコンテンツ」>「声」で「拡張」の声をダウンロードすると、より自然な声になります。"
-          }
-        }
-      }
-    },
-    "config-system-voice-footer-ja" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For Japanese, we recommend O-ren."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日本語は「O-ren」がおすすめです。"
           }
         }
       }
