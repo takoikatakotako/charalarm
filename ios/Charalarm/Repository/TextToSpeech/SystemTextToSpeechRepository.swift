@@ -50,7 +50,12 @@ final class SystemTextToSpeechRepository: TextToSpeechRepository, @unchecked Sen
         lock.withLock { current }?.stopSpeaking(at: .immediate)
     }
 
-    /// 言語の声のうち、いちばん質のよいもの（端末に入っていれば拡張・プレミアムの声）。
+    /// 入っていれば先に使う声（キャラに合う声）。日本語は O-ren（設定からダウンロードしたときだけ入る）
+    static let preferredVoiceNames: [String: [String]] = [
+        "ja-JP": ["O-ren"]
+    ]
+
+    /// 使う声。先に使う声が入っていればそれ（質のよいもの）、なければ、その言語でいちばん質のよい声（拡張・プレミアムが入っていればそれ）。
     /// 効果音のような声（Trinoids など）と、本人の声（パーソナルボイス）は使わない。同じ質なら、その言語の既定の声
     static func voice(for language: ConversationLanguage) -> AVSpeechSynthesisVoice? {
         let code = language.locale.identifier.replacingOccurrences(of: "_", with: "-")
@@ -58,11 +63,12 @@ final class SystemTextToSpeechRepository: TextToSpeechRepository, @unchecked Sen
         let voices = AVSpeechSynthesisVoice.speechVoices().filter {
             $0.language == code && !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice)
         }
-        let best = voices.max { lhs, rhs in
-            if lhs.quality != rhs.quality { return lhs.quality.rawValue < rhs.quality.rawValue }
-            return lhs.identifier != defaultVoice?.identifier && rhs.identifier == defaultVoice?.identifier
+        let preferred = preferredVoiceNames[code] ?? []
+        // 先に使う声 > 質 > 既定の声 の順に比べる
+        let rank: (AVSpeechSynthesisVoice) -> Int = { voice in
+            (preferred.contains(voice.name) ? 100 : 0) + voice.quality.rawValue * 10 + (voice.identifier == defaultVoice?.identifier ? 1 : 0)
         }
-        return best ?? defaultVoice
+        return voices.max { rank($0) < rank($1) } ?? defaultVoice
     }
 }
 
