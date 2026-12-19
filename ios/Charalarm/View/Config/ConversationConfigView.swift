@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 
 /// 設定の「電話と会話」。言語・電話の長さ・電話の最初に話すこと
@@ -52,9 +53,38 @@ struct ConversationConfigView: View {
             } footer: {
                 Text(String(localized: "config-mention-news-on-call-footer"))
             }
+
+            // 無料の人は iPhone の読み上げで話す。いまの声と、拡張の声を入れる方法を出す
+            if viewState.isShowingADs {
+                systemVoiceSection
+            }
         }
         .navigationTitle(String(localized: "config-conversation"))
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var systemVoiceSection: some View {
+        let voice = SystemTextToSpeechRepository.voice(for: viewState.conversationLanguage)
+        return Section {
+            LabeledContent(String(localized: "config-system-voice")) {
+                Text(voice.map { "\($0.name)（\(Self.qualityName($0.quality))）" } ?? "-")
+            }
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "config-system-voice-footer"))
+                if viewState.conversationLanguage == .japanese {
+                    Text(String(localized: "config-system-voice-footer-ja"))
+                }
+            }
+        }
+    }
+
+    private static func qualityName(_ quality: AVSpeechSynthesisVoiceQuality) -> String {
+        switch quality {
+        case .premium: return String(localized: "config-system-voice-quality-premium")
+        case .enhanced: return String(localized: "config-system-voice-quality-enhanced")
+        default: return String(localized: "config-system-voice-quality-default")
+        }
     }
 }
 
