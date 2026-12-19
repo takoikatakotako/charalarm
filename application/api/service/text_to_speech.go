@@ -106,13 +106,14 @@ func (s *TextToSpeech) synthesizeForChara(ctx context.Context, user database.Use
 }
 
 // elevenLabsVoiceOf は、キャラに ElevenLabs の声があり、モデルが決まっていれば、ElevenLabs の声にする。
-// どちらかがなければ voice (Gemini の声) のまま。
+// どちらかがなければ voice (Gemini の声) のまま。ElevenLabs で作れなかったときは voice で読み直す。
 func elevenLabsVoiceOf(chara database.Chara, voice tts.Voice, model string) tts.Voice {
 	v := chara.ElevenLabsVoice
 	if v == nil || v.VoiceID == "" || model == "" {
 		return voice
 	}
-	return tts.Voice{Provider: tts.ProviderElevenLabs, Model: model, Name: v.VoiceID, Stability: v.Stability, Similarity: v.Similarity}
+	fallback := voice
+	return tts.Voice{Provider: tts.ProviderElevenLabs, Model: model, Name: v.VoiceID, Stability: v.Stability, Similarity: v.Similarity, Fallback: &fallback}
 }
 
 // voiceOf はキャラの声を返す。キャラに設定がなければ既定の声を使う。

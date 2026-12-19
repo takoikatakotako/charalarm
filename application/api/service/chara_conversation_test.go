@@ -68,8 +68,8 @@ func TestElevenLabsVoiceOf(t *testing.T) {
 	similarity := 1.0
 	chara := database.Chara{ElevenLabsVoice: &database.ElevenLabsVoice{VoiceID: "voice123", Similarity: &similarity}}
 
-	assert.Equal(t, tts.Voice{Provider: tts.ProviderElevenLabs, Model: "eleven_v4_turbo", Name: "voice123", Similarity: &similarity},
-		elevenLabsVoiceOf(chara, gemini, "eleven_v4_turbo"))
+	assert.Equal(t, tts.Voice{Provider: tts.ProviderElevenLabs, Model: "eleven_v4_turbo", Name: "voice123", Similarity: &similarity, Fallback: &gemini},
+		elevenLabsVoiceOf(chara, gemini, "eleven_v4_turbo"), "ElevenLabs で作れなければ Gemini の声で読み直す")
 	assert.Equal(t, gemini, elevenLabsVoiceOf(chara, gemini, ""), "キーがない環境では Gemini のまま")
 	assert.Equal(t, gemini, elevenLabsVoiceOf(database.Chara{}, gemini, "eleven_v4_turbo"), "ElevenLabs の声がないキャラは Gemini のまま")
 }

@@ -15,6 +15,8 @@ type Voice struct {
 	// Stability・Similarity は ElevenLabs の声の安定度と似せ具合 (0〜1、省略可)。
 	Stability  *float64
 	Similarity *float64
+	// Fallback は、この声で作れなかったときに読み直す声 (ElevenLabs が使えないときの Gemini の声など)。
+	Fallback *Voice
 }
 
 // Audio は合成した音声。

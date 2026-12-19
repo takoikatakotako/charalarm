@@ -77,3 +77,4 @@ API キーのない環境（`CHARALARM_ELEVENLABS_API_KEY` が空）では、`ge
 - 2026-12-19 に、結衣の声を Mai さんの声の複製（Instant Voice Clone）にすると決めた。Mai さんの了承は「結衣のみ」で、条件は有料プラン・学習に使う設定をオフ・結衣の声を作るためだけ。
 - 2026-12-19 の聞き比べ: `eleven_v4_turbo` は日本語の読み間違いがなく（$0.04 / 1,000 文字）、最初の音まで約 0.3 秒（Gemini は約 3 秒）。`eleven_flash_v2_5` と `eleven_multilingual_v2` は時刻や漢字を読み間違える。似せ具合（similarity）1.0・安定度（stability）0.5 がいちばん Mai さんらしい。
 - ひらがな・カタカナを含む文は `language_code=ja` を付けて送る（漢字だけの文を中国語として読まないように）。
+- ElevenLabs で作れなかったとき（クレジットの使い切り・障害など）は、`geminiVoice` の声で読み直す。ログに `tts fallback` が出る。Starter には超過分の従量課金がなく、使い切ると次の更新日まで作れない。

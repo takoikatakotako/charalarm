@@ -3,6 +3,7 @@ package tts
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -55,21 +56,38 @@ func TestLanguageCodeOf(t *testing.T) {
 	assert.Equal(t, "", languageCodeOf("明日"))
 }
 
-type fakeClient struct{ name string }
+type fakeClient struct {
+	name string
+	err  error
+}
 
-func (f fakeClient) Synthesize(context.Context, string, Voice) (Audio, error) {
-	return Audio{WAV: []byte(f.name)}, nil
+func (f fakeClient) Synthesize(_ context.Context, _ string, voice Voice) (Audio, error) {
+	if f.err != nil {
+		return Audio{}, f.err
+	}
+	return Audio{WAV: []byte(f.name + ":" + voice.Name)}, nil
 }
 
 func TestRouter(t *testing.T) {
-	r := Router{Gemini: fakeClient{"gemini"}, ElevenLabs: fakeClient{"elevenlabs"}}
+	r := Router{Gemini: fakeClient{name: "gemini"}, ElevenLabs: fakeClient{name: "elevenlabs"}}
 	a, err := r.Synthesize(context.Background(), "x", Voice{})
 	require.NoError(t, err)
-	assert.Equal(t, "gemini", string(a.WAV))
-	a, err = r.Synthesize(context.Background(), "x", Voice{Provider: ProviderElevenLabs})
+	assert.Equal(t, "gemini:", string(a.WAV))
+	a, err = r.Synthesize(context.Background(), "x", Voice{Provider: ProviderElevenLabs, Name: "yui"})
 	require.NoError(t, err)
-	assert.Equal(t, "elevenlabs", string(a.WAV))
+	assert.Equal(t, "elevenlabs:yui", string(a.WAV))
 
-	_, err = Router{Gemini: fakeClient{"gemini"}}.Synthesize(context.Background(), "x", Voice{Provider: ProviderElevenLabs})
+	_, err = Router{Gemini: fakeClient{name: "gemini"}}.Synthesize(context.Background(), "x", Voice{Provider: ProviderElevenLabs})
 	assert.ErrorIs(t, err, ErrProviderNotConfigured)
+}
+
+func TestRouterFallback(t *testing.T) {
+	fallback := Voice{Name: "concierge"}
+	r := Router{Gemini: fakeClient{name: "gemini"}, ElevenLabs: fakeClient{name: "elevenlabs", err: errors.New("quota_exceeded")}}
+	a, err := r.Synthesize(context.Background(), "x", Voice{Provider: ProviderElevenLabs, Name: "yui", Fallback: &fallback})
+	require.NoError(t, err)
+	assert.Equal(t, "gemini:concierge", string(a.WAV), "ElevenLabs で作れなければ Gemini の声で読み直す")
+
+	_, err = r.Synthesize(context.Background(), "x", Voice{Provider: ProviderElevenLabs, Name: "yui"})
+	assert.Error(t, err, "読み直す声がなければ失敗のまま")
 }
