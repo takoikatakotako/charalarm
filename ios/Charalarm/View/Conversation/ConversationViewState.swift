@@ -504,6 +504,7 @@ final class ConversationViewState: NSObject {
             return try await self.synthesizeVoice(from: chunk)
         }
         defer { queue.cancelAll() }
+        let startedAt = ContinuousClock.now
         queue.start(through: 1)
         let firstAudioData = try await queue.audio(at: 0)
         guard !isFinished, !isStopped, !didPlayFallbackVoice else { return }
@@ -537,7 +538,7 @@ final class ConversationViewState: NSObject {
             CharalarmLogger.breadcrumb("声: 話しかけられて止めた played=\(playedCount)/\(chunks.count)")
             markInterrupted(playedText: chunks.prefix(playedCount).joined())
         } else {
-            CharalarmLogger.breadcrumb("声: 流し終えた played=\(playedCount)/\(chunks.count)")
+            CharalarmLogger.breadcrumb("声: 流し終えた played=\(playedCount)/\(chunks.count) elapsed=\(ContinuousClock.now - startedAt)")
         }
     }
 

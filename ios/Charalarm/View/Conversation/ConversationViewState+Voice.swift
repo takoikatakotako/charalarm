@@ -30,7 +30,7 @@ extension ConversationViewState {
     }
 
     /// キャラの声の出し方に合わせて音声合成を選ぶ。
-    /// サーバで作るキャラの声はプレミアムの人だけ。無料の人は iPhone の読み上げで話す（費用がかからない）
+    /// サーバで作るキャラの声はプレミアムの人だけ。無料プランでは端末で合成する
     static func makeTextToSpeechRepository(
         charaID: String, conversation: CharaConversation, language: ConversationLanguage, isPremium: Bool
     ) -> TextToSpeechRepository {
@@ -38,7 +38,10 @@ extension ConversationViewState {
         case .voicevox:
             return VoicevoxRepository(styleId: conversation.voicevoxStyleID)
         case .gemini:
-            guard isPremium else { return SystemTextToSpeechRepository(language: language) }
+            guard isPremium else {
+                if language == .japanese { return ChibiTextToSpeechRepository() }
+                return SystemTextToSpeechRepository(language: language)
+            }
             return BackendTextToSpeechRepository(charaID: charaID, language: language)
         }
     }

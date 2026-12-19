@@ -118,6 +118,10 @@ extension ConversationViewState {
             }
             voicePlayerNode.play()
             // 準備がすべて通って、実際に流し始めたところで「話し出した」とする（準備で失敗したら録音ボイスに切り替えられるように）
+            if !hasStartedSpeaking, mode.callUUID != nil, textToSpeechRepository is ChibiTextToSpeechRepository {
+                let app = UIApplication.shared
+                CharalarmLogger.breadcrumb("声: 最初の再生 appState=\(app.applicationState.rawValue) protectedDataAvailable=\(app.isProtectedDataAvailable)")
+            }
             hasStartedSpeaking = true
             CallTimeline.record(.firstVoice, callUUID: mode.callUUID)
             mouthTrack = VRMMouthTrack(buffer: buffer)
