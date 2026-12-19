@@ -10,6 +10,8 @@ type Chat struct {
 	Calls []ChatToolCall `json:"calls,omitempty"`
 	// FirstVoice は、頼まれたときの返事の最初の文と、その声 (WAV を base64)。作れなければ無い
 	FirstVoice *ChatVoice `json:"firstVoice,omitempty"`
+	// VoiceToken は返事の声の署名。/tts に返事の全文と一緒に送ると、キャラの複製した声で読む (対応した端末だけ)
+	VoiceToken string `json:"voiceToken,omitempty"`
 }
 
 // ChatVoice は返事の最初の文と、その声。

@@ -16,6 +16,8 @@ struct ChatRequest: Encodable {
     let context: ChatContext
     /// 返事の最初の文の声も一緒にほしいか（サーバで声を作るキャラだけ）。/tts の往復が 1 回減る (#324)
     var voice = false
+    /// 返事に声の署名（voiceToken）を付けてほしいか。/tts に送り返すと、キャラの複製した声で読んでもらえる
+    var signedVoice = true
 }
 
 /// 端末のその場の情報。サーバが「今日は何曜日の何時か」をキャラに伝えるのに使う。

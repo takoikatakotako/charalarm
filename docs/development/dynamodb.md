@@ -113,6 +113,7 @@ DynamoDB のテーブルと項目です。正は `application/infrastructure/dat
   "voiceProvider": "gemini",
   "geminiVoice": "{声の名前}",
   "geminiVoiceStyle": "{声の調子の指示}",
+  "elevenLabsVoice": { "voiceID": "{ElevenLabs の声の ID}", "stability": 0.5, "similarity": 1.0 },
 
   "callOpeningPrompt": "{電話の最初のひとことの指示}",
   "callEndingPrompt": "{電話を切るときの指示}",

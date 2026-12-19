@@ -254,6 +254,7 @@ sequenceDiagram
 | `voiceProvider` | `voicevox`（端末内で合成）か `gemini`（`/tts` で合成）。空なら `voicevox` | 返す |
 | `voicevoxStyleID` | VOICEVOX のスタイル ID | 返す |
 | `geminiVoice` / `geminiVoiceStyle` | Gemini TTS の声と話し方。空ならサーバの既定 | 返さない（サーバが `/tts` で使う） |
+| `elevenLabsVoice` | ElevenLabs の声（ID・安定度・似せ具合）。あれば Gemini より優先 | 返さない（サーバが `/tts` で使う） |
 | `callOpeningPrompt` / `callEndingPrompt` / `callNoInputEndingPrompt` | 通話の最初・2分経過・無音のときの指示。空ならサーバの既定 | 返す |
 
 - `/chara` のレスポンスでは、会話に対応するキャラだけが `conversation` を持つ。
@@ -315,7 +316,7 @@ OpenAI のプロンプトキャッシュ（先頭が同じなら自動でキャ�
   - Luna の方が約2.5倍安いが、遅くなるときの幅が小さいことと、TTS と同じ WIF で鍵なしにできること（OpenAI の API キーが要らない）を優先した。
   - staging / production は今のところ `gpt-4o-mini`。
 - 要約：同じモデル。
-- TTS：Gemini 3.8 Flash TTS（約 $0.0135 / 音声1分。2027-01-01 に倍額）。
+- TTS：Gemini 3.8 Flash TTS（約 $0.0135 / 音声1分。2027-01-01 に倍額）。`elevenLabsVoice` のキャラは ElevenLabs `eleven_v4_turbo`（$0.04 / 1,000 文字。電話 1 回 400 文字で約 $0.016）。
 
 **2分の通話の目安**
 

@@ -20,6 +20,9 @@ resource "aws_lambda_function" "api_lambda_function" {
       "CHARALARM_GCP_CREDENTIAL_CONFIG" = var.gcp_credential_config,
       "CHARALARM_TTS_MODEL"             = var.tts_model,
       "CHARALARM_TTS_VOICE"             = var.tts_voice
+      # ElevenLabs の声のキャラ (chara-table の elevenLabsVoice) に使う。空なら Gemini の声で話す
+      "CHARALARM_ELEVENLABS_API_KEY" = var.elevenlabs_api_key_ssm_parameter_name == "" ? "" : "ssm://${var.elevenlabs_api_key_ssm_parameter_name}"
+      "CHARALARM_ELEVENLABS_MODEL"   = var.elevenlabs_model
       # 問い合わせ・返事の報告を届ける Slack。トークンのパラメータ名かチャンネルが空なら /contact は受けない
       "CHARALARM_SLACK_BOT_TOKEN"          = var.slack_bot_token_ssm_parameter_name == "" ? "" : "ssm://${var.slack_bot_token_ssm_parameter_name}"
       "CHARALARM_SLACK_CONTACT_CHANNEL_ID" = var.slack_contact_channel_id

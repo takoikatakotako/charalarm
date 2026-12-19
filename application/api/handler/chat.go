@@ -45,6 +45,7 @@ func (h *Chat) ChatPost(c echo.Context) error {
 	input.TodayEvents = req.TodayEvents
 	input.WeatherRegion = req.WeatherRegion
 	input.Voice = req.Voice
+	input.SignedVoice = req.SignedVoice
 	for _, m := range req.Messages {
 		message := llm.Message{Role: llm.Role(m.Role), Content: m.Content, ToolCallID: m.ToolCallID}
 		for _, call := range m.ToolCalls {
@@ -70,7 +71,7 @@ func (h *Chat) ChatPost(c echo.Context) error {
 	}
 
 	if len(reply.ToolCalls) == 0 {
-		res := response.Chat{Type: "message", Message: reply.Text}
+		res := response.Chat{Type: "message", Message: reply.Text, VoiceToken: reply.VoiceToken}
 		if reply.FirstVoice != nil {
 			res.FirstVoice = &response.ChatVoice{Text: reply.FirstVoice.Text, Audio: reply.FirstVoice.Audio}
 		}
@@ -84,5 +85,5 @@ func (h *Chat) ChatPost(c echo.Context) error {
 		}
 		calls = append(calls, response.ChatToolCall{ID: call.ID, Name: call.Name, Arguments: arguments, Signature: call.Signature})
 	}
-	return c.JSON(http.StatusOK, response.Chat{Type: "toolCall", Message: reply.Text, Calls: calls})
+	return c.JSON(http.StatusOK, response.Chat{Type: "toolCall", Message: reply.Text, Calls: calls, VoiceToken: reply.VoiceToken})
 }

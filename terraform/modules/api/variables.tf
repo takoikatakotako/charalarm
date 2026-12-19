@@ -151,3 +151,15 @@ variable "app_check_mode" {
     error_message = "app_check_mode は off / monitor / enforce のどれか"
   }
 }
+
+# ElevenLabs の API キーを置いた SecureString の名前。空なら ElevenLabs は使わない
+variable "elevenlabs_api_key_ssm_parameter_name" {
+  type    = string
+  default = ""
+}
+
+# ElevenLabs のモデル (日本語の読みが正確で安い eleven_v4_turbo)
+variable "elevenlabs_model" {
+  type    = string
+  default = "eleven_v4_turbo"
+}

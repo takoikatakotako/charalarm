@@ -160,7 +160,7 @@ func (s *Chat) withFirstVoice(ctx context.Context, input ChatInput, user databas
 	if text == "" {
 		return reply
 	}
-	audio, err := s.TTS.synthesizeForChara(ctx, user, *chara, text, "")
+	audio, err := s.TTS.synthesizeForChara(ctx, user, *chara, text, "", ttsOptions{language: input.Language, cloned: input.SignedVoice})
 	if err != nil {
 		// 中身は出さない
 		slog.Warn("chat: first voice failed", slog.String("chara", chara.CharaID), slog.String("error", err.Error()))
@@ -177,6 +177,8 @@ type ChatReply struct {
 	ToolCalls []llm.ToolCall
 	// FirstVoice は返事の最初の文の声。頼まれて、作れたときだけ
 	FirstVoice *ChatVoice
+	// VoiceToken は返事の声の署名。キャラが複製した声で話し、端末が対応しているときだけ (/tts に返事と一緒に送る)
+	VoiceToken string
 }
 
 // Chat はキャラとの会話応答を生成するサービス。
@@ -210,6 +212,9 @@ type ChatInput struct {
 	MyChara *MyCharaSettings
 	// Language は会話の言語 ("ja" / "en")。空なら日本語。
 	Language string
+	// SignedVoice は、端末が声の署名 (voiceToken) に対応しているか。古いアプリは送らない (false)。
+	// 対応していない端末には、複製した声を使わない (最初の文だけ声が違うことにならないように)
+	SignedVoice bool
 	// Capabilities は端末で使える道具 (例: calendar.read)。ユーザーが許可したものだけ送られる。
 	Capabilities []string
 	// TodayEvents は電話の最初に端末が先に送る今日の予定 (JSON)。サーバには保存しない。
@@ -289,29 +294,37 @@ func (s *Chat) Reply(ctx context.Context, userID string, authToken string, input
 	if len(tools) == 0 || !ok {
 		text, err := s.LLMClient.Chat(ctx, messages)
 		if errors.Is(err, llm.ErrBlocked) {
-			return blockedChatReply(input), nil
+			return s.signed(input, user, chara, blockedChatReply(input)), nil
 		}
 		if err != nil {
 			return ChatReply{}, err
 		}
-		return s.withFirstVoice(ctx, input, user, chara, ChatReply{Text: text}), nil
+		return s.signed(input, user, chara, s.withFirstVoice(ctx, input, user, chara, ChatReply{Text: text})), nil
 	}
 
 	result, err := toolClient.ChatWithTools(ctx, messages, tools)
 	if errors.Is(err, llm.ErrBlocked) {
-		return blockedChatReply(input), nil
+		return s.signed(input, user, chara, blockedChatReply(input)), nil
 	}
 	if err != nil {
 		return ChatReply{}, err
 	}
 	if len(result.ToolCalls) == 0 {
-		return s.withFirstVoice(ctx, input, user, chara, ChatReply{Text: result.Text}), nil
+		return s.signed(input, user, chara, s.withFirstVoice(ctx, input, user, chara, ChatReply{Text: result.Text})), nil
 	}
 	filler := result.Text
 	if filler == "" {
 		filler = defaultToolFillers[orDefault(input.Language, database.LanguageJapanese)]
 	}
-	return ChatReply{Text: filler, ToolCalls: result.ToolCalls}, nil
+	return s.signed(input, user, chara, ChatReply{Text: filler, ToolCalls: result.ToolCalls}), nil
+}
+
+// signed は、端末が声の署名に対応していれば、返事に署名を付ける (キャラが複製した声で話すときだけ)
+func (s *Chat) signed(input ChatInput, user database.User, chara *database.Chara, reply ChatReply) ChatReply {
+	if input.SignedVoice && input.MyChara == nil {
+		reply.VoiceToken = s.TTS.voiceToken(user.UserID, chara, input.Language, reply.Text)
+	}
+	return reply
 }
 
 // blockedChatReply は安全フィルタで止められたときの返事。会話は続けられるよう、エラーにせず決まった返事にする。

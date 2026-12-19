@@ -66,6 +66,7 @@ struct BackendTextGenerationRepository: TextGenerationRepository {
             capabilities: capabilities, todayEvents: todayEvents, weatherRegion: weatherRegion, messages: inputs, context: .current(),
             voice: wantsVoice
         )
+        VoiceSignatureStore.shared.register(charaID: charaID, reply: response.message, token: response.voiceToken)
         guard response.type == "toolCall", let calls = response.calls, !calls.isEmpty else {
             return GeneratedResponse(text: response.message, firstVoice: response.firstVoice)
         }
@@ -82,6 +83,7 @@ struct BackendTextGenerationRepository: TextGenerationRepository {
             userID: userID, authToken: authToken, charaID: charaID, language: language,
             capabilities: capabilities, messages: messages, context: .current(), voice: wantsVoice
         )
+        VoiceSignatureStore.shared.register(charaID: charaID, reply: finalResponse.message, token: finalResponse.voiceToken)
         return GeneratedResponse(text: finalResponse.message, firstVoice: finalResponse.firstVoice)
     }
 

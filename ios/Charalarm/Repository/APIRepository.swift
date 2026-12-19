@@ -182,11 +182,11 @@ extension APIRepository {
     }
 
     /// キャラの発話を backend `/tts`（Gemini TTS）で音声（WAV）にする。
-    func postTextToSpeech(userID: String, authToken: String, charaID: String, text: String) async throws -> Data {
+    func postTextToSpeech(userID: String, authToken: String, charaID: String, text: String, signature: VoiceSignatureStore.Signature? = nil) async throws -> Data {
         let path = "/tts"
         let url = try createURL(path: path)
         let requestHeader: [String: String] = APIHeader.createAuthorizationRequestHeader(userID: userID, authToken: authToken)
-        let requestBody: Encodable? = TextToSpeechRequest(charaID: charaID, text: text)
+        let requestBody: Encodable? = TextToSpeechRequest(charaID: charaID, text: text, reply: signature?.reply, voiceToken: signature?.token)
         return try await APIClient().requestData(url: url, httpMethod: .post, requestHeader: requestHeader, requestBody: requestBody)
     }
 }
