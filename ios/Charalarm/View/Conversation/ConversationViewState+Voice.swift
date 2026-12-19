@@ -39,7 +39,7 @@ extension ConversationViewState {
             return VoicevoxRepository(styleId: conversation.voicevoxStyleID)
         case .gemini:
             guard isPremium else { return SystemTextToSpeechRepository(language: language) }
-            return BackendTextToSpeechRepository(charaID: charaID)
+            return BackendTextToSpeechRepository(charaID: charaID, language: language)
         }
     }
 }

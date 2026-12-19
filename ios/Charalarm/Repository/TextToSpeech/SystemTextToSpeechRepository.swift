@@ -4,8 +4,9 @@ import AVFoundation
 /// 端末の中で作るので費用はかからない。キャラの声はプレミアムで、サーバ（/tts）が作る
 final class SystemTextToSpeechRepository: TextToSpeechRepository, @unchecked Sendable {
     private let language: ConversationLanguage
-    private let synthesizer = AVSpeechSynthesizer()
-    private let queue = SerialQueue()
+    private let gate = AsyncGate()
+    private let lock = NSLock()
+    private var current: AVSpeechSynthesizer?
 
     init(language: ConversationLanguage) {
         self.language = language
@@ -13,83 +14,160 @@ final class SystemTextToSpeechRepository: TextToSpeechRepository, @unchecked Sen
 
     func setupSynthesizer() throws {}
 
+    /// 合成は 1 つずつ。キャンセルされたら、待っているものは始めず、作っているものはすぐやめる
     func synthesize(text: String) async throws -> Data {
-        // 合成は 1 つずつ（同じ合成器に重ねて頼まない）
-        try await queue.run { [self] in
-            let utterance = AVSpeechUtterance(string: text)
-            utterance.voice = Self.voice(for: language)
-            return try await withCheckedThrowingContinuation { continuation in
-                let writer = SpeechFileWriter()
-                self.synthesizer.write(utterance) { buffer in
+        try await gate.acquire()
+        defer { Task { await gate.release() } }
+        try Task.checkCancellation()
+
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = Self.voice(for: language)
+        // 合成器は 1 回ごとに作る（止めた合成器が、後の合成を待たせないように）
+        let synthesizer = AVSpeechSynthesizer()
+        lock.withLock { current = synthesizer }
+        defer { lock.withLock { current = nil } }
+        let writer = SpeechFileWriter()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                writer.start(continuation)
+                synthesizer.write(utterance) { buffer in
                     guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+                    // 長さ 0 のバッファで書き終わり
                     if pcm.frameLength == 0 {
-                        // 長さ 0 のバッファで書き終わり
-                        continuation.resume(with: writer.finish())
+                        writer.finish()
                     } else {
                         writer.append(pcm)
                     }
                 }
             }
+        } onCancel: {
+            synthesizer.stopSpeaking(at: .immediate)
+            writer.cancel()
         }
     }
 
     func cleanupSynthesizer() {
-        synthesizer.stopSpeaking(at: .immediate)
+        lock.withLock { current }?.stopSpeaking(at: .immediate)
     }
 
-    /// 言語の声のうち、いちばん質のよいもの（端末に入っていれば拡張・プレミアムの声）
+    /// 言語の声のうち、いちばん質のよいもの（端末に入っていれば拡張・プレミアムの声）。
+    /// 効果音のような声（Trinoids など）と、本人の声（パーソナルボイス）は使わない。同じ質なら、その言語の既定の声
     static func voice(for language: ConversationLanguage) -> AVSpeechSynthesisVoice? {
         let code = language.locale.identifier.replacingOccurrences(of: "_", with: "-")
-        let voices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == code }
-        return voices.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: code)
+        let defaultVoice = AVSpeechSynthesisVoice(language: code)
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter {
+            $0.language == code && !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice)
+        }
+        let best = voices.max { lhs, rhs in
+            if lhs.quality != rhs.quality { return lhs.quality.rawValue < rhs.quality.rawValue }
+            return lhs.identifier != defaultVoice?.identifier && rhs.identifier == defaultVoice?.identifier
+        }
+        return best ?? defaultVoice
     }
 }
 
-/// 合成した PCM を WAV のファイルに書き、Data にする
-private final class SpeechFileWriter {
+/// 合成した PCM を WAV のファイルに書き、Data にして返す。返すのは 1 回だけ
+private final class SpeechFileWriter: @unchecked Sendable {
     private let url = FileManager.default.temporaryDirectory.appendingPathComponent("system-voice-\(UUID().uuidString).wav")
+    private let lock = NSLock()
     private var file: AVAudioFile?
     private var error: Error?
+    private var continuation: CheckedContinuation<Data, Error>?
+    private var isCancelled = false
+
+    func start(_ continuation: CheckedContinuation<Data, Error>) {
+        lock.lock()
+        if isCancelled {
+            lock.unlock()
+            continuation.resume(throwing: CancellationError())
+            return
+        }
+        self.continuation = continuation
+        lock.unlock()
+    }
 
     func append(_ buffer: AVAudioPCMBuffer) {
-        guard error == nil else { return }
-        do {
-            if file == nil {
-                let settings: [String: Any] = [
-                    AVFormatIDKey: kAudioFormatLinearPCM,
-                    AVSampleRateKey: buffer.format.sampleRate,
-                    AVNumberOfChannelsKey: buffer.format.channelCount,
-                    AVLinearPCMBitDepthKey: 16,
-                    AVLinearPCMIsFloatKey: false
-                ]
-                file = try AVAudioFile(forWriting: url, settings: settings, commonFormat: buffer.format.commonFormat, interleaved: buffer.format.isInterleaved)
+        lock.withLock {
+            guard error == nil, !isCancelled else { return }
+            do {
+                if file == nil {
+                    let settings: [String: Any] = [
+                        AVFormatIDKey: kAudioFormatLinearPCM,
+                        AVSampleRateKey: buffer.format.sampleRate,
+                        AVNumberOfChannelsKey: buffer.format.channelCount,
+                        AVLinearPCMBitDepthKey: 16,
+                        AVLinearPCMIsFloatKey: false
+                    ]
+                    file = try AVAudioFile(forWriting: url, settings: settings, commonFormat: buffer.format.commonFormat, interleaved: buffer.format.isInterleaved)
+                }
+                try file?.write(from: buffer)
+            } catch {
+                self.error = error
             }
-            try file?.write(from: buffer)
-        } catch {
-            self.error = error
         }
     }
 
-    func finish() -> Result<Data, Error> {
-        defer { try? FileManager.default.removeItem(at: url) }
-        if let error { return .failure(error) }
-        guard file != nil else { return .failure(ConversationError.audioPlaybackFailed) }
-        file = nil  // 閉じて書き切る
-        return Result { try Data(contentsOf: url) }
+    func finish() {
+        let result: Result<Data, Error>
+        lock.lock()
+        if let error {
+            result = .failure(error)
+        } else if file == nil {
+            result = .failure(ConversationError.audioPlaybackFailed)
+        } else {
+            file = nil  // 閉じて書き切る
+            result = Result { try Data(contentsOf: url) }
+        }
+        let continuation = self.continuation
+        self.continuation = nil
+        lock.unlock()
+        try? FileManager.default.removeItem(at: url)
+        continuation?.resume(with: result)
+    }
+
+    func cancel() {
+        lock.lock()
+        isCancelled = true
+        file = nil
+        let continuation = self.continuation
+        self.continuation = nil
+        lock.unlock()
+        try? FileManager.default.removeItem(at: url)
+        continuation?.resume(throwing: CancellationError())
     }
 }
 
-/// 頼まれた順に 1 つずつ実行する
-private actor SerialQueue {
-    private var last: Task<Void, Never>?
+/// 1 つずつ通す門。待っているあいだにキャンセルされたら、通らずに CancellationError
+private actor AsyncGate {
+    private var isBusy = false
+    private var waiters: [(id: UUID, continuation: CheckedContinuation<Void, Error>)] = []
 
-    func run<T: Sendable>(_ operation: @escaping @Sendable () async throws -> T) async throws -> T {
-        let previous = last
-        let task = Task<T, Error> {
-            await previous?.value
-            return try await operation()
+    func acquire() async throws {
+        try Task.checkCancellation()
+        guard isBusy else {
+            isBusy = true
+            return
         }
-        last = Task { _ = try? await task.value }
-        return try await task.value
+        let id = UUID()
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                waiters.append((id, continuation))
+            }
+        } onCancel: {
+            Task { await self.cancelWaiter(id) }
+        }
+    }
+
+    func release() {
+        if waiters.isEmpty {
+            isBusy = false
+        } else {
+            waiters.removeFirst().continuation.resume()
+        }
+    }
+
+    private func cancelWaiter(_ id: UUID) {
+        guard let index = waiters.firstIndex(where: { $0.id == id }) else { return }
+        waiters.remove(at: index).continuation.resume(throwing: CancellationError())
     }
 }

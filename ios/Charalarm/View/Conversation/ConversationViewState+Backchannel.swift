@@ -5,7 +5,9 @@ extension ConversationViewState {
     func prepareBackchannel() {
         guard backchannelVoices == nil, let repository = textToSpeechRepository else { return }
         // iPhone の読み上げの相づちは、キャラの声と別に置く（プレミアムになったら、すぐキャラの声にする）
-        let cacheKey = repository is SystemTextToSpeechRepository ? "\(charaID).system" : charaID
+        let usesSystemVoice = repository is SystemTextToSpeechRepository
+            || (repository as? BackendTextToSpeechRepository)?.isUsingSystemVoice == true
+        let cacheKey = usesSystemVoice ? "\(charaID).system" : charaID
         let voices = BackchannelVoices(charaID: cacheKey, language: language) { text in
             try await repository.synthesize(text: text)
         }
