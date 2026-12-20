@@ -20,9 +20,8 @@ esac
 
 # The recovery must leave pending changes to the production API and database out of this apply.
 targets=(
-  module.batch2.aws_cloudwatch_event_target.trend_news_event_target
-  module.batch2.aws_lambda_permission.trend_news_lambda_permission
-  module.batch2.aws_lambda_invocation.initial_trend_news
+  module.batch2.aws_cloudwatch_event_target.dedicated_trend_news
+  module.batch2.aws_lambda_permission.dedicated_trend_news
   module.resource2.aws_route53_record.additional_domain
 )
 {

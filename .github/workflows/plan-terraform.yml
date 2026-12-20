@@ -12,6 +12,7 @@ on:
       - 'terraform/**'
       - '.github/workflows/plan-terraform.yml'
       - '.github/scripts/terraform-aws-profiles.sh'
+      - '.github/scripts/terraform-plan-scope.sh'
   workflow_dispatch:
     inputs:
       environment:
@@ -105,3 +106,59 @@ jobs:
             echo ''
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # PR の OIDC ロールで、まだ main にない変更についても限定 plan を確認する。
+      - name: Select production news scope for PR
+        if: github.event_name == 'pull_request' && matrix.environment == 'production'
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/terraform-plan-scope.sh" production production-news
+
+      - name: Plan production news for PR
+        if: github.event_name == 'pull_request' && matrix.environment == 'production'
+        run: >-
+          tfcmt --config "$GITHUB_WORKSPACE/.github/tfcmt.yaml"
+          -var 'target:production-news' plan -patch --
+          terraform plan -no-color -input=false -lock=false -out="$RUNNER_TEMP/production-news.tfplan"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify production news leaves the alarm Lambda untouched
+        if: github.event_name == 'pull_request' && matrix.environment == 'production'
+        run: |
+          set -o pipefail
+          terraform show -json "$RUNNER_TEMP/production-news.tfplan" | jq -e '
+            all(.resource_changes[]?;
+              .address != "module.batch2.aws_lambda_function.batch_lambda_function"
+              or .change.actions == ["no-op"])
+          '
+
+      - name: Check production news distribution and image
+        if: github.event_name == 'pull_request' && matrix.environment == 'production'
+        env:
+          AWS_PROFILE: charalarm-production-sso
+        run: |
+          set -o pipefail
+          aws cloudfront list-distributions --output json | jq -c '
+            [.DistributionList.Items[]?
+             | select(any(.Aliases.Items[]?; . == "resource.charalarm.com"))
+             | {Id, Enabled}]
+          ' | tee "$RUNNER_TEMP/production-news-aliases.json"
+          jq -e 'length == 0' "$RUNNER_TEMP/production-news-aliases.json"
+
+          image_uri=$(terraform show -json "$RUNNER_TEMP/production-news.tfplan" | jq -r '
+            .planned_values.root_module.child_modules[]
+            | select(.address == "module.batch2")
+            | .resources[]
+            | select(.address == "module.batch2.aws_lambda_function.trend_news[0]")
+            | .values.image_uri
+          ')
+          if [[ -n "$image_uri" ]]; then
+            if image_id=$(aws ecr batch-get-image \
+              --registry-id "${image_uri%%.*}" \
+              --repository-name charalarm-batch \
+              --image-ids "imageTag=${image_uri##*:}" \
+              --query 'images[0].imageId' --output json); then
+              jq -e 'select(.imageDigest != null)' <<< "$image_id"
+            else
+              echo "::warning::The plan role could not verify live image access in the shared ECR registry"
+            fi
+          fi

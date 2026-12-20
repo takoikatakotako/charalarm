@@ -34,8 +34,13 @@ data "aws_iam_policy_document" "batch_lambda_role_iam_policy_document" {
 }
 
 # 話題のニュース: X の Bearer Token を読み、resource のバケットの trend-news/ に JSON を置く
+locals {
+  trend_news_token_parameter = var.dedicated_trend_news == null ? var.x_bearer_token_ssm_parameter_name : var.dedicated_trend_news.token_parameter
+  trend_news_bucket_name     = var.dedicated_trend_news == null ? var.resource_bucket_name : var.dedicated_trend_news.bucket_name
+}
+
 resource "aws_iam_role_policy" "batch_lambda_trend_news_policy" {
-  count  = var.x_bearer_token_ssm_parameter_name == "" ? 0 : 1
+  count  = local.trend_news_token_parameter == "" ? 0 : 1
   name   = "batch-lambda-trend-news-policy"
   role   = aws_iam_role.batch_lambda_role.id
   policy = data.aws_iam_policy_document.batch_lambda_trend_news_policy_document.json
@@ -45,7 +50,7 @@ data "aws_iam_policy_document" "batch_lambda_trend_news_policy_document" {
   statement {
     effect    = "Allow"
     actions   = ["ssm:GetParameter", "ssm:GetParameters"]
-    resources = ["arn:aws:ssm:ap-northeast-1:${data.aws_caller_identity.current.account_id}:parameter${var.x_bearer_token_ssm_parameter_name}"]
+    resources = ["arn:aws:ssm:ap-northeast-1:${data.aws_caller_identity.current.account_id}:parameter${local.trend_news_token_parameter}"]
   }
 
   # SecureString(既定の aws/ssm キー)を復号する
@@ -58,7 +63,7 @@ data "aws_iam_policy_document" "batch_lambda_trend_news_policy_document" {
   statement {
     effect    = "Allow"
     actions   = ["s3:PutObject"]
-    resources = ["arn:aws:s3:::${var.resource_bucket_name}/trend-news/*"]
+    resources = ["arn:aws:s3:::${local.trend_news_bucket_name}/trend-news/*"]
   }
 }
 
