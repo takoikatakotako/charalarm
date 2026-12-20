@@ -9,7 +9,7 @@
 |---|---|---|
 | Development | https://api.charalarm-development.swiswiswift.com | https://resource.charalarm-development.swiswiswift.com |
 | Staging | https://api.charalarm-staging.swiswiswift.com | https://resource.charalarm-staging.swiswiswift.com |
-| Production | https://api3.charalarm.com | https://resource.charalarm.com |
+| Production | https://api3.charalarm.com | https://resource2.charalarm.com |
 
 ## 認証
 

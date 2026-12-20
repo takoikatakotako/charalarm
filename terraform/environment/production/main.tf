@@ -16,8 +16,9 @@ module "cloudfront_resource_certificate" {
   providers = {
     aws = aws.virginia
   }
-  zone_id     = module.root_domain.zone_id
-  domain_name = local.resource_domain2
+  zone_id                   = module.root_domain.zone_id
+  domain_name               = local.resource_domain2
+  subject_alternative_names = [local.legacy_resource_domain]
 }
 
 module "resource2" {
@@ -25,6 +26,7 @@ module "resource2" {
   bucket_name         = local.resource_bucket_name2
   acm_certificate_arn = module.cloudfront_resource_certificate.certificate_arn
   domain              = local.resource_domain2
+  additional_domains  = [local.legacy_resource_domain]
   zone_id             = module.root_domain.zone_id
 }
 
@@ -92,6 +94,13 @@ module "batch2" {
   batch_function_image_uri = "448049807848.dkr.ecr.ap-northeast-1.amazonaws.com/charalarm-batch"
   batch_function_image_tag = "ffe24e8fbfea805d4f0b64d28765a909edb7654c"
   resource_base_url        = "https://${local.resource_domain2}"
+
+  # 1 日 1 回、日本時間 4 時。既存の本番用 X トークンを使う。
+  x_bearer_token_ssm_parameter_name = "/charalarm/production/x-api-bearer-token"
+  trend_news_schedule_expression    = "cron(0 19 * * ? *)"
+  resource_bucket_name              = local.resource_bucket_name2
+  gcp_project                       = "takoikatakotako-shared"
+  gcp_credential_config             = local.gcp_credential_config
 }
 
 
