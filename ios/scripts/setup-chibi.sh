@@ -8,6 +8,7 @@ export CHIBI_MODEL_DIR="$scratch/models"
 export CARGO_TARGET_DIR="$scratch/target"
 export IPHONEOS_DEPLOYMENT_TARGET=18.0
 manifest="$ios_dir/Chibi/Cargo.toml"
+ios_targets=(aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios)
 
 download() {
     local url="$1" hash="$2" name="$3"
@@ -34,10 +35,22 @@ if [[ ${1:-} == --speak ]]; then
     exec cargo run --locked --release --manifest-path "$manifest" --example speak -- "$@"
 fi
 if [[ ${1:-} == --test ]]; then
+    notices="$ios_dir/Charalarm/Resource/chibi-licenses.txt"
+    for target in "${ios_targets[@]}"; do
+        cargo tree --locked --manifest-path "$manifest" --target "$target" --edges normal --prefix none --no-dedupe \
+            | awk 'NF == 2 && $2 ~ /^v[0-9]/ { print $1 " " substr($2, 2) }' \
+            | sort -u \
+            | while IFS= read -r crate; do
+                if ! grep -Fxq "$crate" "$notices"; then
+                    printf 'Missing iOS crate license notice: %s\n' "$crate" >&2
+                    exit 1
+                fi
+            done
+    done
     exec cargo test --locked --release --manifest-path "$manifest"
 fi
 
-for target in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
+for target in "${ios_targets[@]}"; do
     cargo build --locked --release --manifest-path "$manifest" --target "$target"
 done
 

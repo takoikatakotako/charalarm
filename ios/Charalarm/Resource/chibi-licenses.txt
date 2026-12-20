@@ -4,6 +4,9 @@ Copyright 2026 Sakasegawa
 Includes the chibi-tts and chibi-yomi model weights and the chibi-yomi word dictionary.
 Charalarm ports the native frontend from chibi-runtime/js/frontend.js.
 
+The MIT notices below cover the crates in the native iOS dependency graph.
+The Cargo lockfile also records dependencies for other targets.
+
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/

@@ -25,6 +25,10 @@ Mac で chibi の音を確認するときは、`ios/` で
 `bash scripts/setup-chibi.sh --speak mio /tmp/chibi-mio.wav 'おはよう！'` を実行します。
 `yamato` に変えると同じ文を別の声で試せます。
 
+## Archive
+
+配布用アーカイブを作る前に、`ios/` で `make setup-chibi` と `mint run xcodegen generate` を実行します。CI は iOS 用 XCFramework を作り、各スライスで使う Cargo の通常依存のライセンス表記を検査します。アプリ全体のアーカイブには、別途 VOICEVOX の素材と署名設定が必要です。
+
 ## スキーム
 
 | スキーム | Bundle ID | API |

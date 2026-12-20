@@ -54,35 +54,33 @@ struct ConversationConfigView: View {
                 Text(String(localized: "config-mention-news-on-call-footer"))
             }
 
-            // 無料プランで使う声は会話の言語で決まる。
             if viewState.isShowingADs {
-                if viewState.conversationLanguage == .japanese {
-                    chibiVoiceSection
-                } else {
-                    systemVoiceSection
-                }
+                freeVoiceSection
             }
         }
         .navigationTitle(String(localized: "config-conversation"))
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    private var chibiVoiceSection: some View {
-        Section {
-            LabeledContent(String(localized: "config-system-voice"), value: ChibiTextToSpeechRepository.voiceName)
-        } footer: {
-            Text(String(localized: "config-chibi-voice-footer"))
-        }
-    }
-
-    private var systemVoiceSection: some View {
-        let voice = SystemTextToSpeechRepository.voice(for: viewState.conversationLanguage)
+    private var freeVoiceSection: some View {
+        let preferredLanguage = viewState.conversationLanguage
         return Section {
-            LabeledContent(String(localized: "config-system-voice")) {
-                Text(voice.map { "\($0.name)（\(Self.qualityName($0.quality))）" } ?? "-")
+            LabeledContent(ConversationLanguage.japanese.displayName, value: ChibiTextToSpeechRepository.voiceName)
+            if preferredLanguage != .japanese {
+                let voice = SystemTextToSpeechRepository.voice(for: preferredLanguage)
+                LabeledContent(preferredLanguage.displayName) {
+                    Text(voice.map { "\($0.name)（\(Self.qualityName($0.quality))）" } ?? "-")
+                }
             }
+        } header: {
+            Text(String(localized: "config-system-voice"))
         } footer: {
-            Text(String(localized: "config-system-voice-footer"))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(localized: "config-chibi-voice-footer"))
+                if preferredLanguage != .japanese {
+                    Text(String(localized: "config-system-voice-footer"))
+                }
+            }
         }
     }
 

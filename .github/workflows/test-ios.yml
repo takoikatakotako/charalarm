@@ -35,6 +35,21 @@ jobs:
         swiftc -parse-as-library Charalarm/View/Conversation/VoiceSynthesisQueue.swift scripts/tests/voice-synthesis-queue.swift -o "$RUNNER_TEMP/voice-queue-test"
         "$RUNNER_TEMP/voice-queue-test"
 
+    - name: Cache chibi models
+      uses: actions/cache@v5
+      with:
+        path: ios/build/chibi/models
+        key: chibi-models-${{ hashFiles('ios/scripts/setup-chibi.sh') }}
+
+    - name: Cache Cargo downloads
+      uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+        key: chibi-cargo-${{ runner.os }}-${{ hashFiles('ios/Chibi/Cargo.lock') }}
+
     - name: Test and build chibi
       working-directory: ios
       run: |
