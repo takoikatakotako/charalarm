@@ -139,7 +139,8 @@ jobs:
           set -o pipefail
           aws cloudfront list-distributions --output json | jq -c '
             [.DistributionList.Items[]?
-             | select(any(.Aliases.Items[]?; . == "resource.charalarm.com"))
+             | select(any(.Aliases.Items[]?; . == "resource.charalarm.com")
+                      and all(.Aliases.Items[]?; . != "resource2.charalarm.com"))
              | {Id, Enabled}]
           ' | tee "$RUNNER_TEMP/production-news-aliases.json"
           jq -e 'length == 0' "$RUNNER_TEMP/production-news-aliases.json"
