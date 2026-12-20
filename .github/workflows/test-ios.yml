@@ -29,6 +29,12 @@ jobs:
         node --test ios/scripts/tests/texture-limit.test.mjs
         python3 -m unittest discover -s ios/scripts/tests
 
+    - name: Test voice synthesis cancellation
+      working-directory: ios
+      run: |
+        swiftc -parse-as-library Charalarm/View/Conversation/VoiceSynthesisQueue.swift scripts/tests/voice-synthesis-queue.swift -o "$RUNNER_TEMP/voice-queue-test"
+        "$RUNNER_TEMP/voice-queue-test"
+
     - name: Test and build chibi
       working-directory: ios
       run: |
