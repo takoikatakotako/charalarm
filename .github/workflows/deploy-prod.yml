@@ -6,6 +6,14 @@ on:
       image_tag:
         description: 'デプロイするイメージタグ (Git SHA)'
         required: true
+      component:
+        description: 'デプロイ対象'
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - batch
 
 env:
   AWS_ROLE_ARN: arn:aws:iam::986921280333:role/charalarm-prod-github-actions-role
@@ -27,22 +35,36 @@ jobs:
           role-session-name: github-action-role-${{ github.run_id }}
           aws-region: ${{ env.AWS_REGION }}
 
+      - name: Select deployment target
+        env:
+          COMPONENT: ${{ inputs.component }}
+        run: |
+          case "$COMPONENT" in
+            all) pairs="charalarm-api:charalarm-api batch-function2:charalarm-batch worker-function2:charalarm-worker" ;;
+            batch) pairs="batch-function2:charalarm-batch" ;;
+            *) exit 1 ;;
+          esac
+          echo "DEPLOY_PAIRS=$pairs" >> "$GITHUB_ENV"
+
       # 1 つずつ順に更新する。裏で並べて動かす (&) と、失敗しても wait が拾わず成功になってしまう
       - name: Update Lambda functions
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
-          for pair in charalarm-api:charalarm-api batch-function2:charalarm-batch worker-function2:charalarm-worker; do
+          for pair in $DEPLOY_PAIRS; do
             function_name="${pair%%:*}"
             repository="${pair##*:}"
             aws lambda update-function-code \
               --function-name "$function_name" \
-              --image-uri "${{ env.ECR_REGISTRY }}/${repository}:${{ github.event.inputs.image_tag }}" \
+              --image-uri "${{ env.ECR_REGISTRY }}/${repository}:$IMAGE_TAG" \
               --region ${{ env.AWS_REGION }} \
               --query '[FunctionName,LastUpdateStatus]' --output text
           done
 
       - name: Wait for Lambda updates to complete
         run: |
-          for function_name in charalarm-api batch-function2 worker-function2; do
+          for pair in $DEPLOY_PAIRS; do
+            function_name="${pair%%:*}"
             aws lambda wait function-updated --function-name "$function_name" --region ${{ env.AWS_REGION }}
             aws lambda get-function-configuration --function-name "$function_name" --region ${{ env.AWS_REGION }} \
               --query '[FunctionName,LastUpdateStatus,CodeSha256]' --output text
@@ -50,12 +72,15 @@ jobs:
           echo "All Lambda functions updated successfully!"
 
       - name: Tag images as prod
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
         run: |
-          for REPO in charalarm-api charalarm-batch charalarm-worker; do
+          for pair in $DEPLOY_PAIRS; do
+            REPO="${pair##*:}"
             MANIFEST=$(aws ecr batch-get-image \
               --registry-id 448049807848 \
               --repository-name $REPO \
-              --image-ids imageTag=${{ github.event.inputs.image_tag }} \
+              --image-ids "imageTag=$IMAGE_TAG" \
               --query 'images[].imageManifest' \
               --output text)
             # 同じイメージにもうタグが付いていれば ImageAlreadyExistsException になるので、そのときは何もしない
