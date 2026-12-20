@@ -19,6 +19,7 @@ extension ConversationViewState {
             self.text = filler
             CharalarmLogger.breadcrumb("返事: カレンダーを見るひとこと chars=\(filler.count)")
             fillerTask = Task {
+                await self.waitForPremiumInvitation()
                 await self.waitForBackchannel()
                 do {
                     try await self.synthesizeAndPlayVoiceInChunks(from: filler, interruptible: false)

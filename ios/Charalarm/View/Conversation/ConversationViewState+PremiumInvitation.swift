@@ -2,33 +2,57 @@ import UIKit
 
 // MARK: - Premium Invitation
 
-/// 無料プランで結衣と電話したとき、お別れのあとに結衣の本当の声（録音）で、
-/// プレミアムプランにすると、いつもの電話もこの声になることを伝える。
+/// 無料プランで結衣と電話したとき、最初に結衣の本当の声（録音）で、
+/// ここから声が変わることと、プレミアムプランにするとずっとこの声で話せることを伝える。
 /// 無料プランの声は端末で作るので、チュートリアルで聞いた声と違うことに驚かないように。
 extension ConversationViewState {
     private static let premiumInvitationCharaID = "com.charalarm.yui"
 
     /// 録音の名前と、流すあいだに出す字幕。録音と同じ文にする
     private static let premiumInvitations: [ConversationLanguage: (asset: String, subtitle: String)] = [
-        .japanese: ("call-yui-premium-ja", "あ、そうだ。プレミアムプランにすると、いつもの電話も、わたしのこの声でお話しできるよ。よかったらね！"),
-        .english: ("call-yui-premium-en", "Oh, and one more thing. With Premium, you can hear this voice of mine on every call. Check it out if you like!")
+        .japanese: (
+            "call-yui-premium-ja",
+            "もしもし、結衣だよ！いまのがわたしの本当の声。ここからは、いつもの声でお話しするね。プレミアムプランにすると、ずっとこの声でお話しできるから、よかったらね。"
+        ),
+        .english: (
+            "call-yui-premium-en",
+            "Hi, it's Yui! This is my real voice. From here on, I'll talk in my everyday voice. With Premium, you can hear this voice on every call, so check it out if you like!"
+        )
     ]
 
-    /// 端末で作った声で話していた（無料プラン）ときだけ流す
+    /// 端末で作った声で話す（無料プラン）ときだけ流す
     private var usesOnDeviceVoice: Bool {
         textToSpeechRepository is ChibiTextToSpeechRepository || textToSpeechRepository is SystemTextToSpeechRepository
     }
 
-    func playPremiumInvitationIfNeeded() async {
-        guard topic.isCall, charaID == Self.premiumInvitationCharaID, usesOnDeviceVoice, !isFinished,
+    /// 最初のひとことを作り始めるところで呼ぶ。案内は返事を作るあいだに流し、最初のひとことはそのあとに話す
+    func startPremiumInvitationIfNeeded() {
+        guard case .call = topic, charaID == Self.premiumInvitationCharaID, usesOnDeviceVoice, !isFinished,
               let invitation = Self.premiumInvitations[language],
               let data = NSDataAsset(name: invitation.asset)?.data else { return }
         CharalarmLogger.breadcrumb("会話: プレミアムの声の案内を流す language=\(language.rawValue)")
-        text = invitation.subtitle
-        do {
-            try await playVoice(data)
-        } catch {
-            CharalarmLogger.error("プレミアムの声の案内を流せませんでした", error: error)
+        premiumInvitationTask = Task { [weak self] in
+            guard let self else { return }
+            self.stopRingtone()
+            self.text = invitation.subtitle
+            do {
+                try await self.playVoice(data)
+            } catch is CancellationError {
+                return
+            } catch {
+                CharalarmLogger.error("プレミアムの声の案内を流せませんでした", error: error)
+            }
         }
+    }
+
+    /// 案内を流しているなら、終わるまで待つ（キャラの声が重ならないように）
+    func waitForPremiumInvitation() async {
+        guard let task = premiumInvitationTask else { return }
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        premiumInvitationTask = nil
     }
 }

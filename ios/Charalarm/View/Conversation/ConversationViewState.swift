@@ -108,6 +108,8 @@ final class ConversationViewState: NSObject {
     /// 相づちの声と、流している相づち (#324)
     var backchannelVoices: BackchannelVoices?
     var backchannelTask: Task<Void, Never>?
+    /// 無料プランで結衣と電話するとき、最初に流す結衣の本当の声の案内。返事を作るあいだに流す
+    var premiumInvitationTask: Task<Void, Never>?
     var backchannelPrepareTask: Task<Void, Never>?
     /// サーバが返事と一緒に作った最初の文の声。その返事を流すときに使う (#324)
     var prefetchedVoice: ChatFirstVoice?
@@ -361,7 +363,9 @@ final class ConversationViewState: NSObject {
     /// キャラの最初のひとことを話して、そのまま会話を続ける
     private func speakFirstAndTalk(todayEvents: TodayEventsPolicy = .none) async throws {
         status = .generatingScript
+        startPremiumInvitationIfNeeded()
         let initialScript = try await generateResponse(todayEvents: todayEvents)
+        await waitForPremiumInvitation()
         try Task.checkCancellation()
         guard !isFinished else { return }
 
@@ -434,7 +438,6 @@ final class ConversationViewState: NSObject {
         text = farewellScript
 
         try await synthesizeAndPlayVoiceInChunks(from: farewellScript, interruptible: false)
-        await playPremiumInvitationIfNeeded()
 
         status = .ended
         conversationTimer?.invalidate()
@@ -531,6 +534,8 @@ final class ConversationViewState: NSObject {
         backchannelPrepareTask?.cancel()
         backchannelPrepareTask = nil
         backchannelTask?.cancel()
+        premiumInvitationTask?.cancel()
+        premiumInvitationTask = nil
 
         if let engineConfigurationObserver {
             NotificationCenter.default.removeObserver(engineConfigurationObserver)
