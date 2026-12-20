@@ -434,6 +434,7 @@ final class ConversationViewState: NSObject {
         text = farewellScript
 
         try await synthesizeAndPlayVoiceInChunks(from: farewellScript, interruptible: false)
+        await playPremiumInvitationIfNeeded()
 
         status = .ended
         conversationTimer?.invalidate()
