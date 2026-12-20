@@ -56,7 +56,9 @@ private actor ChibiSpeechEngine {
 
         // chibi-yomi の入力は NFKC。C の文字列に渡す前に埋め込みの NUL を除く。
         let normalized = text.precomposedStringWithCompatibilityMapping.replacingOccurrences(of: "\0", with: "")
-        let result = chibi_engine_synthesize(engine.pointer, normalized, voice)
+        let result = chibi_engine_synthesize(engine.pointer, normalized, voice) {
+            Task.isCancelled
+        }
         defer { chibi_audio_destroy(result) }
         try Task.checkCancellation()
         guard let result, let bytes = chibi_audio_bytes(result) else {

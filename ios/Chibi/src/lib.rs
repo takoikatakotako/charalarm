@@ -44,6 +44,15 @@ impl ChibiEngine {
     }
 
     pub fn synthesize(&self, text: &str, voice: &str) -> Result<Vec<u8>, String> {
+        self.synthesize_cancellable(text, voice, &|| false)
+    }
+
+    fn synthesize_cancellable(
+        &self,
+        text: &str,
+        voice: &str,
+        should_cancel: &impl Fn() -> bool,
+    ) -> Result<Vec<u8>, String> {
         let voice = self
             .voice
             .config
@@ -64,8 +73,9 @@ impl ChibiEngine {
             return Err("utterance is too long".into());
         }
         for sentence in frontend::sentences(text) {
-            self.synthesize_sentence(sentence.trim(), &options, &mut samples)?;
+            self.synthesize_sentence(sentence.trim(), &options, &mut samples, should_cancel)?;
         }
+        check_cancellation(should_cancel)?;
         wav(&samples, self.voice.config.sample_rate as u32)
     }
 
@@ -74,7 +84,9 @@ impl ChibiEngine {
         text: &str,
         options: &Options,
         samples: &mut Vec<f32>,
+        should_cancel: &impl Fn() -> bool,
     ) -> Result<(), String> {
+        check_cancellation(should_cancel)?;
         if !text.chars().any(char::is_alphanumeric) {
             return Ok(());
         }
@@ -88,8 +100,10 @@ impl ChibiEngine {
         let split_reason = match input {
             Ok(layer) if layer.symbols.len() <= self.voice.config.max_tokens - 12 => {
                 let (ids, stress) = frontend::model_input(layer, &self.voice.config)?;
+                check_cancellation(should_cancel)?;
                 match self.voice.synthesize(&ids, &stress, options, None, None) {
                     Ok(clip) => {
+                        check_cancellation(should_cancel)?;
                         samples.extend(clip.audio);
                         return Ok(());
                     }
@@ -102,9 +116,16 @@ impl ChibiEngine {
             Err(error) => error,
         };
         let (first, rest) = frontend::split_long(text).ok_or(split_reason)?;
-        self.synthesize_sentence(first, options, samples)?;
-        self.synthesize_sentence(rest, options, samples)
+        self.synthesize_sentence(first, options, samples, should_cancel)?;
+        self.synthesize_sentence(rest, options, samples, should_cancel)
     }
+}
+
+fn check_cancellation(should_cancel: &impl Fn() -> bool) -> Result<(), String> {
+    if should_cancel() {
+        return Err("speech synthesis cancelled".into());
+    }
+    Ok(())
 }
 
 fn wav(samples: &[f32], sample_rate: u32) -> Result<Vec<u8>, String> {
@@ -155,6 +176,7 @@ pub unsafe extern "C" fn chibi_engine_synthesize(
     engine: *const ChibiEngine,
     text: *const c_char,
     voice: *const c_char,
+    should_cancel: Option<extern "C" fn() -> bool>,
 ) -> *mut ChibiAudio {
     if engine.is_null() || text.is_null() || voice.is_null() {
         return ptr::null_mut();
@@ -163,7 +185,9 @@ pub unsafe extern "C" fn chibi_engine_synthesize(
         let engine = unsafe { &*engine };
         let text = unsafe { CStr::from_ptr(text) }.to_str().ok()?;
         let voice = unsafe { CStr::from_ptr(voice) }.to_str().ok()?;
-        let wav = engine.synthesize(text, voice).ok()?;
+        let wav = engine
+            .synthesize_cancellable(text, voice, &|| should_cancel.is_some_and(|check| check()))
+            .ok()?;
         Some(Box::into_raw(Box::new(ChibiAudio(wav))))
     })
     .ok()
@@ -196,6 +220,8 @@ pub unsafe extern "C" fn chibi_audio_destroy(audio: *mut ChibiAudio) {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::*;
 
     #[test]
@@ -205,5 +231,20 @@ mod tests {
         let audio = engine.synthesize(&text, "mio").unwrap();
         assert_eq!(&audio[..4], b"RIFF");
         assert!(audio.len() > 48_000 * 20);
+    }
+
+    #[test]
+    fn discards_partial_audio_on_cancellation() {
+        let engine = ChibiEngine::new().unwrap();
+        let checks = Cell::new(0);
+        let result = engine.synthesize_cancellable(
+            "おはよう！今日は晴れです。",
+            "mio",
+            &|| {
+                checks.set(checks.get() + 1);
+                checks.get() == 4
+            },
+        );
+        assert_eq!(result.unwrap_err(), "speech synthesis cancelled");
     }
 }

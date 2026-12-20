@@ -28,8 +28,16 @@ import Foundation
 
     /// index 番目のチャンクの声。合成が終わるまで待つ
     func audio(at index: Int) async throws -> Data {
+        try Task.checkCancellation()
         start(through: index)
-        return try await tasks[index].value
+        let pending = tasks
+        return try await withTaskCancellationHandler {
+            let data = try await pending[index].value
+            try Task.checkCancellation()
+            return data
+        } onCancel: {
+            pending.forEach { $0.cancel() }
+        }
     }
 
     /// 途中でやめたとき、まだ終わっていない合成を止める

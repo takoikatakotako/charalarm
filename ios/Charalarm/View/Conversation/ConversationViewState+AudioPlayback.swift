@@ -101,6 +101,7 @@ extension ConversationViewState {
     }
 
     func playVoice(_ audioData: Data) async throws {
+        try Task.checkCancellation()
         // 録音ボイスに切り替えたあとは、どのタスク（つなぎの一言など、会話とは別のタスクも）からもキャラの声を流さない
         guard !didPlayFallbackVoice else { return }
         status = .playingVoice
@@ -110,10 +111,14 @@ extension ConversationViewState {
         try startAudioEngineIfNeeded()
 
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let playbackID = UUID()
+            self.playbackID = playbackID
             playbackContinuation = continuation
             voicePlayerNode.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
                 Task { @MainActor in
-                    self?.finishPlayback()
+                    // 停止したバッファの通知で、再生し直した声を終了させない。
+                    guard let self, self.playbackID == playbackID else { return }
+                    self.finishPlayback()
                 }
             }
             voicePlayerNode.play()
@@ -137,6 +142,7 @@ extension ConversationViewState {
     }
 
     func finishPlayback() {
+        playbackID = nil
         mouthTrack = nil
         playbackContinuation?.resume()
         playbackContinuation = nil

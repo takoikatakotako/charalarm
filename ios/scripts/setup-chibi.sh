@@ -33,6 +33,9 @@ if [[ ${1:-} == --speak ]]; then
     shift
     exec cargo run --locked --release --manifest-path "$manifest" --example speak -- "$@"
 fi
+if [[ ${1:-} == --test ]]; then
+    exec cargo test --locked --release --manifest-path "$manifest"
+fi
 
 for target in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
     cargo build --locked --release --manifest-path "$manifest" --target "$target"

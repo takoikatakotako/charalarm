@@ -29,6 +29,14 @@ jobs:
         node --test ios/scripts/tests/texture-limit.test.mjs
         python3 -m unittest discover -s ios/scripts/tests
 
+    - name: Test and build chibi
+      working-directory: ios
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup target add --toolchain stable aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+        RUSTUP_TOOLCHAIN=stable bash scripts/setup-chibi.sh --test
+        RUSTUP_TOOLCHAIN=stable make setup-chibi
+
     # SwiftLint はビルド済みのバイナリを使う (mint bootstrap は4つのツールをソースからビルドするので15分かかる)
     # バージョンは Mintfile にそろえる
     - name: Install SwiftLint
