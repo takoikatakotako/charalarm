@@ -24,6 +24,15 @@ on:
           - staging
           - production
 
+      scope:
+        description: "all または本番のニュース配信のみ"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - production-news
+
 permissions:
   contents: read
   id-token: write
@@ -46,6 +55,12 @@ jobs:
 
       - name: Configure AWS profiles (plan)
         run: ${{ github.workspace }}/.github/scripts/terraform-aws-profiles.sh ${{ matrix.environment }} plan
+
+      - name: Select Terraform plan scope
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/terraform-plan-scope.sh" "$PLAN_ENVIRONMENT" "$PLAN_SCOPE"
+        env:
+          PLAN_ENVIRONMENT: ${{ matrix.environment }}
+          PLAN_SCOPE: ${{ inputs.scope || 'all' }}
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4

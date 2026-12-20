@@ -16,15 +16,52 @@ module "cloudfront_resource_certificate" {
   providers = {
     aws = aws.virginia
   }
-  zone_id                   = module.root_domain.zone_id
-  domain_name               = local.resource_domain2
-  subject_alternative_names = [local.legacy_resource_domain]
+  zone_id     = module.root_domain.zone_id
+  domain_name = local.resource_domain2
+}
+
+# 旧 URL と現行 URL を同じ CloudFront 配信で受ける。現行証明書とその DNS 検証は新しい証明書の発行まで引き継ぐ。
+resource "aws_acm_certificate" "resource_compatibility" {
+  provider                  = aws.virginia
+  domain_name               = local.legacy_resource_domain
+  subject_alternative_names = [local.resource_domain2]
+  validation_method         = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+locals {
+  resource_validation_options = {
+    for option in aws_acm_certificate.resource_compatibility.domain_validation_options :
+    option.domain_name => option
+  }
+}
+
+resource "aws_route53_record" "legacy_resource_validation" {
+  zone_id = module.root_domain.zone_id
+  name    = local.resource_validation_options[local.legacy_resource_domain].resource_record_name
+  type    = local.resource_validation_options[local.legacy_resource_domain].resource_record_type
+  ttl     = 300
+  records = [local.resource_validation_options[local.legacy_resource_domain].resource_record_value]
+}
+
+resource "aws_acm_certificate_validation" "resource_compatibility" {
+  provider        = aws.virginia
+  certificate_arn = aws_acm_certificate.resource_compatibility.arn
+  # 現行ドメインの ACM 検証 CNAME は既存モジュールで管理する。
+  validation_record_fqdns = [
+    aws_route53_record.legacy_resource_validation.fqdn,
+    local.resource_validation_options[local.resource_domain2].resource_record_name,
+  ]
+  depends_on = [module.cloudfront_resource_certificate]
 }
 
 module "resource2" {
   source              = "../../modules/resource"
   bucket_name         = local.resource_bucket_name2
-  acm_certificate_arn = module.cloudfront_resource_certificate.certificate_arn
+  acm_certificate_arn = aws_acm_certificate_validation.resource_compatibility.certificate_arn
   domain              = local.resource_domain2
   additional_domains  = [local.legacy_resource_domain]
   zone_id             = module.root_domain.zone_id
