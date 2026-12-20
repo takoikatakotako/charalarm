@@ -2,8 +2,9 @@ locals {
 
   root_domain = "charalarm.com"
 
-  resource_domain2      = "resource2.charalarm.com"
-  resource_bucket_name2 = "resource2.charalarm.com"
+  resource_domain2       = "resource2.charalarm.com"
+  resource_bucket_name2  = "resource2.charalarm.com"
+  legacy_resource_domain = "resource.charalarm.com"
 
   // API
   api_record_name2 = "api3"

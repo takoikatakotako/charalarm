@@ -19,3 +19,8 @@ variable "cors_allowed_origins" {
   type    = list(string)
   default = []
 }
+
+variable "additional_domains" {
+  type    = list(string)
+  default = []
+}

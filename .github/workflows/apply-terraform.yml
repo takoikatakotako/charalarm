@@ -34,6 +34,14 @@ on:
           - development
           - staging
           - production
+      scope:
+        description: "all または本番のニュース配信のみ"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - production-news
       confirm:
         description: "確認: 上で選んだ環境名をそのまま入力（例 development）"
         required: true
@@ -79,6 +87,12 @@ jobs:
       # 書き込みできるロールを使うのはこのジョブだけ。
       - name: Configure AWS profiles (apply)
         run: ${{ github.workspace }}/.github/scripts/terraform-aws-profiles.sh "$ENVIRONMENT" apply
+
+      - name: Select Terraform plan scope
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/terraform-plan-scope.sh" "$PLAN_ENVIRONMENT" "$PLAN_SCOPE"
+        env:
+          PLAN_ENVIRONMENT: ${{ env.ENVIRONMENT }}
+          PLAN_SCOPE: ${{ inputs.scope || 'all' }}
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4

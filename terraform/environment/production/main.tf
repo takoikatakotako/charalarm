@@ -20,11 +20,50 @@ module "cloudfront_resource_certificate" {
   domain_name = local.resource_domain2
 }
 
+# 旧 URL と現行 URL を同じ CloudFront 配信で受ける。現行証明書とその DNS 検証は新しい証明書の発行まで引き継ぐ。
+resource "aws_acm_certificate" "resource_compatibility" {
+  provider                  = aws.virginia
+  domain_name               = local.legacy_resource_domain
+  subject_alternative_names = [local.resource_domain2]
+  validation_method         = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+locals {
+  resource_validation_options = {
+    for option in aws_acm_certificate.resource_compatibility.domain_validation_options :
+    option.domain_name => option
+  }
+}
+
+resource "aws_route53_record" "legacy_resource_validation" {
+  zone_id = module.root_domain.zone_id
+  name    = local.resource_validation_options[local.legacy_resource_domain].resource_record_name
+  type    = local.resource_validation_options[local.legacy_resource_domain].resource_record_type
+  ttl     = 300
+  records = [local.resource_validation_options[local.legacy_resource_domain].resource_record_value]
+}
+
+resource "aws_acm_certificate_validation" "resource_compatibility" {
+  provider        = aws.virginia
+  certificate_arn = aws_acm_certificate.resource_compatibility.arn
+  # 現行ドメインの ACM 検証 CNAME は既存モジュールで管理する。
+  validation_record_fqdns = [
+    aws_route53_record.legacy_resource_validation.fqdn,
+    local.resource_validation_options[local.resource_domain2].resource_record_name,
+  ]
+  depends_on = [module.cloudfront_resource_certificate]
+}
+
 module "resource2" {
   source              = "../../modules/resource"
   bucket_name         = local.resource_bucket_name2
-  acm_certificate_arn = module.cloudfront_resource_certificate.certificate_arn
+  acm_certificate_arn = aws_acm_certificate_validation.resource_compatibility.certificate_arn
   domain              = local.resource_domain2
+  additional_domains  = [local.legacy_resource_domain]
   zone_id             = module.root_domain.zone_id
 }
 
@@ -92,6 +131,17 @@ module "batch2" {
   batch_function_image_uri = "448049807848.dkr.ecr.ap-northeast-1.amazonaws.com/charalarm-batch"
   batch_function_image_tag = "ffe24e8fbfea805d4f0b64d28765a909edb7654c"
   resource_base_url        = "https://${local.resource_domain2}"
+
+  # 1 日 1 回、日本時間 4 時。アラームと異なる Lambda で既存の本番用 X トークンを使う。
+  # development にデプロイ済みの #405 のイメージにニュース生成が含まれる。
+  dedicated_trend_news = {
+    image_tag       = "ec8c9475a6435a14ce99549f63db3bec7b849143"
+    token_parameter = "/charalarm/production/x-api-bearer-token"
+    bucket_name     = local.resource_bucket_name2
+    gcp_project     = "takoikatakotako-shared"
+    gcp_credentials = local.gcp_credential_config
+    schedule        = "cron(0 19 * * ? *)"
+  }
 }
 
 

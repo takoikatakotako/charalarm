@@ -9,7 +9,7 @@
 |---|---|---|
 | Development | https://api.charalarm-development.swiswiswift.com | https://resource.charalarm-development.swiswiswift.com |
 | Staging | https://api.charalarm-staging.swiswiswift.com | https://resource.charalarm-staging.swiswiswift.com |
-| Production | https://api3.charalarm.com | https://resource.charalarm.com |
+| Production | https://api3.charalarm.com | https://resource2.charalarm.com |
 
 ## 認証
 
@@ -390,3 +390,10 @@ AdMob のリワード広告の知らせ (SSV のコールバック)。Google の
 ## POST: /webhook/revenuecat
 
 RevenueCat からの通知。`Authorization` ヘッダが SSM に置いた秘密の値と合うときだけ受け付け、user-table の `premiumPlan` を更新します。
+
+## 本番のニュース配信を復旧するとき
+
+1. Plan Terraform の production / production-news を確認します。PR に出る限定 plan は、専用のニュース Lambda、イベントルール、旧 URL の証明書と DNS を含みます。`batch-function2` や既存 API の更新が表示されていないことを確認します。
+2. `resource.charalarm.com` を他の配信が使っていないか CloudFront の ListDomainConflicts で確認します。この API には、旧 URL をカバーする証明書が関連付いた配信が必要です。旧 URL が DNS に無い場合でも、CloudFront 上に別名が残っていることがあります。
+3. 本番を反映するときは、Apply Terraform の production / production-news を選びます。初回のニュース生成は Terraform の処理とは別に、認証設定が反映されたあと `charalarm-trend-news` を `{"job":"trendNews"}` で呼びます。
+4. `resource2.charalarm.com` と旧 URL の両方で `trend-news/ja.json` と `trend-news/en.json` の生成日時・件数を確認します。4.x の互換性確認では、本番の `/chara/list` が返すキャラの `thumbnail.png` および `self-introduction.caf` を旧 URL で取得します。

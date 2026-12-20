@@ -63,9 +63,7 @@ resource "aws_cloudfront_distribution" "charalarm_cloudfront_distribution" {
     origin_access_control_id = aws_cloudfront_origin_access_control.s3_oac.id
   }
 
-  aliases = [
-    var.bucket_name
-  ]
+  aliases = concat([var.bucket_name], var.additional_domains)
 
   enabled             = true
   is_ipv6_enabled     = true
@@ -114,6 +112,20 @@ resource "aws_route53_record" "route53_record" {
   zone_id = var.zone_id
   name    = var.domain
   type    = "A"
+
+  alias {
+    evaluate_target_health = false
+    name                   = aws_cloudfront_distribution.charalarm_cloudfront_distribution.domain_name
+    zone_id                = aws_cloudfront_distribution.charalarm_cloudfront_distribution.hosted_zone_id
+  }
+}
+
+# 配布済みアプリは旧ドメインからも同じバケットを読める。
+resource "aws_route53_record" "additional_domain" {
+  for_each = toset(var.additional_domains)
+  zone_id  = var.zone_id
+  name     = each.value
+  type     = "A"
 
   alias {
     evaluate_target_health = false

@@ -14,7 +14,7 @@ enum TrendNewsError: Error {
 
 /// batch が 1 日に数回作って CloudFront で配るニュース（resource の trend-news/ja.json と en.json）。
 /// X のニュースから、事件や性的な話題などを Gemini で除き、ジャンルと日本語版・英語版を付けてある。
-/// 一覧は画面の言語、電話は会話の言語に合わせ、日本語なら日本語版、それ以外は英語版を読む（キャラが会話の言語で紹介し直す）。古くなったものは使わない（本番は 1 日）
+/// 一覧は画面の言語、電話は会話の言語に合わせ、日本語なら日本語版、それ以外は英語版を読む（キャラが会話の言語で紹介し直す）。古くなったものは使わない。本番は 1 日 1 回の更新に CloudFront のキャッシュ時間を見込み、25 時間で失効する
 struct ResourceTrendNewsRepository: TrendNewsRepository {
     let isSample = false
     /// 日本語版を読むか（false なら英語版）
