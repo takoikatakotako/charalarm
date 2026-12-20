@@ -1,0 +1,19 @@
+[package]
+name = "charalarm-chibi"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "charalarm_chibi"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+chibi-core = { git = "https://github.com/simulacra-inc/chibi-runtime", rev = "6cbf2d30cc88bbe9f932a65c86a1144bd3306f9b" }
+chibi-tts = { git = "https://github.com/simulacra-inc/chibi-runtime", rev = "6cbf2d30cc88bbe9f932a65c86a1144bd3306f9b" }
+chibi-yomi = { git = "https://github.com/simulacra-inc/chibi-runtime", rev = "6cbf2d30cc88bbe9f932a65c86a1144bd3306f9b" }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = "debuginfo"

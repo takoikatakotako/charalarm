@@ -25,6 +25,10 @@ struct LicenceView: View {
                     Text("VOICEVOX:ずんだもん")
                 }
                 .buttonStyle(.plain)
+
+                NavigationLink("chibi-tts / chibi-yomi") {
+                    ChibiLicenceView()
+                }
             }
 
             Section(header: Text(String(localized: "license-other"))) {
@@ -32,6 +36,25 @@ struct LicenceView: View {
             }
         }
         .listStyle(.grouped)
+    }
+}
+
+private struct ChibiLicenceView: View {
+    private let licence = Bundle.main.url(forResource: "chibi-licenses", withExtension: "txt", subdirectory: "Resource")
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+
+    var body: some View {
+        ScrollView {
+            if let licence {
+                Text(verbatim: licence)
+                    .font(.footnote.monospaced())
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+            }
+        }
+        .navigationTitle("chibi-tts / chibi-yomi")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

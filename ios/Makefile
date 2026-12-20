@@ -1,4 +1,4 @@
-.PHONY: help setup-voicevox clean-voicevox
+.PHONY: help setup-voicevox clean-voicevox setup-chibi
 
 help: ## Show this help message
 	@echo 'Usage: make [target]'
@@ -28,3 +28,6 @@ clean-voicevox: ## Remove downloaded VOICEVOX resources
 	@echo "🧹 Cleaning VOICEVOX resources..."
 	@rm -rf libs/
 	@echo "✅ Clean complete"
+
+setup-chibi: ## Build the native chibi XCFramework for iOS
+	bash scripts/setup-chibi.sh

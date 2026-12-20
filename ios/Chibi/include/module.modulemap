@@ -1,0 +1,4 @@
+module CharalarmChibi {
+    header "CharalarmChibi.h"
+    export *
+}

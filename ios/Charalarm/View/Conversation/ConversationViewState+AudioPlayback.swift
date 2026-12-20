@@ -101,6 +101,7 @@ extension ConversationViewState {
     }
 
     func playVoice(_ audioData: Data) async throws {
+        try Task.checkCancellation()
         // 録音ボイスに切り替えたあとは、どのタスク（つなぎの一言など、会話とは別のタスクも）からもキャラの声を流さない
         guard !didPlayFallbackVoice else { return }
         status = .playingVoice
@@ -110,14 +111,22 @@ extension ConversationViewState {
         try startAudioEngineIfNeeded()
 
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let playbackID = UUID()
+            self.playbackID = playbackID
             playbackContinuation = continuation
             voicePlayerNode.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
                 Task { @MainActor in
-                    self?.finishPlayback()
+                    // 停止したバッファの通知で、再生し直した声を終了させない。
+                    guard let self, self.playbackID == playbackID else { return }
+                    self.finishPlayback()
                 }
             }
             voicePlayerNode.play()
             // 準備がすべて通って、実際に流し始めたところで「話し出した」とする（準備で失敗したら録音ボイスに切り替えられるように）
+            if !hasStartedSpeaking, mode.callUUID != nil, textToSpeechRepository is ChibiTextToSpeechRepository {
+                let app = UIApplication.shared
+                CharalarmLogger.breadcrumb("声: 最初の再生 appState=\(app.applicationState.rawValue) protectedDataAvailable=\(app.isProtectedDataAvailable)")
+            }
             hasStartedSpeaking = true
             CallTimeline.record(.firstVoice, callUUID: mode.callUUID)
             mouthTrack = VRMMouthTrack(buffer: buffer)
@@ -133,6 +142,7 @@ extension ConversationViewState {
     }
 
     func finishPlayback() {
+        playbackID = nil
         mouthTrack = nil
         playbackContinuation?.resume()
         playbackContinuation = nil

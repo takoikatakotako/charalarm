@@ -29,6 +29,35 @@ jobs:
         node --test ios/scripts/tests/texture-limit.test.mjs
         python3 -m unittest discover -s ios/scripts/tests
 
+    - name: Test voice synthesis cancellation
+      working-directory: ios
+      run: |
+        swiftc -parse-as-library Charalarm/View/Conversation/VoiceSynthesisQueue.swift scripts/tests/voice-synthesis-queue.swift -o "$RUNNER_TEMP/voice-queue-test"
+        "$RUNNER_TEMP/voice-queue-test"
+
+    - name: Cache chibi models
+      uses: actions/cache@v5
+      with:
+        path: ios/build/chibi/models
+        key: chibi-models-${{ hashFiles('ios/scripts/setup-chibi.sh') }}
+
+    - name: Cache Cargo downloads
+      uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cargo/registry/index
+          ~/.cargo/registry/cache
+          ~/.cargo/git/db
+        key: chibi-cargo-${{ runner.os }}-${{ hashFiles('ios/Chibi/Cargo.lock') }}
+
+    - name: Test and build chibi
+      working-directory: ios
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup target add --toolchain stable aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+        RUSTUP_TOOLCHAIN=stable bash scripts/setup-chibi.sh --test
+        RUSTUP_TOOLCHAIN=stable make setup-chibi
+
     # SwiftLint はビルド済みのバイナリを使う (mint bootstrap は4つのツールをソースからビルドするので15分かかる)
     # バージョンは Mintfile にそろえる
     - name: Install SwiftLint

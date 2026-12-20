@@ -61,6 +61,8 @@ _commonDependencies: &commonDependencies
     embed: true
   - framework: Voicevox/voicevox_onnxruntime.xcframework
     embed: true
+  - framework: Chibi/CharalarmChibi.xcframework
+    embed: false
   - sdk: AdSupport.framework
   - sdk: AppTrackingTransparency.framework
   - sdk: StoreKit.framework

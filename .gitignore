@@ -142,3 +142,7 @@ output/
 
 # Python の検証スクリプト
 __pycache__/
+
+# chibi XCFramework (cd ios && make setup-chibi)
+/ios/Chibi/CharalarmChibi.xcframework/
+/ios/Chibi/target/

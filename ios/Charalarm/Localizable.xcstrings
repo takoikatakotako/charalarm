@@ -1553,6 +1553,23 @@
         }
       }
     },
+    "config-chibi-voice-footer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Characters use the voice for the language they speak, which may differ from your preferred language. Japanese uses mio and switches to the iPhone voice if synthesis fails. Zundamon uses VOICEVOX."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクターが実際に話す言語に合わせて声が変わります。日本語は mio で合成し、失敗時は iPhone の声に切り替わります。ずんだもんには VOICEVOX を使います。"
+          }
+        }
+      }
+    },
     "config-config" : {
       "comment" : "Config",
       "localizations" : {
@@ -1876,30 +1893,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On the free plan, characters talk in your iPhone's voice. With Premium, they talk in their own voices. For a more natural voice, download an Enhanced voice in Settings > Accessibility > Spoken Content > Voices."
+            "value" : "For languages other than Japanese, download an Enhanced voice in Settings > Accessibility > Spoken Content > Voices."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無料プランでは、キャラは iPhone の声で話します。プレミアムプランでは、キャラ自身の声で話します。iPhone の「設定」>「アクセシビリティ」>「読み上げコンテンツ」>「声」で「拡張」の声をダウンロードすると、より自然な声になります。"
-          }
-        }
-      }
-    },
-    "config-system-voice-footer-ja" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For Japanese, we recommend O-ren."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日本語は「O-ren」がおすすめです。"
+            "value" : "日本語以外の声は、iPhone の「設定」>「アクセシビリティ」>「読み上げコンテンツ」>「声」で「拡張」をダウンロードできます。"
           }
         }
       }

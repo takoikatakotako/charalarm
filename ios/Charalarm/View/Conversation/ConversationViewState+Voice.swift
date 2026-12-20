@@ -1,6 +1,51 @@
 import Foundation
 
 extension ConversationViewState {
+    /// キャラの返事を作る。キャラがカレンダーを見るあいだは、そのひとこと（「ちょっと見てみますね」）を先に話す
+    func generateResponse(todayEvents: TodayEventsPolicy = .none) async throws -> String {
+        CharalarmLogger.breadcrumb("返事: 作る messages=\(chatMessages.count)")
+        var fillerTask: Task<Void, Never>?
+        defer { fillerTask?.cancel() }
+        let response = try await textGenerationRepository.generateResponseWithVoice(
+            charaID: charaID,
+            language: language,
+            inputs: chatMessages,
+            todayEvents: todayEvents,
+            // サーバで声を作るキャラなら、最初の文の声も一緒にもらう
+            wantsVoice: textToSpeechRepository is BackendTextToSpeechRepository
+        ) { [weak self] filler in
+            guard let self, !Task.isCancelled else { return }
+            let filler = self.applyExpression(filler)
+            self.text = filler
+            CharalarmLogger.breadcrumb("返事: カレンダーを見るひとこと chars=\(filler.count)")
+            fillerTask = Task {
+                await self.waitForBackchannel()
+                do {
+                    try await self.synthesizeAndPlayVoiceInChunks(from: filler, interruptible: false)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    // ひとことが流せなくても返事は続ける。ただ無音になった理由は残す
+                    CharalarmLogger.error("カレンダーを見るひとことを流せませんでした", error: error)
+                }
+            }
+        }
+        // ひとことを話し終えてから返事を話す。相づちを流していたら、それも終わってから
+        if let fillerTask {
+            await withTaskCancellationHandler {
+                await fillerTask.value
+            } onCancel: {
+                fillerTask.cancel()
+            }
+        }
+        await waitForBackchannel()
+        try Task.checkCancellation()
+        let text = applyExpression(response.text)
+        prefetchedVoice = response.firstVoice
+        CharalarmLogger.breadcrumb("返事: できた chars=\(text.count) expression=\(expression.rawValue)")
+        return text
+    }
+
     func synthesizeVoice(from script: String) async throws -> Data {
         guard let textToSpeechRepository = textToSpeechRepository else {
             throw ConversationError.notConversationChara
@@ -30,7 +75,7 @@ extension ConversationViewState {
     }
 
     /// キャラの声の出し方に合わせて音声合成を選ぶ。
-    /// サーバで作るキャラの声はプレミアムの人だけ。無料の人は iPhone の読み上げで話す（費用がかからない）
+    /// サーバで作るキャラの声はプレミアムの人だけ。無料プランでは端末で合成する
     static func makeTextToSpeechRepository(
         charaID: String, conversation: CharaConversation, language: ConversationLanguage, isPremium: Bool
     ) -> TextToSpeechRepository {
@@ -38,7 +83,10 @@ extension ConversationViewState {
         case .voicevox:
             return VoicevoxRepository(styleId: conversation.voicevoxStyleID)
         case .gemini:
-            guard isPremium else { return SystemTextToSpeechRepository(language: language) }
+            guard isPremium else {
+                if language == .japanese { return ChibiTextToSpeechRepository() }
+                return SystemTextToSpeechRepository(language: language)
+            }
             return BackendTextToSpeechRepository(charaID: charaID, language: language)
         }
     }
