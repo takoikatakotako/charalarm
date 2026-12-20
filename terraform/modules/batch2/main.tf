@@ -10,16 +10,10 @@ resource "aws_lambda_function" "batch_lambda_function" {
   architectures = ["arm64"]
 
   environment {
-    variables = {
-      "CHARALARM_AWS_PROFILE"       = "",
-      "CHARALARM_RESOURCE_BASE_URL" = var.resource_base_url
-      # 話題のニュース (trendNews)。X の Bearer Token は "ssm://" で Parameter Store から読む
-      "CHARALARM_X_BEARER_TOKEN"        = var.x_bearer_token_ssm_parameter_name == "" ? "" : "ssm://${var.x_bearer_token_ssm_parameter_name}",
-      "CHARALARM_RESOURCE_BUCKET_NAME"  = var.resource_bucket_name,
-      "CHARALARM_GCP_PROJECT"           = var.gcp_project,
-      "CHARALARM_GCP_CREDENTIAL_CONFIG" = var.gcp_credential_config,
-      "CHARALARM_LLM_MODEL"             = var.llm_model
-    }
+    variables = merge({
+      CHARALARM_AWS_PROFILE       = ""
+      CHARALARM_RESOURCE_BASE_URL = var.resource_base_url
+    }, local.has_news_function ? {} : local.trend_news_environment)
   }
 
   # image_uri は GitHub Actions でデプロイするため Terraform の管理外とする
@@ -80,15 +74,15 @@ resource "aws_cloudwatch_event_target" "trend_news_event_target" {
   count     = var.x_bearer_token_ssm_parameter_name == "" ? 0 : 1
   target_id = "trend-news-event-target"
   rule      = aws_cloudwatch_event_rule.trend_news_event_rule[0].name
-  arn       = aws_lambda_function.batch_lambda_function.arn
-  input     = jsonencode({ job = "trendNews" })
+  arn       = local.trend_news_function_arn
+  input     = local.trend_news_input
 }
 
 resource "aws_lambda_permission" "trend_news_lambda_permission" {
   count         = var.x_bearer_token_ssm_parameter_name == "" ? 0 : 1
   statement_id  = "AllowTrendNewsFromCloudWatch"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.batch_lambda_function.function_name
+  function_name = local.trend_news_function_name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.trend_news_event_rule[0].arn
 }

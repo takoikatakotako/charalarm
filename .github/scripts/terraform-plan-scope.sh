@@ -22,7 +22,7 @@ esac
 targets=(
   module.batch2.aws_cloudwatch_event_target.trend_news_event_target
   module.batch2.aws_lambda_permission.trend_news_lambda_permission
-  module.batch2.aws_iam_role_policy.batch_lambda_trend_news_policy
+  module.batch2.aws_lambda_invocation.initial_trend_news
   module.resource2.aws_route53_record.additional_domain
 )
 {

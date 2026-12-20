@@ -51,3 +51,9 @@ variable "trend_news_schedule_expression" {
   type    = string
   default = "cron(0 1,7,13,19 * * ? *)"
 }
+
+# ニュースをアラームと別の Lambda に置く場合のイメージタグ。
+variable "trend_news_image_tag" {
+  type    = string
+  default = ""
+}

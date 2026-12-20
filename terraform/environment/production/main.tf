@@ -132,7 +132,9 @@ module "batch2" {
   batch_function_image_tag = "ffe24e8fbfea805d4f0b64d28765a909edb7654c"
   resource_base_url        = "https://${local.resource_domain2}"
 
-  # 1 日 1 回、日本時間 4 時。既存の本番用 X トークンを使う。
+  # 1 日 1 回、日本時間 4 時。アラームと異なる Lambda で既存の本番用 X トークンを使う。
+  # development にデプロイ済みの #405 のイメージにニュース生成が含まれる。
+  trend_news_image_tag              = "ec8c9475a6435a14ce99549f63db3bec7b849143"
   x_bearer_token_ssm_parameter_name = "/charalarm/production/x-api-bearer-token"
   trend_news_schedule_expression    = "cron(0 19 * * ? *)"
   resource_bucket_name              = local.resource_bucket_name2
