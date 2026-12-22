@@ -137,6 +137,10 @@ struct TutorialCallView: View {
                 }
             }
 
+            if viewState.showsVoiceNote {
+                caption(String(localized: "tutorial-call-voice-note"))
+            }
+
             if viewState.phase == .askingPermission {
                 permissionCard
             } else if viewState.phase == .finished {

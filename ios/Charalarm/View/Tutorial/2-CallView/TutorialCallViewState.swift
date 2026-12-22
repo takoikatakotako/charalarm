@@ -50,6 +50,13 @@ import SwiftUI
         self.character = character
     }
 
+    /// 結衣以外のサーバの声のキャラで、無料のとき、いつもの電話の声が変わることを電話の最後に伝える（結衣は自分の声で伝える）
+    var showsVoiceNote: Bool {
+        guard phase == .finished, character.id != TutorialCharacter.yuiID, character.supportsConversation,
+              character.chara?.conversation?.voiceProvider == .gemini else { return false }
+        return !UserDefaultsRepository().getEnablePremiumPlan()
+    }
+
     private var language: ConversationLanguage {
         if character.id == TutorialCharacter.yuiID {
             return isJapanese ? .japanese : .english

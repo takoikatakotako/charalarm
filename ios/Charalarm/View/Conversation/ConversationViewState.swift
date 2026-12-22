@@ -108,6 +108,10 @@ final class ConversationViewState: NSObject {
     /// 相づちの声と、流している相づち (#324)
     var backchannelVoices: BackchannelVoices?
     var backchannelTask: Task<Void, Never>?
+    /// 無料プランで結衣と電話するとき、最初に流す結衣の本当の声の案内。返事を作るあいだに流す
+    var premiumInvitationTask: Task<Void, Never>?
+    /// 最初に流す声の合成が済み、案内が終わるのを待っている
+    var isWaitingForPremiumInvitation = false
     var backchannelPrepareTask: Task<Void, Never>?
     /// サーバが返事と一緒に作った最初の文の声。その返事を流すときに使う (#324)
     var prefetchedVoice: ChatFirstVoice?
@@ -206,6 +210,8 @@ final class ConversationViewState: NSObject {
                 text += "\n\n[DEBUG] \(error)"
                 #endif
             }
+            // 最初の返事が失敗したら、結衣の声の案内も止める（録音ボイスに切り替えない電話でも）
+            stopPremiumInvitation()
             // 着信音を鳴らしっぱなしにしない（録音ボイスに切り替えたあとは、同じプレーヤーなので止めない）
             if !didPlayFallbackVoice { stopRingtone() }
             // アラームの電話で一言も話せなかったら、代わりに録音ボイスを流す（起こすのが先）
@@ -361,14 +367,18 @@ final class ConversationViewState: NSObject {
     /// キャラの最初のひとことを話して、そのまま会話を続ける
     private func speakFirstAndTalk(todayEvents: TodayEventsPolicy = .none) async throws {
         status = .generatingScript
+        startPremiumInvitationIfNeeded()
         let initialScript = try await generateResponse(todayEvents: todayEvents)
         try Task.checkCancellation()
         guard !isFinished else { return }
 
         chatMessages.append(ChatMessage(role: .assistant, content: initialScript))
-        text = initialScript
+        // 案内を流しているあいだは案内の字幕のままにし、最初のひとことを流すときに替える
+        if premiumInvitationTask == nil {
+            text = initialScript
+        }
 
-        try await synthesizeAndPlayVoiceInChunks(from: initialScript, interruptible: listensToUser)
+        try await synthesizeAndPlayVoiceInChunks(from: initialScript, interruptible: listensToUser, subtitle: initialScript)
         try Task.checkCancellation()
         guard !isFinished else { return }
 
@@ -459,7 +469,8 @@ final class ConversationViewState: NSObject {
 
     /// キャラの返事をチャンクに分けて、合成しながら流す。
     /// interruptible なら、流している最中に話しかけられたら止め、会話の履歴をそこまでに縮める。
-    func synthesizeAndPlayVoiceInChunks(from text: String, interruptible: Bool = true) async throws {
+    /// subtitle を渡すと、最初のチャンクを流す直前に字幕をそれにする（結衣の声の案内のあとに替えるため）
+    func synthesizeAndPlayVoiceInChunks(from text: String, interruptible: Bool = true, subtitle: String? = nil) async throws {
         try Task.checkCancellation()
         let prefetched = takePrefetchedVoice(for: text)
         let chunks = Self.voiceChunks(for: text, prefetched: prefetched)
@@ -476,7 +487,14 @@ final class ConversationViewState: NSObject {
         let startedAt = ContinuousClock.now
         queue.start(through: 1)
         let firstAudioData = try await queue.audio(at: 0)
+        // 結衣の声の案内を流していたら、合成は済ませたまま、流すのは案内のあとにする
+        isWaitingForPremiumInvitation = premiumInvitationTask != nil
+        await waitForPremiumInvitation()
+        isWaitingForPremiumInvitation = false
         guard !isFinished, !isStopped, !didPlayFallbackVoice else { return }
+        if let subtitle {
+            self.text = subtitle
+        }
         // 着信音を流したまま聞くと、着信音を話しかけと取り違えるので、止めてから聞く
         stopRingtone()
         if interruptible {
@@ -530,6 +548,8 @@ final class ConversationViewState: NSObject {
         backchannelPrepareTask?.cancel()
         backchannelPrepareTask = nil
         backchannelTask?.cancel()
+        premiumInvitationTask?.cancel()
+        premiumInvitationTask = nil
 
         if let engineConfigurationObserver {
             NotificationCenter.default.removeObserver(engineConfigurationObserver)

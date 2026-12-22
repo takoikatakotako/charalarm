@@ -16,12 +16,12 @@ extension ConversationViewState {
         ) { [weak self] filler in
             guard let self, !Task.isCancelled else { return }
             let filler = self.applyExpression(filler)
-            self.text = filler
             CharalarmLogger.breadcrumb("返事: カレンダーを見るひとこと chars=\(filler.count)")
             fillerTask = Task {
                 await self.waitForBackchannel()
                 do {
-                    try await self.synthesizeAndPlayVoiceInChunks(from: filler, interruptible: false)
+                    // 合成は結衣の声の案内のあいだに進め、流すのと字幕を替えるのは案内のあと
+                    try await self.synthesizeAndPlayVoiceInChunks(from: filler, interruptible: false, subtitle: filler)
                 } catch is CancellationError {
                     return
                 } catch {
