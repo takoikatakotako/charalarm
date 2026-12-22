@@ -23,11 +23,13 @@ extension ConversationViewState {
         fallbackTimeoutTask = Task { [weak self] in
             try? await Task.sleep(for: Constants.firstSpeechTimeout)
             guard let self, !Task.isCancelled, !self.hasStartedSpeaking, !self.isFinished, !self.isStopped else { return }
-            // 最初の声はできていて、結衣の声の案内が終わるのを待っているだけなら、案内を切り上げて会話を流す
+            // 最初の声はできていて、結衣の声の案内が終わるのを待っているだけなら、案内を切り上げて会話を流す。
+            // 流し始められなかった（再生の準備に失敗したなど）ときは、そのまま録音ボイスに切り替える
             if self.isWaitingForPremiumInvitation {
                 CharalarmLogger.breadcrumb("会話: 時間切れの前に案内を切り上げる")
                 self.stopPremiumInvitation()
-                return
+                try? await Task.sleep(for: Constants.premiumInvitationCutGrace)
+                guard !Task.isCancelled, !self.hasStartedSpeaking, !self.isFinished, !self.isStopped else { return }
             }
             CharalarmLogger.breadcrumb("会話: 話し出せないまま時間切れ。録音ボイスを流す")
             // 会話のタスクを止める。終わるのは待たない
