@@ -43,6 +43,7 @@ extension ConversationViewState {
     func playFallbackVoiceIfNeeded(reason: String, cancelsTimeout: Bool = true) async {
         guard usesFallbackVoice, !didPlayFallbackVoice, let url = fallbackVoiceFileURL else { return }
         didPlayFallbackVoice = true
+        stopPremiumInvitation()
         if cancelsTimeout {
             fallbackTimeoutTask?.cancel()
             fallbackTimeoutTask = nil

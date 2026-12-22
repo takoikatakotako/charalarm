@@ -36,13 +36,22 @@ extension ConversationViewState {
             self.stopRingtone()
             self.text = invitation.subtitle
             do {
-                try await self.playVoice(data)
+                try await self.playVoice(data, countsAsSpeech: false)
             } catch is CancellationError {
                 return
             } catch {
                 CharalarmLogger.error("プレミアムの声の案内を流せませんでした", error: error)
             }
         }
+    }
+
+    /// 録音ボイスに切り替えるときに、案内を止める
+    func stopPremiumInvitation() {
+        guard let task = premiumInvitationTask else { return }
+        task.cancel()
+        premiumInvitationTask = nil
+        voicePlayerNode.stop()
+        finishPlayback()
     }
 
     /// 案内を流しているなら、終わるまで待つ（キャラの声が重ならないように）

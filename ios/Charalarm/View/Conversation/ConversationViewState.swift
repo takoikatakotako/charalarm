@@ -365,14 +365,16 @@ final class ConversationViewState: NSObject {
         status = .generatingScript
         startPremiumInvitationIfNeeded()
         let initialScript = try await generateResponse(todayEvents: todayEvents)
-        await waitForPremiumInvitation()
         try Task.checkCancellation()
         guard !isFinished else { return }
 
         chatMessages.append(ChatMessage(role: .assistant, content: initialScript))
-        text = initialScript
+        // 案内を流しているあいだは案内の字幕のままにし、最初のひとことを流すときに替える
+        if premiumInvitationTask == nil {
+            text = initialScript
+        }
 
-        try await synthesizeAndPlayVoiceInChunks(from: initialScript, interruptible: listensToUser)
+        try await synthesizeAndPlayVoiceInChunks(from: initialScript, interruptible: listensToUser, subtitle: initialScript)
         try Task.checkCancellation()
         guard !isFinished else { return }
 
@@ -463,7 +465,8 @@ final class ConversationViewState: NSObject {
 
     /// キャラの返事をチャンクに分けて、合成しながら流す。
     /// interruptible なら、流している最中に話しかけられたら止め、会話の履歴をそこまでに縮める。
-    func synthesizeAndPlayVoiceInChunks(from text: String, interruptible: Bool = true) async throws {
+    /// subtitle を渡すと、最初のチャンクを流す直前に字幕をそれにする（結衣の声の案内のあとに替えるため）
+    func synthesizeAndPlayVoiceInChunks(from text: String, interruptible: Bool = true, subtitle: String? = nil) async throws {
         try Task.checkCancellation()
         let prefetched = takePrefetchedVoice(for: text)
         let chunks = Self.voiceChunks(for: text, prefetched: prefetched)
@@ -480,7 +483,12 @@ final class ConversationViewState: NSObject {
         let startedAt = ContinuousClock.now
         queue.start(through: 1)
         let firstAudioData = try await queue.audio(at: 0)
+        // 結衣の声の案内を流していたら、合成は済ませたまま、流すのは案内のあとにする
+        await waitForPremiumInvitation()
         guard !isFinished, !isStopped, !didPlayFallbackVoice else { return }
+        if let subtitle {
+            self.text = subtitle
+        }
         // 着信音を流したまま聞くと、着信音を話しかけと取り違えるので、止めてから聞く
         stopRingtone()
         if interruptible {

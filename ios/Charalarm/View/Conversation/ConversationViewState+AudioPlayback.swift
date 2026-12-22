@@ -100,7 +100,9 @@ extension ConversationViewState {
         }
     }
 
-    func playVoice(_ audioData: Data) async throws {
+    /// - Parameter countsAsSpeech: 会話の声として流すか。結衣の声の案内は false にし、
+    ///   最初の返事が話し出せなかったときに録音ボイスへ切り替えられるようにする
+    func playVoice(_ audioData: Data, countsAsSpeech: Bool = true) async throws {
         try Task.checkCancellation()
         // 録音ボイスに切り替えたあとは、どのタスク（つなぎの一言など、会話とは別のタスクも）からもキャラの声を流さない
         guard !didPlayFallbackVoice else { return }
@@ -123,6 +125,10 @@ extension ConversationViewState {
             }
             voicePlayerNode.play()
             // 準備がすべて通って、実際に流し始めたところで「話し出した」とする（準備で失敗したら録音ボイスに切り替えられるように）
+            guard countsAsSpeech else {
+                mouthTrack = VRMMouthTrack(buffer: buffer)
+                return
+            }
             if !hasStartedSpeaking, mode.callUUID != nil, textToSpeechRepository is ChibiTextToSpeechRepository {
                 let app = UIApplication.shared
                 CharalarmLogger.breadcrumb("声: 最初の再生 appState=\(app.applicationState.rawValue) protectedDataAvailable=\(app.isProtectedDataAvailable)")
