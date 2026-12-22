@@ -18,13 +18,10 @@ extension ConversationViewState {
             let filler = self.applyExpression(filler)
             CharalarmLogger.breadcrumb("返事: カレンダーを見るひとこと chars=\(filler.count)")
             fillerTask = Task {
-                await self.waitForPremiumInvitation()
                 await self.waitForBackchannel()
-                guard !Task.isCancelled else { return }
-                // 字幕は、ひとことを流すときに替える（案内や相づちのあいだは替えない）
-                self.text = filler
                 do {
-                    try await self.synthesizeAndPlayVoiceInChunks(from: filler, interruptible: false)
+                    // 合成は結衣の声の案内のあいだに進め、流すのと字幕を替えるのは案内のあと
+                    try await self.synthesizeAndPlayVoiceInChunks(from: filler, interruptible: false, subtitle: filler)
                 } catch is CancellationError {
                     return
                 } catch {

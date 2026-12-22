@@ -110,6 +110,8 @@ final class ConversationViewState: NSObject {
     var backchannelTask: Task<Void, Never>?
     /// 無料プランで結衣と電話するとき、最初に流す結衣の本当の声の案内。返事を作るあいだに流す
     var premiumInvitationTask: Task<Void, Never>?
+    /// 最初に流す声の合成が済み、案内が終わるのを待っている
+    var isWaitingForPremiumInvitation = false
     var backchannelPrepareTask: Task<Void, Never>?
     /// サーバが返事と一緒に作った最初の文の声。その返事を流すときに使う (#324)
     var prefetchedVoice: ChatFirstVoice?
@@ -208,6 +210,8 @@ final class ConversationViewState: NSObject {
                 text += "\n\n[DEBUG] \(error)"
                 #endif
             }
+            // 最初の返事が失敗したら、結衣の声の案内も止める（録音ボイスに切り替えない電話でも）
+            stopPremiumInvitation()
             // 着信音を鳴らしっぱなしにしない（録音ボイスに切り替えたあとは、同じプレーヤーなので止めない）
             if !didPlayFallbackVoice { stopRingtone() }
             // アラームの電話で一言も話せなかったら、代わりに録音ボイスを流す（起こすのが先）
@@ -484,7 +488,9 @@ final class ConversationViewState: NSObject {
         queue.start(through: 1)
         let firstAudioData = try await queue.audio(at: 0)
         // 結衣の声の案内を流していたら、合成は済ませたまま、流すのは案内のあとにする
+        isWaitingForPremiumInvitation = premiumInvitationTask != nil
         await waitForPremiumInvitation()
+        isWaitingForPremiumInvitation = false
         guard !isFinished, !isStopped, !didPlayFallbackVoice else { return }
         if let subtitle {
             self.text = subtitle
