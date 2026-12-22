@@ -158,7 +158,7 @@ struct ConversationView: View {
         .padding(.top, 8)
     }
 
-    /// 字幕。話している言葉の最後のほうを出す。
+    /// 字幕。長い返事も省かずに全部出し、枠は文の長さに合わせて上に広がる。
     /// 何行にもなるので左寄せにし、文の長さで枠が伸び縮みしないよう横幅いっぱいにする
     @ViewBuilder
     private var callCaption: some View {
@@ -167,8 +167,7 @@ struct ConversationView: View {
                 .font(.callout)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.leading)
-                .lineLimit(4)
-                .truncationMode(.head)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
