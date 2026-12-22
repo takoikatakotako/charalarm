@@ -8,6 +8,8 @@ struct ConversationView: View {
     @AppStorage(TopBackground.defaultsKey) private var selectedBackground = TopBackground.washitsu.rawValue
     /// 報告するキャラの返事（#378）。入れるとシートを出す
     @State private var reportTarget: ReplyReportTarget?
+    /// 字幕がスクロールになったときの位置。聞き取り中は、下を見ているあいだだけ新しい文字に合わせて送る
+    @State private var captionPosition = ScrollPosition(edge: .top)
     private let topic: ConversationTopic
 
     init(
@@ -158,22 +160,54 @@ struct ConversationView: View {
         .padding(.top, 8)
     }
 
-    /// 字幕。話している言葉の最後のほうを出す。
+    /// 字幕。長い返事も省かずに全部出し、枠は文の長さに合わせて空いている所まで上に広がる。
+    /// それでも収まらないときは、終話ボタンを押せるよう枠の高さはそのままにして、枠の中でスクロールする。
     /// 何行にもなるので左寄せにし、文の長さで枠が伸び縮みしないよう横幅いっぱいにする
     @ViewBuilder
     private var callCaption: some View {
         if !viewState.text.isEmpty {
-            Text(viewState.text)
-                .font(.callout)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.leading)
-                .lineLimit(4)
-                .truncationMode(.head)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            ViewThatFits(in: .vertical) {
+                captionText
+                ScrollView {
+                    captionText
+                }
+                .scrollIndicators(.visible)
+                .scrollPosition($captionPosition)
+                .onScrollGeometryChange(for: CaptionScrollMetrics.self) { geometry in
+                    CaptionScrollMetrics(
+                        contentHeight: geometry.contentSize.height,
+                        visibleBottom: geometry.contentOffset.y + geometry.containerSize.height
+                    )
+                } action: { old, new in
+                    // 聞き取りの途中で字幕が伸びたとき、下のほうを見ていたら新しい文字まで送る（読み返している途中なら動かさない）
+                    guard isListening, new.contentHeight > old.contentHeight, old.isNearBottom else { return }
+                    captionPosition.scrollTo(edge: .bottom)
+                }
+                .onAppear {
+                    captionPosition.scrollTo(edge: isListening ? .bottom : .top)
+                }
+            }
+            .onChange(of: isListening) { _, listening in
+                // キャラの返事に替わったら先頭から読めるようにする
+                if !listening { captionPosition.scrollTo(edge: .top) }
+            }
+            .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
+    }
+
+    private var isListening: Bool {
+        viewState.status == .recognizingSpeech
+    }
+
+    private var captionText: some View {
+        Text(viewState.text)
+            .font(.callout)
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
     }
 
     private var statusLabel: String {
@@ -190,5 +224,18 @@ struct ConversationView: View {
         case .recognizingSpeech: return String(localized: "conversation-status-listening")
         case .ended: return String(localized: "conversation-status-ended")
         }
+    }
+}
+
+/// 字幕のスクロールの様子。下の端の近くを見ているかを決める
+private struct CaptionScrollMetrics: Equatable {
+    /// 下の端からこれだけ離れていても、下を見ているとみなす
+    private static let nearBottomTolerance: CGFloat = 24
+
+    let contentHeight: CGFloat
+    let visibleBottom: CGFloat
+
+    var isNearBottom: Bool {
+        visibleBottom >= contentHeight - Self.nearBottomTolerance
     }
 }
