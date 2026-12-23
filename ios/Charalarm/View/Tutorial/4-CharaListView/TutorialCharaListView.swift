@@ -3,18 +3,17 @@ import SwiftUI
 struct TutorialCharaListView: View {
     @Binding var characters: [TutorialCharacter]?
     @Binding var selection: TutorialCharacter?
-    @Binding var yuiAppearance: CharaAppearanceKind
+    @Binding var yuiAppearance: CharaAppearanceKind?
     let onBack: () -> Void
     let onContinue: () -> Void
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var loadFailed = false
     @State private var loadAttempt = 0
-    @State private var isComparingAppearance = false
 
-    private var comparisonCharacter: TutorialCharacter? {
-        guard isComparingAppearance, selection?.offersAppearanceChoice == true else { return nil }
-        return selection
+    /// 見た目を選べるキャラ（結衣）を選んだのに、見た目がまだ決まっていない。
+    private var needsAppearanceChoice: Bool {
+        selection?.offersAppearanceChoice == true && yuiAppearance == nil
     }
 
     var body: some View {
@@ -30,9 +29,9 @@ struct TutorialCharaListView: View {
 
                 if let characters {
                     let columnCount = dynamicTypeSize.isAccessibilitySize ? 1 : 2
-                    if selection?.offersAppearanceChoice == true {
+                    if let selection, selection.offersAppearanceChoice {
                         characterGrid(characters.prefix(columnCount), columnCount: columnCount)
-                        appearanceRow
+                        appearanceChoice(for: selection)
                         characterGrid(characters.dropFirst(columnCount), columnCount: columnCount)
                     } else {
                         characterGrid(characters[...], columnCount: columnCount)
@@ -56,20 +55,8 @@ struct TutorialCharaListView: View {
                 ? "tutorial-listen-to-character" : "tutorial-use-character"
             Button(String(localized: actionTitle), action: onContinue)
                 .buttonStyle(.primary)
-                .disabled(selection == nil)
+                .disabled(selection == nil || needsAppearanceChoice)
                 .accessibilityIdentifier("tutorial-confirm-character")
-        }
-        .allowsHitTesting(comparisonCharacter == nil)
-        .accessibilityHidden(comparisonCharacter != nil)
-        .overlay {
-            if let comparisonCharacter {
-                TutorialAppearanceDialog(character: comparisonCharacter, selection: yuiAppearance) {
-                    isComparingAppearance = false
-                } onConfirm: { appearance in
-                    yuiAppearance = appearance
-                    isComparingAppearance = false
-                }
-            }
         }
         .task(id: loadAttempt) {
             guard characters?.first?.chara == nil || loadFailed else { return }
@@ -90,29 +77,56 @@ struct TutorialCharaListView: View {
         }
     }
 
-    private var appearanceRow: some View {
-        Button {
-            isComparingAppearance = true
-        } label: {
-            HStack {
-                Text(String(localized: "tutorial-appearance"))
-                    .font(.subheadline.weight(.semibold))
-                Spacer(minLength: 12)
-                Text(yuiAppearance.displayName)
-                    .foregroundStyle(.secondary)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+    /// 結衣を選んだときだけ出す見た目の選択肢。最初はどちらも選ばれていない。
+    private func appearanceChoice(for character: TutorialCharacter) -> some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(String(localized: "tutorial-appearance-title \(character.name)"))
+                .font(.subheadline.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
+            layout {
+                ForEach(CharaAppearanceKind.displayOrder, id: \.self) { kind in
+                    appearanceOption(kind, character: character)
+                }
             }
-            .padding(.horizontal, 12)
-            .frame(minHeight: 48)
-            .background(TutorialPalette.surface, in: RoundedRectangle(cornerRadius: 13))
+        }
+        .padding(12)
+        .background(TutorialPalette.surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func appearanceOption(_ kind: CharaAppearanceKind, character: TutorialCharacter) -> some View {
+        let isSelected = yuiAppearance == kind
+        return Button {
+            yuiAppearance = kind
+        } label: {
+            VStack(spacing: 0) {
+                TutorialPortrait(character: character, appearance: kind)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 96)
+                    .background((kind == .vrm ? Color.brand : Color.orange).opacity(0.13))
+                    .accessibilityHidden(true)
+                HStack(spacing: 6) {
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .symbolRenderingMode(.palette)
+                        .foregroundStyle(isSelected ? Color.brand : Color.secondary, Color(.systemBackground))
+                        .accessibilityHidden(true)
+                    Text(kind.displayName)
+                        .font(.subheadline.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity, minHeight: 40)
+            }
+            .background(isSelected ? Color.brand.opacity(0.12) : Color.clear)
+            .clipShape(.rect(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(isSelected ? Color.brand : .secondary.opacity(0.25), lineWidth: isSelected ? 2 : 1)
+            }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "tutorial-appearance"))
-        .accessibilityValue(yuiAppearance.displayName)
-        .accessibilityIdentifier("tutorial-appearance-picker")
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tutorial-appearance-card-\(kind.rawValue)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func characterGrid(_ characters: ArraySlice<TutorialCharacter>, columnCount: Int) -> some View {
@@ -135,7 +149,7 @@ struct TutorialCharaListView: View {
     private func card(for character: TutorialCharacter) -> some View {
         let isSelected = selection?.id == character.id
         return VStack(alignment: .leading, spacing: 0) {
-            TutorialPortrait(character: character, appearance: isSelected && character.offersAppearanceChoice ? yuiAppearance : nil)
+            TutorialPortrait(character: character, useIllustration: true, appearance: isSelected && character.offersAppearanceChoice ? yuiAppearance : nil, usePortrait: true)
                 .frame(maxWidth: .infinity)
                 .frame(height: 132)
                 .background(Color.brand.opacity(0.14))

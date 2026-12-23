@@ -32,7 +32,7 @@ struct CharaProfileView: View {
                         get: { viewState.selectedAppearance?.kind ?? .illustration },
                         set: { viewState.selectAppearance(kind: $0) }
                     )) {
-                        ForEach(chara.appearances.map(\.kind), id: \.self) { kind in
+                        ForEach(CharaAppearanceKind.displayOrder.filter { kind in chara.appearances.contains { $0.kind == kind } }, id: \.self) { kind in
                             Text(kind.displayName)
                                 .tag(kind)
                         }

@@ -7,7 +7,7 @@ struct TutorialHolderView: View {
 
     @State private var step: Step = .introduction
     @State private var selectedCharacter: TutorialCharacter?
-    @State private var yuiAppearance: CharaAppearanceKind = .vrm
+    @State private var yuiAppearance: CharaAppearanceKind?
     @State private var characters: [TutorialCharacter]?
     @State private var isAgeConfirmed = false
     @State private var weatherRegion = UserDefaultsRepository().getWeatherRegion()
