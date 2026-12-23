@@ -32,7 +32,7 @@ struct SubscriptionCardView: View {
     SubscriptionCardView(
         title: "特典１: アラーム数上限アップ",
         systemImageName: "alarm.waves.left.and.right",
-        description: "アラームを10個まで設定することができます"
+        description: "アラームを3個まで設定することができます"
     )
     .padding()
     .background(Color(.systemGroupedBackground))

@@ -12,7 +12,8 @@ import (
 )
 
 const (
-	MaxUsersAlarm = 10
+	// MaxUsersAlarm は 1 人が作れるアラームの数。プレミアムの上限（iOS の maxPremiumAlarms）と同じ
+	MaxUsersAlarm = 3
 )
 
 type Alarm struct {
@@ -39,8 +40,8 @@ func (a *Alarm) AddAlarm(input input.AddAlarm) error {
 		return err
 	}
 
-	// 件数が多い場合はエラーを吐く
-	if len(list) > MaxUsersAlarm {
+	// すでに上限まであれば、もう作れない
+	if len(list) >= MaxUsersAlarm {
 		return errors.New(common.ErrorTooManyAlarms)
 	}
 
