@@ -70,6 +70,7 @@ const emptySettings: CharaSettings = {
   profiles: [],
   displayOrder: 0,
   preset: false,
+  portraitFileName: "",
   appearanceType: "illustration",
   vrmFileName: "",
   conversationType: "none",
@@ -91,6 +92,7 @@ function toSettings(chara: Chara): CharaSettings {
     profiles: chara.profiles,
     displayOrder: chara.displayOrder,
     preset: chara.preset ?? false,
+    portraitFileName: chara.portraitFileName ?? "",
     appearanceType: chara.appearanceType,
     vrmFileName: chara.vrmFileName,
     conversationType: chara.conversationType,
@@ -300,6 +302,9 @@ function CharaForm({
   const vrmFiles = (files?.files ?? [])
     .map((f) => f.fileName)
     .filter((name) => name.toLowerCase().endsWith(".vrm"));
+  const imageFiles = (files?.files ?? [])
+    .map((f) => f.fileName)
+    .filter((name) => /\.(png|webp|jpe?g)$/i.test(name));
 
   const set = <K extends keyof CharaSettings>(key: K, value: CharaSettings[K]) =>
     setSettings((prev) => ({ ...prev, [key]: value }));
@@ -408,6 +413,42 @@ function CharaForm({
           profiles={settings.profiles}
           onChange={(profiles) => set("profiles", profiles)}
         />
+      </Field>
+
+      <Field label="カードの絵">
+        <div className="flex items-start gap-3">
+          {settings.portraitFileName && files?.baseURL && imageFiles.includes(settings.portraitFileName) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`${files.baseURL}/${chara!.charaID}/${settings.portraitFileName}`}
+              alt=""
+              className="h-20 w-20 shrink-0 rounded-md border bg-muted object-contain"
+            />
+          )}
+          <div className="w-full space-y-1">
+            <select
+              className={`${inputClass} font-mono`}
+              value={settings.portraitFileName}
+              disabled={isNew}
+              onChange={(e) => set("portraitFileName", e.target.value)}
+            >
+              <option value="">なし（アプリは立ち絵を使う）</option>
+              {settings.portraitFileName && !imageFiles.includes(settings.portraitFileName) && (
+                <option value={settings.portraitFileName}>
+                  {settings.portraitFileName}（ファイルがありません）
+                </option>
+              )}
+              {imageFiles.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-muted-foreground">
+              キャラ選びのカードに出す、背景が透けた上半身か顔の画像。リソースタブで上げて選ぶ
+            </p>
+          </div>
+        </div>
       </Field>
 
       <Section title="見た目（複数持てる）">

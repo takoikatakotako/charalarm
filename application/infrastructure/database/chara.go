@@ -19,6 +19,9 @@ type Chara struct {
 	// DisplayOrder は一覧の表示順 (昇順)。
 	DisplayOrder int `dynamodbav:"displayOrder"`
 
+	// PortraitFileName はキャラ選びのカードに出す絵 (背景が透けた上半身か顔) のファイル名。空ならアプリが立ち絵を使う。
+	PortraitFileName string `dynamodbav:"portraitFileName"`
+
 	// Preset は「自分のキャラ」の土台になるキャラ (置き換え用キャラ)。ふつうのキャラ一覧やランダムのアラームには出さず、
 	// /chara/presets で返す。ユーザーは見た目・名前・性格・会話の声を端末で選ぶ。
 	// 性格と声の設定は会話のリクエストにだけ付ける。未指定の声と録音ボイスはこのキャラの設定を使う。

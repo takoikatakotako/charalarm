@@ -8,6 +8,7 @@ struct Chara: Identifiable, Hashable, Equatable {
         updatedAt = charaResponse.updatedAt
         name = charaResponse.name
         description = charaResponse.description
+        portraitImageURL = charaResponse.portraitImageURL
         profiles = charaResponse.profiles.map { CharaProfile(title: $0.title, name: $0.name, url: $0.url) }
         resources = charaResponse.resources.map { CharaResource(fileURL: $0.fileURL) }
         expressions = charaResponse.expressions.mapValues { CharaExpression(imageFileURLs: $0.imageFileURLs, voiceFileURLs: $0.voiceFileURLs) }
@@ -43,6 +44,8 @@ struct Chara: Identifiable, Hashable, Equatable {
     let updatedAt: String
     let name: String
     let description: String
+    /// キャラ選びのカードに出す絵（背景が透けた上半身か顔）。無ければ立ち絵を使う。
+    let portraitImageURL: URL?
     let profiles: [CharaProfile]
     let resources: [CharaResource]
     let expressions: [String: CharaExpression]
@@ -81,6 +84,9 @@ struct Chara: Identifiable, Hashable, Equatable {
 enum CharaAppearanceKind: String {
     case illustration
     case vrm
+
+    /// 見た目を並べて見せるときの順番（イラストが左）。API の appearances の順番は「先頭が既定」の意味なので使わない。
+    static let displayOrder: [CharaAppearanceKind] = [.illustration, .vrm]
 
     var displayName: String {
         switch self {

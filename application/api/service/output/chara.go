@@ -3,16 +3,18 @@ package output
 import "github.com/takoikatakotako/charalarm/infrastructure/database"
 
 type Chara struct {
-	CharaID     string                     `json:"charaID"`
-	Enable      bool                       `json:"enable"`
-	Name        string                     `json:"name"`
-	CreatedAt   string                     `json:"createdAt"`
-	UpdatedAt   string                     `json:"updatedAt"`
-	Description string                     `json:"description"`
-	Profiles    []CharaProfile             `json:"profiles"`
-	Resources   []CharaResource            `json:"resources"`
-	Expression  map[string]CharaExpression `json:"expressions"`
-	Calls       []CharaCall                `json:"calls"`
+	CharaID     string `json:"charaID"`
+	Enable      bool   `json:"enable"`
+	Name        string `json:"name"`
+	CreatedAt   string `json:"createdAt"`
+	UpdatedAt   string `json:"updatedAt"`
+	Description string `json:"description"`
+	// PortraitImageURL はキャラ選びのカードに出す絵 (背景が透けた上半身か顔)。無いキャラは空で、アプリは立ち絵を使う
+	PortraitImageURL string                     `json:"portraitImageURL,omitempty"`
+	Profiles         []CharaProfile             `json:"profiles"`
+	Resources        []CharaResource            `json:"resources"`
+	Expression       map[string]CharaExpression `json:"expressions"`
+	Calls            []CharaCall                `json:"calls"`
 	// Appearance は既定の見た目 (古いアプリ用)。Appearances は選べる見た目で、先頭が既定。
 	Appearance  CharaAppearance   `json:"appearance"`
 	Appearances []CharaAppearance `json:"appearances"`

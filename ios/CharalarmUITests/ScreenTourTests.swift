@@ -330,7 +330,7 @@ final class ScreenTourTests: XCTestCase {
         snap("tutorial-characters")
         XCTAssertFalse(app.buttons["tutorial-confirm-character"].isEnabled)
         shiori.tap()
-        XCTAssertFalse(app.buttons["tutorial-appearance-picker"].exists)
+        XCTAssertFalse(app.buttons["tutorial-appearance-card-vrm"].exists)
         require(app.buttons["tutorial-confirm-character"], "選んだキャラの確認").tap()
 
         let accept = require(app.buttons["tutorial-accept"], "プライバシーの確認")
@@ -375,28 +375,19 @@ final class ScreenTourTests: XCTestCase {
         app.launchArguments.append("--ui-test-tutorial")
         app.launch()
         require(app.buttons["tutorial-start"], "チュートリアルの冒頭").tap()
-        require(app.buttons["tutorial-character-com.senpu-ki-soft.momiji"], "アラーム専用キャラの選択肢", timeout: 30).tap()
-        let listen = require(app.buttons["tutorial-confirm-character"], "録音ボイスの体験へ")
-        XCTAssertEqual(listen.label, "このキャラの声を聞く")
-        require(app.buttons["tutorial-character-com.charalarm.yui"], "結衣の選択肢").tap()
+        require(app.buttons["tutorial-character-com.charalarm.yui"], "結衣の選択肢", timeout: 30).tap()
 
-        let appearance = require(app.buttons["tutorial-appearance-picker"], "見た目の変更")
-        XCTAssertEqual(appearance.value as? String, "3D")
-        appearance.tap()
-        require(app.staticTexts["tutorial-appearance-dialog-title"], "見比べカード")
+        // 結衣を選んでも見た目は決まっていないので、選ぶまで先に進めない。
+        let vrm = require(app.buttons["tutorial-appearance-card-vrm"], "3D の選択肢")
+        let illustration = require(app.buttons["tutorial-appearance-card-illustration"], "イラストの選択肢")
+        XCTAssertFalse(vrm.isSelected)
+        XCTAssertFalse(illustration.isSelected)
+        XCTAssertFalse(app.buttons["tutorial-confirm-character"].isEnabled)
         snap("tutorial-yui-appearance-comparison")
 
-        let illustration = require(app.buttons["tutorial-appearance-card-illustration"], "イラストのカード")
         illustration.tap()
-        require(app.buttons["tutorial-cancel-appearance"], "キャンセル").tap()
-        XCTAssertEqual(appearance.value as? String, "3D")
-
-        appearance.tap()
-        illustration.tap()
-        let confirmAppearance = require(app.buttons["tutorial-confirm-appearance"], "見た目の確定")
-        XCTAssertEqual(confirmAppearance.label, "これにする")
-        confirmAppearance.tap()
-        XCTAssertEqual(appearance.value as? String, "イラスト")
+        XCTAssertTrue(illustration.isSelected)
+        XCTAssertFalse(vrm.isSelected)
         snap("tutorial-yui-illustration-selected")
 
         let startCall = require(app.buttons["tutorial-confirm-character"], "キャラ選択の確定")
@@ -417,6 +408,11 @@ final class ScreenTourTests: XCTestCase {
 
         require(app.buttons["tutorial-character-com.charalarm.yui"], "キャラクター選択", timeout: 30).tap()
         snap("02-tutorial-character")
+        // 結衣に見た目が二つあるときは、選ぶまで確定できない。今までどおり 3D で進める
+        let vrmCard = app.buttons["tutorial-appearance-card-vrm"]
+        if vrmCard.waitForExistence(timeout: 5) {
+            vrmCard.tap()
+        }
         app.buttons["tutorial-confirm-character"].tap()
 
         let accept = require(app.buttons["tutorial-accept"], "プライバシーの確認")

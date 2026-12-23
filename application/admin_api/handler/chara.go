@@ -40,6 +40,8 @@ type charaSettingsJSON struct {
 	DisplayOrder int                `json:"displayOrder"`
 	// Preset は「自分のキャラ」の土台になるキャラか (ふつうのキャラ一覧には出ない)
 	Preset bool `json:"preset"`
+	// PortraitFileName はキャラ選びのカードに出す絵 (背景が透けた上半身か顔)。リソースに上げた画像のファイル名
+	PortraitFileName string `json:"portraitFileName"`
 	// 見た目のタイプ: "illustration" / "vrm"
 	AppearanceType string `json:"appearanceType"`
 	VRMFileName    string `json:"vrmFileName"`
@@ -159,6 +161,7 @@ func toCharaSettings(req charaSettingsJSON) output.CharaSettings {
 		Profiles:                profiles,
 		DisplayOrder:            req.DisplayOrder,
 		Preset:                  req.Preset,
+		PortraitFileName:        req.PortraitFileName,
 		AppearanceType:          req.AppearanceType,
 		VRMFileName:             req.VRMFileName,
 		VRMSettings:             req.VRMSettings,
@@ -207,6 +210,7 @@ func toCharaResponse(c output.Chara) charaResponse {
 			Profiles:                profiles,
 			DisplayOrder:            s.DisplayOrder,
 			Preset:                  s.Preset,
+			PortraitFileName:        s.PortraitFileName,
 			AppearanceType:          s.AppearanceType,
 			VRMFileName:             s.VRMFileName,
 			VRMSettings:             s.VRMSettings,

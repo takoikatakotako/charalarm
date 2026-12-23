@@ -165,6 +165,7 @@ func applyCharaSettings(chara *database.Chara, settings output.CharaSettings) {
 	}
 	chara.DisplayOrder = settings.DisplayOrder
 	chara.Preset = settings.Preset
+	chara.PortraitFileName = settings.PortraitFileName
 	chara.AppearanceType = settings.AppearanceType
 	chara.VRMFileName = settings.VRMFileName
 	chara.VRMSettings = settings.VRMSettings
@@ -213,6 +214,7 @@ func toCharaOutput(c database.Chara) output.Chara {
 			Profiles:                profiles,
 			DisplayOrder:            c.DisplayOrder,
 			Preset:                  c.Preset,
+			PortraitFileName:        c.PortraitFileName,
 			AppearanceType:          c.AppearanceTypeOf(),
 			VRMFileName:             c.VRMFileName,
 			VRMSettings:             c.VRMSettings,

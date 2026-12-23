@@ -44,6 +44,8 @@ struct TutorialPortrait: View {
     let character: TutorialCharacter
     var useIllustration = false
     var appearance: CharaAppearanceKind?
+    /// キャラ選びのカード用の絵（サーバの portraitImageURL）を出す。見た目を選んだときはその見た目の絵を出す。
+    var usePortrait = false
 
     private var localImage: Image? {
         Self.bundledArt(charaID: character.id, appearance: appearance)
@@ -65,8 +67,18 @@ struct TutorialPortrait: View {
         return UIImage(contentsOfFile: url.path)
     }()
 
+    /// カードの絵が読めなかったら、立ち絵に切り替える。
+    @State private var portraitFailed = false
+
     var body: some View {
-        if useIllustration || appearance != nil, let localImage {
+        if usePortrait, appearance == nil, !portraitFailed, let portraitURL = character.chara?.portraitImageURL {
+            WebImage(url: portraitURL) { image in
+                image.resizable().scaledToFit()
+            } placeholder: {
+                (localImage ?? Image(.characterPlaceholder)).resizable().scaledToFit()
+            }
+            .onFailure { _ in portraitFailed = true }
+        } else if useIllustration || appearance != nil, let localImage {
             localImage.resizable().scaledToFit()
         } else {
             WebImage(url: useIllustration ? character.illustrationURL : character.thumbnailURL) { image in

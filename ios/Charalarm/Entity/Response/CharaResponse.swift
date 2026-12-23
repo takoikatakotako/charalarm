@@ -7,6 +7,8 @@ struct CharaResponse: Response {
     let updatedAt: String
     let name: String
     let description: String
+    /// キャラ選びのカードに出す絵（背景が透けた上半身か顔）。登録していないキャラと古いサーバは返さない。
+    let portraitImageURL: URL?
     let profiles: [CharaProfileResponse]
     let resources: [CharaResourceResponse]
     let expressions: [String: CharaExpressionResponse]

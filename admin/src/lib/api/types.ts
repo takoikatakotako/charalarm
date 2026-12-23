@@ -87,6 +87,8 @@ export interface CharaSettings {
   displayOrder: number;
   /** 「自分のキャラ」の土台になるキャラ（ふつうのキャラ一覧には出さない） */
   preset: boolean;
+  /** キャラ選びのカードに出す絵（背景が透けた上半身か顔）。リソースに上げた画像のファイル名。空ならアプリが立ち絵を使う */
+  portraitFileName: string;
   appearanceType: AppearanceType;
   vrmFileName: string;
   conversationType: ConversationType;
