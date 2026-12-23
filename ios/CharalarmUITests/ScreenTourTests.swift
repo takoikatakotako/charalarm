@@ -312,6 +312,13 @@ final class ScreenTourTests: XCTestCase {
         require(app.buttons["ニュース"], "ホーム（2回目）").tap()
         require(app.segmentedControls.buttons["話題"], "お知らせ（2回目）").tap()
         require(app.buttons["まとめて読んでもらう"], "話題のニュース（2回目）").tap()
+        // チュートリアルを通らずに始まったとき（キーチェーンに前のアカウントが残っている）は、年齢の確認が先に出る
+        let ageCheck = app.buttons["age-confirmation-check"].firstMatch
+        if ageCheck.waitForExistence(timeout: 5) {
+            snap("16b-age-confirmation")
+            ageCheck.tap()
+            app.buttons["age-confirmation-start"].firstMatch.tap()
+        }
         require(app.alerts["広告を見て使いますか？"], "リワード広告の確認")
         snap("17-rewarded-prompt")
         app.alerts.buttons["キャンセル"].tap()
@@ -445,9 +452,14 @@ final class ScreenTourTests: XCTestCase {
         require(app.buttons["tutorial-allow-notifications"], "通知の案内")
         snap("08-tutorial-notifications")
         app.buttons["tutorial-allow-notifications"].tap()
-        // アプリに触ると iOS の許可ダイアログを処理する割り込み監視が動く
-        sleep(2)
-        app.tap()
+        // 通知の許可のダイアログは、登録が終わってから出る（割り込み監視では拾えないことがある）。
+        // 登録に時間がかかってもいいよう、ホームと同じだけ待ち、ダイアログが出たら SpringBoard で直接押す。
+        // すでに通知を許可している端末ではダイアログは出ず、そのままホームになる
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allowButtons = ["許可", "Allow"].map { springboard.buttons[$0].firstMatch }
+        let home = app.buttons["キャラ"].firstMatch
+        XCTAssertTrue(waitForAny(allowButtons + [home], timeout: 60), "通知の許可もホームも出ませんでした")
+        allowButtons.first { $0.exists }?.tap()
     }
 
     private func continueThroughTracking() {
