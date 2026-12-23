@@ -284,16 +284,29 @@ func (a *AWS) updateUserIOSPlatformInfo(userID string, fields map[string]string)
 		return err
 	}
 
-	// 中の項目を SET するには iosPlatformInfo が要る。古いレコードで無ければ、先に空のものを作る
-	if err := a.ensureUserIOSPlatformInfo(client, userID); err != nil {
+	// ふつうは 1 回で書く。中の項目を SET するには iosPlatformInfo が要るので、それも条件に入れる
+	err = a.setUserIOSPlatformInfoFields(client, userID, fields)
+	var conditionFailed *types.ConditionalCheckFailedException
+	if !errors.As(err, &conditionFailed) {
 		return err
 	}
 
+	// 条件に合わなかったとき（iosPlatformInfo の無い古いレコードか、ユーザーがいない）だけ、空の iosPlatformInfo を作ってやり直す。
+	// ユーザーがいなければ、作らずにもう一度条件に合わずエラーになる
+	if err := a.ensureUserIOSPlatformInfo(client, userID); err != nil {
+		return err
+	}
+	return a.setUserIOSPlatformInfoFields(client, userID, fields)
+}
+
+// setUserIOSPlatformInfoFields は、ユーザーがいて iosPlatformInfo があるときだけ、中の項目を書き換える
+func (a *AWS) setUserIOSPlatformInfoFields(client *dynamodb.Client, userID string, fields map[string]string) error {
 	update := expression.UpdateBuilder{}
 	for name, value := range fields {
 		update = update.Set(expression.Name("iosPlatformInfo."+name), expression.Value(value))
 	}
-	condition := expression.AttributeExists(expression.Name(database.UserTableUserId))
+	condition := expression.AttributeExists(expression.Name(database.UserTableUserId)).And(
+		expression.AttributeExists(expression.Name("iosPlatformInfo")))
 	expr, err := expression.NewBuilder().WithUpdate(update).WithCondition(condition).Build()
 	if err != nil {
 		return err
