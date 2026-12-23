@@ -284,6 +284,11 @@ func (a *AWS) updateUserIOSPlatformInfo(userID string, fields map[string]string)
 		return err
 	}
 
+	// 中の項目を SET するには iosPlatformInfo が要る。古いレコードで無ければ、先に空のものを作る
+	if err := a.ensureUserIOSPlatformInfo(client, userID); err != nil {
+		return err
+	}
+
 	update := expression.UpdateBuilder{}
 	for name, value := range fields {
 		update = update.Set(expression.Name("iosPlatformInfo."+name), expression.Value(value))
@@ -304,5 +309,38 @@ func (a *AWS) updateUserIOSPlatformInfo(userID string, fields map[string]string)
 		UpdateExpression:          expr.Update(),
 		ConditionExpression:       expr.Condition(),
 	})
+	return err
+}
+
+// ensureUserIOSPlatformInfo は、ユーザーがいて iosPlatformInfo が無いときだけ、空の iosPlatformInfo を作る。
+// ほかの項目 (premiumPlanEventAt など) には触らない
+func (a *AWS) ensureUserIOSPlatformInfo(client *dynamodb.Client, userID string) error {
+	emptyInfo, err := attributevalue.Marshal(database.UserIOSPlatformInfo{})
+	if err != nil {
+		return err
+	}
+	info := expression.Name("iosPlatformInfo")
+	update := expression.UpdateBuilder{}.Set(info, expression.Value(emptyInfo))
+	condition := expression.AttributeExists(expression.Name(database.UserTableUserId)).And(expression.AttributeNotExists(info))
+	expr, err := expression.NewBuilder().WithUpdate(update).WithCondition(condition).Build()
+	if err != nil {
+		return err
+	}
+
+	_, err = client.UpdateItem(context.Background(), &dynamodb.UpdateItemInput{
+		TableName: aws.String(database.UserTableName),
+		Key: map[string]types.AttributeValue{
+			database.UserTableUserId: &types.AttributeValueMemberS{Value: userID},
+		},
+		ExpressionAttributeNames:  expr.Names(),
+		ExpressionAttributeValues: expr.Values(),
+		UpdateExpression:          expr.Update(),
+		ConditionExpression:       expr.Condition(),
+	})
+	// すでにある (ふつうの場合)、またはユーザーがいない (このあとの書き換えでエラーになる) なら何もしない
+	var conditionFailed *types.ConditionalCheckFailedException
+	if errors.As(err, &conditionFailed) {
+		return nil
+	}
 	return err
 }
