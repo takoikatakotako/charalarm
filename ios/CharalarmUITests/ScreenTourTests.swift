@@ -452,12 +452,14 @@ final class ScreenTourTests: XCTestCase {
         require(app.buttons["tutorial-allow-notifications"], "通知の案内")
         snap("08-tutorial-notifications")
         app.buttons["tutorial-allow-notifications"].tap()
-        // 通知の許可のダイアログは割り込み監視では拾えないことがあるので、SpringBoard で直接押す
+        // 通知の許可のダイアログは、登録が終わってから出る（割り込み監視では拾えないことがある）。
+        // 登録に時間がかかってもいいよう、ホームと同じだけ待ち、ダイアログが出たら SpringBoard で直接押す。
+        // すでに通知を許可している端末ではダイアログは出ず、そのままホームになる
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.buttons["許可"].firstMatch
-        if allow.waitForExistence(timeout: 10) {
-            allow.tap()
-        }
+        let allowButtons = ["許可", "Allow"].map { springboard.buttons[$0].firstMatch }
+        let home = app.buttons["キャラ"].firstMatch
+        XCTAssertTrue(waitForAny(allowButtons + [home], timeout: 60), "通知の許可もホームも出ませんでした")
+        allowButtons.first { $0.exists }?.tap()
     }
 
     private func continueThroughTracking() {
