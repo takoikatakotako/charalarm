@@ -137,7 +137,7 @@ DynamoDB のテーブルと項目です。正は `application/infrastructure/dat
   "charaID": "com.charalarm.yui",
   "lineID": "{UUID}",
   "text": "{String}",
-  "voiceFileName": "tap-{lineID}.wav",
+  "voiceFileName": "tap-{lineID}-{hash8}.wav",
   "theme": "morning",
   "language": "ja",
   "when": { "dates": ["12-25"], "hours": [22, 5], "weekdays": [0, 6] }

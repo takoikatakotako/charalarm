@@ -76,9 +76,8 @@ func main() {
 	// キャラのリソースは S3 に置き、CloudFront で配る
 	// タップのセリフの下書き (Gemini の LLM) とボイス (Gemini TTS)。Vertex AI の設定がなければ作れない
 	tapLineService := service.CharaTapLine{
-		AWS:            awsRepository,
-		Bucket:         os.Getenv("RESOURCE_BUCKET_NAME"),
-		DistributionID: os.Getenv("RESOURCE_DISTRIBUTION_ID"),
+		AWS:    awsRepository,
+		Bucket: os.Getenv("RESOURCE_BUCKET_NAME"),
 	}
 	gcpEnv := environment.LoadGCPEnvironment()
 	if gcpEnv.Project != "" {
