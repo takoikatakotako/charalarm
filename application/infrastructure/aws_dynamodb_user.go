@@ -259,3 +259,50 @@ func (a *AWS) UpdateUserPremiumPlanIfNewer(userID string, enablePremiumPlan bool
 	}
 	return true, nil
 }
+
+// UpdateUserIOSPushToken はお知らせ用の Push トークンだけを書き換える。
+// 項目を丸ごと書き直す (PutItem) と、ほかで書いた項目 (premiumPlanEventAt など) を消したり、同時に書いたプレミアムを古い値に戻したりするため。
+func (a *AWS) UpdateUserIOSPushToken(userID string, pushToken string, snsEndpoint string) error {
+	return a.updateUserIOSPlatformInfo(userID, map[string]string{
+		"pushToken":            pushToken,
+		"pushTokenSNSEndpoint": snsEndpoint,
+	})
+}
+
+// UpdateUserIOSVoIPPushToken は電話用 (VoIP) の Push トークンだけを書き換える。
+func (a *AWS) UpdateUserIOSVoIPPushToken(userID string, voIPPushToken string, snsEndpoint string) error {
+	return a.updateUserIOSPlatformInfo(userID, map[string]string{
+		"voIPPushToken":            voIPPushToken,
+		"voIPPushTokenSNSEndpoint": snsEndpoint,
+	})
+}
+
+// updateUserIOSPlatformInfo は iosPlatformInfo の中の項目だけを書き換える。ユーザーがいなければ作らずにエラーを返す
+func (a *AWS) updateUserIOSPlatformInfo(userID string, fields map[string]string) error {
+	client, err := a.createDynamoDBClient()
+	if err != nil {
+		return err
+	}
+
+	update := expression.UpdateBuilder{}
+	for name, value := range fields {
+		update = update.Set(expression.Name("iosPlatformInfo."+name), expression.Value(value))
+	}
+	condition := expression.AttributeExists(expression.Name(database.UserTableUserId))
+	expr, err := expression.NewBuilder().WithUpdate(update).WithCondition(condition).Build()
+	if err != nil {
+		return err
+	}
+
+	_, err = client.UpdateItem(context.Background(), &dynamodb.UpdateItemInput{
+		TableName: aws.String(database.UserTableName),
+		Key: map[string]types.AttributeValue{
+			database.UserTableUserId: &types.AttributeValueMemberS{Value: userID},
+		},
+		ExpressionAttributeNames:  expr.Names(),
+		ExpressionAttributeValues: expr.Values(),
+		UpdateExpression:          expr.Update(),
+		ConditionExpression:       expr.Condition(),
+	})
+	return err
+}

@@ -159,3 +159,40 @@ func createUser(userID string, authToken string) database.User {
 	}
 	return user
 }
+
+// Push トークンを書き換えても、ほかの項目 (プレミアムとそのイベントの時刻) は残る
+func TestDynamoDBRepository_UpdateUserPushTokenKeepsPremiumPlanEventAt(t *testing.T) {
+	repository := AWS{Profile: "local"}
+	userID := uuid.New().String()
+	assert.NoError(t, repository.InsertUser(createUser(userID, uuid.New().String())))
+
+	written, err := repository.UpdateUserPremiumPlanIfNewer(userID, true, 2000)
+	assert.NoError(t, err)
+	assert.True(t, written)
+
+	assert.NoError(t, repository.UpdateUserIOSPushToken(userID, "push-token", "push-endpoint"))
+	assert.NoError(t, repository.UpdateUserIOSVoIPPushToken(userID, "voip-token", "voip-endpoint"))
+
+	user, err := repository.GetUser(userID)
+	assert.NoError(t, err)
+	assert.True(t, user.PremiumPlan)
+	assert.Equal(t, "push-token", user.IOSPlatformInfo.PushToken)
+	assert.Equal(t, "push-endpoint", user.IOSPlatformInfo.PushTokenSNSEndpoint)
+	assert.Equal(t, "voip-token", user.IOSPlatformInfo.VoIPPushToken)
+	assert.Equal(t, "voip-endpoint", user.IOSPlatformInfo.VoIPPushTokenSNSEndpoint)
+
+	// イベントの時刻が残っていれば、古いイベントでは書き換わらない
+	written, err = repository.UpdateUserPremiumPlanIfNewer(userID, false, 1000)
+	assert.NoError(t, err)
+	assert.False(t, written)
+}
+
+// いないユーザーの Push トークンは書かない (項目を作らない)
+func TestDynamoDBRepository_UpdateUserPushTokenNoUser(t *testing.T) {
+	repository := AWS{Profile: "local"}
+	userID := uuid.New().String()
+	assert.Error(t, repository.UpdateUserIOSPushToken(userID, "push-token", "push-endpoint"))
+	exists, err := repository.IsExistUser(userID)
+	assert.NoError(t, err)
+	assert.False(t, exists)
+}
