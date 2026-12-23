@@ -14,12 +14,12 @@
 | はじめての 7 日 | 2 倍（6 回ぶん） | 2 倍（20 回ぶん） |
 | 広告を見たら | 1 回ごとに +1 回ぶん（1 日 3 回まで） | 広告は出ない |
 | 広告 | 設定・アラーム一覧のバナー、今日の予定・ニュースのリワード | なし |
-| アラームの数 | 1 | 10 |
+| アラームの数 | 1 | 3 |
 
 - 数はサーバの環境変数で変えられる（`CHARALARM_DAILY_CALLS` 3、`CHARALARM_PREMIUM_DAILY_CALLS` 10、`CHARALARM_CALL_CHAT` 6、`CHARALARM_CALL_TTS_CHARS` 400、`CHARALARM_NEW_USER_DAYS` 7、`CHARALARM_NEW_USER_MULTIPLIER` 2、`CHARALARM_AD_REWARD_CALLS` 1、`CHARALARM_MAX_AD_REWARDS` 3）
 - アプリはトップの電話のボタンに、今日のおしゃべりの残り（「あと○回」）を出す。尽きたら「電話」「今日の予定」を押したとき、または会話で使い切って戻ったときに、「広告を見る」「プレミアムプラン」を出す
 - 尽きたあとに話しかけると、サーバは 429 を返し、キャラが「今日はたくさんお話ししたので、続きはまた明日」と言って終える
-- アラームの数はアプリだけで確かめる（`AlarmListViewState`）
+- アラームの数はアプリで確かめる（`AlarmListViewState`）。サーバも 3 つまでに抑える（`MaxUsersAlarm`）が、GSI で数えるので、ほぼ同時に追加すると 4 つ目ができることがある。害が小さいので許している（無料の 1 つはアプリだけで確かめる）
 
 ### 広告で増やす仕組み
 
