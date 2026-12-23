@@ -21,16 +21,16 @@ import Foundation
     /// 広告を出すか（プレミアムでない）。画面を出したときに読み直す（購入したあとに古いまま出さない）(#376)
     private(set) var isShowingADs = !UserDefaultsRepository().getEnablePremiumPlan()
 
-    /// 作れるアラームの数。無料は1つ、プレミアムは10まで
+    /// 作れるアラームの数。無料は1つ、プレミアムは3つまで。変えるときはサーバの MaxUsersAlarm と文言もそろえる
     static let maxFreeAlarms = 1
-    static let maxPremiumAlarms = 10
+    static let maxPremiumAlarms = 3
 
     func addAlarmButtonTapped() {
         let isPremium = userDefaultsRepository.getEnablePremiumPlan()
         if alarms.count < (isPremium ? Self.maxPremiumAlarms : Self.maxFreeAlarms) {
             sheet = .alarmDetailForCreate
         } else if isPremium {
-            alertMessage = String(localized: "alarm-you-can-create-up-to-ten-alarms")
+            alertMessage = String(localized: "alarm-premium-limit-reached")
         } else {
             showingPremiumPrompt = true
         }

@@ -4,6 +4,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/takoikatakotako/charalarm/api/service/input"
+	"github.com/takoikatakotako/charalarm/common"
 	"github.com/takoikatakotako/charalarm/infrastructure"
 	"testing"
 )
@@ -185,4 +186,42 @@ func TestAlarmService_AddAlarm(t *testing.T) {
 
 func TestAlarmService_AddAlarmAndGetAlarm(t *testing.T) {
 
+}
+
+// アラームは MaxUsersAlarm 個まで。上限に達したら、もう作れない
+func TestAlarmService_AddAlarm_Limit(t *testing.T) {
+	repo := infrastructure.AWS{Profile: "local"}
+	userService := User{AWS: repo}
+	alarmService := Alarm{AWS: repo}
+
+	userID := uuid.New().String()
+	authToken := uuid.New().String()
+	assert.NoError(t, userService.Signup(userID, authToken, "iOS"))
+	pushTokenService := PushToken{AWS: repo}
+	assert.NoError(t, pushTokenService.AddIOSVoipPushToken(userID, authToken, uuid.New().String()))
+
+	addAlarm := func() error {
+		return alarmService.AddAlarm(input.AddAlarm{
+			UserID:    userID,
+			AuthToken: authToken,
+			Alarm: input.Alarm{
+				AlarmID:        uuid.New().String(),
+				UserID:         userID,
+				Type:           "IOS_VOIP_PUSH_NOTIFICATION",
+				Enable:         true,
+				Name:           "Alarm Name",
+				Hour:           7,
+				Minute:         0,
+				TimeDifference: 9.0,
+				CharaID:        "charaID",
+				CharaName:      "charaName",
+				Monday:         true,
+			},
+		})
+	}
+
+	for i := 0; i < MaxUsersAlarm; i++ {
+		assert.NoError(t, addAlarm())
+	}
+	assert.EqualError(t, addAlarm(), common.ErrorTooManyAlarms)
 }

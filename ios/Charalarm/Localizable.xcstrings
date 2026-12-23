@@ -373,13 +373,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With the Premium Plan, you can create up to 10 alarms and talk with characters 10 times a day, without ads."
+            "value" : "With the Premium Plan, you can create up to 3 alarms and talk with characters 10 times a day, without ads."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プレミアムプランなら、アラームを10個まで作れます。毎日のおしゃべりも10回になり、広告もなくなります。"
+            "value" : "プレミアムプランなら、アラームを3個まで作れます。毎日のおしゃべりも10回になり、広告もなくなります。"
           }
         }
       }
@@ -553,18 +553,18 @@
         }
       }
     },
-    "alarm-you-can-create-up-to-ten-alarms" : {
+    "alarm-premium-limit-reached" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can create up to 10 alarms."
+            "value" : "You can create up to 3 alarms."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アラームは最大10個まで作成できます。"
+            "value" : "アラームは3個まで作れます。"
           }
         }
       }
@@ -4175,13 +4175,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can set up to 10 alarms."
+            "value" : "You can set up to 3 alarms."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アラームを10個まで設定することができます"
+            "value" : "アラームを3個まで設定することができます"
           }
         }
       }
