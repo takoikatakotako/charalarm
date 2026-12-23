@@ -259,3 +259,101 @@ func (a *AWS) UpdateUserPremiumPlanIfNewer(userID string, enablePremiumPlan bool
 	}
 	return true, nil
 }
+
+// UpdateUserIOSPushToken はお知らせ用の Push トークンだけを書き換える。
+// 項目を丸ごと書き直す (PutItem) と、ほかで書いた項目 (premiumPlanEventAt など) を消したり、同時に書いたプレミアムを古い値に戻したりするため。
+func (a *AWS) UpdateUserIOSPushToken(userID string, pushToken string, snsEndpoint string) error {
+	return a.updateUserIOSPlatformInfo(userID, map[string]string{
+		"pushToken":            pushToken,
+		"pushTokenSNSEndpoint": snsEndpoint,
+	})
+}
+
+// UpdateUserIOSVoIPPushToken は電話用 (VoIP) の Push トークンだけを書き換える。
+func (a *AWS) UpdateUserIOSVoIPPushToken(userID string, voIPPushToken string, snsEndpoint string) error {
+	return a.updateUserIOSPlatformInfo(userID, map[string]string{
+		"voIPPushToken":            voIPPushToken,
+		"voIPPushTokenSNSEndpoint": snsEndpoint,
+	})
+}
+
+// updateUserIOSPlatformInfo は iosPlatformInfo の中の項目だけを書き換える。ユーザーがいなければ作らずにエラーを返す
+func (a *AWS) updateUserIOSPlatformInfo(userID string, fields map[string]string) error {
+	client, err := a.createDynamoDBClient()
+	if err != nil {
+		return err
+	}
+
+	// ふつうは 1 回で書く。中の項目を SET するには iosPlatformInfo が要るので、それも条件に入れる
+	err = a.setUserIOSPlatformInfoFields(client, userID, fields)
+	var conditionFailed *types.ConditionalCheckFailedException
+	if !errors.As(err, &conditionFailed) {
+		return err
+	}
+
+	// 条件に合わなかったとき（iosPlatformInfo の無い古いレコードか、ユーザーがいない）だけ、空の iosPlatformInfo を作ってやり直す。
+	// ユーザーがいなければ、作らずにもう一度条件に合わずエラーになる
+	if err := a.ensureUserIOSPlatformInfo(client, userID); err != nil {
+		return err
+	}
+	return a.setUserIOSPlatformInfoFields(client, userID, fields)
+}
+
+// setUserIOSPlatformInfoFields は、ユーザーがいて iosPlatformInfo があるときだけ、中の項目を書き換える
+func (a *AWS) setUserIOSPlatformInfoFields(client *dynamodb.Client, userID string, fields map[string]string) error {
+	update := expression.UpdateBuilder{}
+	for name, value := range fields {
+		update = update.Set(expression.Name("iosPlatformInfo."+name), expression.Value(value))
+	}
+	condition := expression.AttributeExists(expression.Name(database.UserTableUserId)).And(
+		expression.AttributeExists(expression.Name("iosPlatformInfo")))
+	expr, err := expression.NewBuilder().WithUpdate(update).WithCondition(condition).Build()
+	if err != nil {
+		return err
+	}
+
+	_, err = client.UpdateItem(context.Background(), &dynamodb.UpdateItemInput{
+		TableName: aws.String(database.UserTableName),
+		Key: map[string]types.AttributeValue{
+			database.UserTableUserId: &types.AttributeValueMemberS{Value: userID},
+		},
+		ExpressionAttributeNames:  expr.Names(),
+		ExpressionAttributeValues: expr.Values(),
+		UpdateExpression:          expr.Update(),
+		ConditionExpression:       expr.Condition(),
+	})
+	return err
+}
+
+// ensureUserIOSPlatformInfo は、ユーザーがいて iosPlatformInfo が無いときだけ、空の iosPlatformInfo を作る。
+// ほかの項目 (premiumPlanEventAt など) には触らない
+func (a *AWS) ensureUserIOSPlatformInfo(client *dynamodb.Client, userID string) error {
+	emptyInfo, err := attributevalue.Marshal(database.UserIOSPlatformInfo{})
+	if err != nil {
+		return err
+	}
+	info := expression.Name("iosPlatformInfo")
+	update := expression.UpdateBuilder{}.Set(info, expression.Value(emptyInfo))
+	condition := expression.AttributeExists(expression.Name(database.UserTableUserId)).And(expression.AttributeNotExists(info))
+	expr, err := expression.NewBuilder().WithUpdate(update).WithCondition(condition).Build()
+	if err != nil {
+		return err
+	}
+
+	_, err = client.UpdateItem(context.Background(), &dynamodb.UpdateItemInput{
+		TableName: aws.String(database.UserTableName),
+		Key: map[string]types.AttributeValue{
+			database.UserTableUserId: &types.AttributeValueMemberS{Value: userID},
+		},
+		ExpressionAttributeNames:  expr.Names(),
+		ExpressionAttributeValues: expr.Values(),
+		UpdateExpression:          expr.Update(),
+		ConditionExpression:       expr.Condition(),
+	})
+	// すでにある (ふつうの場合)、またはユーザーがいない (このあとの書き換えでエラーになる) なら何もしない
+	var conditionFailed *types.ConditionalCheckFailedException
+	if errors.As(err, &conditionFailed) {
+		return nil
+	}
+	return err
+}

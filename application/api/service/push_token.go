@@ -36,9 +36,8 @@ func (p *PushToken) AddIOSPushToken(userID string, authToken string, pushToken s
 	}
 
 	// DynamoDBに追加
-	user.IOSPlatformInfo.PushToken = pushToken
-	user.IOSPlatformInfo.PushTokenSNSEndpoint = snsEndpointArn
-	return p.AWS.InsertUser(user)
+	// トークンだけを書き換える（丸ごと書き直すと premiumPlanEventAt などが消える）
+	return p.AWS.UpdateUserIOSPushToken(userID, pushToken, snsEndpointArn)
 }
 
 func (p *PushToken) AddIOSVoipPushToken(userID string, authToken string, voIPPushToken string) error {
@@ -67,7 +66,6 @@ func (p *PushToken) AddIOSVoipPushToken(userID string, authToken string, voIPPus
 	}
 
 	// DynamoDBに追加
-	user.IOSPlatformInfo.VoIPPushToken = voIPPushToken
-	user.IOSPlatformInfo.VoIPPushTokenSNSEndpoint = snsEndpointArn
-	return p.AWS.InsertUser(user)
+	// トークンだけを書き換える（丸ごと書き直すと premiumPlanEventAt などが消える）
+	return p.AWS.UpdateUserIOSVoIPPushToken(userID, voIPPushToken, snsEndpointArn)
 }
