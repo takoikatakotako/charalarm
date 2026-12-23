@@ -67,13 +67,17 @@ struct TutorialPortrait: View {
         return UIImage(contentsOfFile: url.path)
     }()
 
+    /// カードの絵が読めなかったら、立ち絵に切り替える。
+    @State private var portraitFailed = false
+
     var body: some View {
-        if usePortrait, appearance == nil, let portraitURL = character.chara?.portraitImageURL {
+        if usePortrait, appearance == nil, !portraitFailed, let portraitURL = character.chara?.portraitImageURL {
             WebImage(url: portraitURL) { image in
                 image.resizable().scaledToFit()
             } placeholder: {
                 (localImage ?? Image(.characterPlaceholder)).resizable().scaledToFit()
             }
+            .onFailure { _ in portraitFailed = true }
         } else if useIllustration || appearance != nil, let localImage {
             localImage.resizable().scaledToFit()
         } else {

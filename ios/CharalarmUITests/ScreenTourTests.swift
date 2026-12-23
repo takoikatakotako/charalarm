@@ -408,6 +408,11 @@ final class ScreenTourTests: XCTestCase {
 
         require(app.buttons["tutorial-character-com.charalarm.yui"], "キャラクター選択", timeout: 30).tap()
         snap("02-tutorial-character")
+        // 結衣に見た目が二つあるときは、選ぶまで確定できない。今までどおり 3D で進める
+        let vrmCard = app.buttons["tutorial-appearance-card-vrm"]
+        if vrmCard.waitForExistence(timeout: 5) {
+            vrmCard.tap()
+        }
         app.buttons["tutorial-confirm-character"].tap()
 
         let accept = require(app.buttons["tutorial-accept"], "プライバシーの確認")
