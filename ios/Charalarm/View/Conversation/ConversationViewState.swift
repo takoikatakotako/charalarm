@@ -259,8 +259,10 @@ final class ConversationViewState: NSObject {
         callController.request(transaction) { [weak self] error in
             if let error = error {
                 CharalarmLogger.error("CallKit 終話に失敗", error: error)
-                // 切れていないので、もう一度「通話を終了」を押せるようにする
                 Task { @MainActor in
+                    // CallKit がもう知らない電話なら、アプリの中で終わらせる
+                    AnsweredCallStore.shared.endAfterCallKitFailure(callUUID: callUUID, error: error)
+                    // ほかの失敗は切れていないので、もう一度「通話を終了」を押せるようにする
                     self?.isEndRequested = false
                 }
             }

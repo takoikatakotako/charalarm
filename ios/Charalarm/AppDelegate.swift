@@ -31,6 +31,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         //
         model.registerDefaults()
 
+        // CallKit がもう知らない電話を「通話を終了」で閉じるときも、着信の音を止めてから終わらせる (#133)
+        AnsweredCallStore.shared.endLocally = { [model] callUUID in
+            model.endCall(callUUID: callUUID)
+        }
+
         // プッシュ通知を要求
         UIApplication.shared.registerForRemoteNotifications()
 
