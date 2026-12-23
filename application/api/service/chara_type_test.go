@@ -40,6 +40,15 @@ func TestConvertToCharaAppearance(t *testing.T) {
 	}, baseURL))
 }
 
+func TestConvertToCharaPortraitImageURL(t *testing.T) {
+	baseURL := "https://resource.example.com"
+
+	// 登録していないキャラは空 (アプリが立ち絵を使う)
+	assert.Equal(t, "", convertToCharaPortraitImageURL(database.Chara{CharaID: "com.charalarm.yui"}, baseURL))
+	assert.Equal(t, "https://resource.example.com/com.charalarm.yui/portrait.png",
+		convertToCharaPortraitImageURL(database.Chara{CharaID: "com.charalarm.yui", PortraitFileName: "portrait.png"}, baseURL))
+}
+
 func TestConvertToCharaAppearances(t *testing.T) {
 	baseURL := "https://resource.example.com"
 	vrm := output.CharaAppearance{Type: database.AppearanceTypeVRM, ModelFileURL: "https://resource.example.com/com.charalarm.shiori/shiori.vrm"}

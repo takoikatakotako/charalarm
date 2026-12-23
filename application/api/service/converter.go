@@ -189,21 +189,30 @@ func convertToCharaOutputs(databaseCharas []database.Chara, baseURL string) []ou
 // convertToCharaOutput はキャラを返す形にする。tapLines はキャラを選んだときの取得だけで渡す (一覧は nil)。
 func convertToCharaOutput(databaseChara database.Chara, baseURL string, tapLines []database.CharaTapLine) output.Chara {
 	return output.Chara{
-		CharaID:      databaseChara.CharaID,
-		Enable:       databaseChara.Enable,
-		Name:         databaseChara.Name,
-		CreatedAt:    databaseChara.CreatedAt,
-		UpdatedAt:    databaseChara.UpdatedAd,
-		Description:  databaseChara.Description,
-		Profiles:     databaseCharaProfileListToResponseCharaProfileList(databaseChara.Profiles),
-		Resources:    databaseCharaToResponseCharaResourceList(databaseChara, baseURL),
-		Expression:   databaseCharaExpressionMapToResponseCharaExpressionMap(databaseChara.Expressions, baseURL, databaseChara.CharaID),
-		Calls:        databaseCharaCallListToResponseCharaCallList(databaseChara.Calls, baseURL, databaseChara.CharaID),
-		Appearance:   convertToCharaAppearance(databaseChara, baseURL),
-		Appearances:  convertToCharaAppearances(databaseChara, baseURL),
-		TapLines:     convertToCharaTapLines(databaseChara.CharaID, tapLines, baseURL),
-		Conversation: convertToCharaConversation(databaseChara),
+		CharaID:          databaseChara.CharaID,
+		Enable:           databaseChara.Enable,
+		Name:             databaseChara.Name,
+		CreatedAt:        databaseChara.CreatedAt,
+		UpdatedAt:        databaseChara.UpdatedAd,
+		Description:      databaseChara.Description,
+		PortraitImageURL: convertToCharaPortraitImageURL(databaseChara, baseURL),
+		Profiles:         databaseCharaProfileListToResponseCharaProfileList(databaseChara.Profiles),
+		Resources:        databaseCharaToResponseCharaResourceList(databaseChara, baseURL),
+		Expression:       databaseCharaExpressionMapToResponseCharaExpressionMap(databaseChara.Expressions, baseURL, databaseChara.CharaID),
+		Calls:            databaseCharaCallListToResponseCharaCallList(databaseChara.Calls, baseURL, databaseChara.CharaID),
+		Appearance:       convertToCharaAppearance(databaseChara, baseURL),
+		Appearances:      convertToCharaAppearances(databaseChara, baseURL),
+		TapLines:         convertToCharaTapLines(databaseChara.CharaID, tapLines, baseURL),
+		Conversation:     convertToCharaConversation(databaseChara),
 	}
+}
+
+// convertToCharaPortraitImageURL はキャラ選びのカードの絵の URL を返す。登録していなければ空。
+func convertToCharaPortraitImageURL(databaseChara database.Chara, baseURL string) string {
+	if databaseChara.PortraitFileName == "" {
+		return ""
+	}
+	return createFileURL(baseURL, databaseChara.CharaID, databaseChara.PortraitFileName)
 }
 
 // convertToCharaTapLines はボイスができているタップのセリフを返す。

@@ -37,6 +37,8 @@ type CharaSettings struct {
 	DisplayOrder int
 	// Preset は「自分のキャラ」の土台になるキャラか
 	Preset bool
+	// PortraitFileName はキャラ選びのカードに出す絵 (背景が透けた上半身か顔) のファイル名
+	PortraitFileName string
 
 	// AppearanceType は "illustration" か "vrm"。vrm のときは VRMFileName を使う。
 	AppearanceType string
