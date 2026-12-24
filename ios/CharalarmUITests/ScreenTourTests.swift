@@ -191,6 +191,28 @@ final class ScreenTourTests: XCTestCase {
         snap("calendar-consent-resynced")
     }
 
+    /// キャラの紹介の動くプレビュー。見た目を切り替えて、それぞれ撮る
+    func testCharaProfilePreview() {
+        app.launch()
+        let tutorialStart = app.buttons["tutorial-start"]
+        let topCharaButton = app.buttons["キャラ"].firstMatch
+        XCTAssertTrue(waitForAny([tutorialStart, topCharaButton], timeout: 30), "チュートリアルもホームも出ませんでした")
+        if tutorialStart.exists {
+            tourTutorial()
+        }
+        require(topCharaButton, "ホーム", timeout: 60).tap()
+        require(app.navigationBars["キャラクター一覧"], "キャラ一覧")
+        require(app.cells.staticTexts["井上結衣"], "結衣の行", timeout: 20).tap()
+        require(app.buttons["このキャラにする"], "キャラの紹介")
+        for kind in ["Live2D", "3D"] {
+            require(app.segmentedControls.buttons[kind], "見た目の選択", timeout: 20).tap()
+            sleep(1)
+            snap("chara-preview-\(kind)-1")
+            sleep(2)
+            snap("chara-preview-\(kind)-2")
+        }
+    }
+
     private func openAppIconSelection() {
         require(app.navigationBars["設定"], "設定", timeout: 30)
         require(app.buttons["config-app-icon"], "設定のアプリアイコン").tap()

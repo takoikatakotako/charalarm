@@ -82,3 +82,28 @@ API キーのない環境（`CHARALARM_ELEVENLABS_API_KEY` が空）では、`ge
 - 言語は署名に入れた会話の言語を `language_code` に渡す（漢字だけの「明日」なども日本語で読む）。署名のない相づちは文から判断する。
 - 古いアプリ（署名を送らない）では、結衣も Gemini の声のまま。
 - ElevenLabs は、送った文と作った音声を標準で保存する（米国）。保存しない設定（Zero Retention Mode）は一部の Enterprise だけ。利用者向けの説明は docs/other/privacy-v5 に書いた。API で生成物を消すこともできる（未対応）。
+
+## 動くモデルのプレビュー
+
+キャラの紹介の画面では、3D（VRM）・Live2D のモデル本体（5〜14 MB）を読み込まず、軽いプレビューの動画（数百 KB、透過の HEVC）を出す。
+モデル本体は「このキャラにする」を選んだときにダウンロードする。
+
+プレビューはモデルの隣に、決まった名前で置く。DB や管理画面の設定は要らない。
+
+| モデル | プレビュー |
+|---|---|
+| `{キャラID}/yui.vrm` | `{キャラID}/yui.preview.mov` |
+| `{キャラID}/live2d-20261225/Yui.model3.json` | `{キャラID}/live2d-20261225/preview.mov` |
+
+置いていないモデルは、これまでどおりモデル本体を読み込んで見せる。
+
+```bash
+# 作る（モデルの隣にできる。複数まとめて渡せる）
+node ios/scripts/make-model-preview.mjs path/to/yui.vrm path/to/live2d-20261225/Yui.model3.json
+
+# 置く
+aws s3 cp path/to/yui.preview.mov s3://{リソースのバケット}/com.charalarm.yui/yui.preview.mov \
+    --content-type video/quicktime --profile {PROFILE}
+```
+
+端末はプレビューもキャッシュするので、モデルを直すときはモデルの名前（Live2D はフォルダの名前）を変えて、プレビューも作り直す。

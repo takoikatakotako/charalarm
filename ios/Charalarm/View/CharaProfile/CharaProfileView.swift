@@ -13,16 +13,10 @@ struct CharaProfileView: View {
             VStack(spacing: 0) {
                 Group {
                     if let chara = viewState.chara, let model = viewState.selectedAppearance?.model, model != failedModel {
-                        CharaModelView(charaID: chara.charaID, model: model, onFailed: { failedModel = model })
+                        CharaModelPreviewView(charaID: chara.charaID, model: model, onFailed: { failedModel = model }, placeholder: { thumbnail })
                             .id(model)
                     } else {
-                        WebImage(url: URL(string: viewState.charaThumbnailUrlString)) { image in
-                            image.resizable()
-                        } placeholder: {
-                            Image(.characterPlaceholder)
-                                .resizable()
-                        }
-                        .scaledToFill()
+                        thumbnail
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
@@ -100,6 +94,10 @@ struct CharaProfileView: View {
         .onAppear {
             viewState.fetchCharacter()
         }
+        // 見た目を切り替えたときにすぐ出せるよう、選んでいない見た目のプレビューも取っておく
+        .task(id: viewState.chara) {
+            await viewState.prefetchPreviews()
+        }
         .alert(String(localized: "profile-character-selection"), isPresented: $viewState.showSelectAlert) {
             Button(String(localized: "common-close"), role: .cancel) {}
             Button(String(localized: "profile-yes")) {
@@ -116,6 +114,16 @@ struct CharaProfileView: View {
         .fullScreenCover(isPresented: $viewState.showingResourceDownloadView) {
             ResourceDownloadView(viewState: ResourceDownloadViewState(charaID: viewState.charaID))
         }
+    }
+
+    private var thumbnail: some View {
+        WebImage(url: URL(string: viewState.charaThumbnailUrlString)) { image in
+            image.resizable()
+        } placeholder: {
+            Image(.characterPlaceholder)
+                .resizable()
+        }
+        .scaledToFill()
     }
 }
 

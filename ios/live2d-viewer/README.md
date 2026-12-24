@@ -26,3 +26,5 @@ lib/ が無くてもアプリはビルドできるが、Live2D は読み込め�
 リソースのバケットの `{キャラID}/live2d-日付/` に、model3.json と、そこから参照するファイル（moc3・テクスチャ・物理演算・表情・モーション）を
 フォルダの形のまま置き、管理画面の Live2D に `live2d-日付/名前.model3.json` を入れる。
 端末はフォルダごとキャッシュするので、モデルを直したらフォルダの名前を変える。
+
+キャラの紹介に出すプレビュー（`preview.mov`）も同じフォルダに置く。作り方は [docs/development/chara.md](../../docs/development/chara.md)。
