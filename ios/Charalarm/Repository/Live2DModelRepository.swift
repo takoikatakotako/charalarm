@@ -8,13 +8,12 @@ struct Live2DModelRepository {
 
     /// 端末内の model3.json の場所。そろっていなければダウンロードする
     func modelFileURL(charaID: String, modelFileURL remoteURL: URL) async throws -> URL {
-        let directory = try cacheDirectoryURL(charaID: charaID, remoteURL: remoteURL)
-        let local = directory.appendingPathComponent(remoteURL.lastPathComponent)
-        // model3.json はほかのファイルをそろえてから最後に書くので、あればそろっている
-        if fileManager.fileExists(atPath: local.path) {
-            return local
+        if let cached = localModelFileURL(charaID: charaID, modelFileURL: remoteURL) {
+            return cached
         }
 
+        let directory = try cacheDirectoryURL(charaID: charaID, remoteURL: remoteURL)
+        let local = directory.appendingPathComponent(remoteURL.lastPathComponent)
         let apiClient = APIClient()
         let modelData = try await apiClient.downloadFile(url: remoteURL)
         let paths = try Self.referencedPaths(modelData: modelData)
@@ -28,6 +27,14 @@ struct Live2DModelRepository {
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         try modelData.write(to: local, options: .atomic)
         return local
+    }
+
+    /// 端末内にあるモデルの model3.json の場所。なければ nil
+    func localModelFileURL(charaID: String, modelFileURL remoteURL: URL) -> URL? {
+        guard let directory = try? cacheDirectoryURL(charaID: charaID, remoteURL: remoteURL) else { return nil }
+        let local = directory.appendingPathComponent(remoteURL.lastPathComponent)
+        // model3.json はほかのファイルをそろえてから最後に書くので、あればそろっている
+        return fileManager.fileExists(atPath: local.path) ? local : nil
     }
 
     /// model3.json に書いてあるファイルのパス（model3.json からの相対パス）。フォルダの外を指すものは受け付けない

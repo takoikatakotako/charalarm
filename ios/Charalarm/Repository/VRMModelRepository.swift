@@ -7,19 +7,27 @@ struct VRMModelRepository {
     private let fileManager = FileManager.default
 
     func modelFileURL(charaID: String, modelFileURL remoteURL: URL) async throws -> URL {
+        if let local = localModelFileURL(charaID: charaID, modelFileURL: remoteURL) {
+            return local
+        }
+
+        let cached = try cacheFileURL(charaID: charaID, fileName: remoteURL.lastPathComponent)
+        let data = try await APIClient().downloadFile(url: remoteURL)
+        try fileManager.createDirectory(at: cached.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: cached, options: .atomic)
+        return cached
+    }
+
+    /// 端末内にあるモデル（同梱かキャッシュ）。なければ nil
+    func localModelFileURL(charaID: String, modelFileURL remoteURL: URL) -> URL? {
         let fileName = remoteURL.lastPathComponent
         if let bundled = bundledModelFileURL(charaID: charaID, fileName: fileName) {
             return bundled
         }
-
-        let cached = try cacheFileURL(charaID: charaID, fileName: fileName)
-        if fileManager.fileExists(atPath: cached.path) {
-            return cached
+        guard let cached = try? cacheFileURL(charaID: charaID, fileName: fileName),
+              fileManager.fileExists(atPath: cached.path) else {
+            return nil
         }
-
-        let data = try await APIClient().downloadFile(url: remoteURL)
-        try fileManager.createDirectory(at: cached.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try data.write(to: cached, options: .atomic)
         return cached
     }
 

@@ -78,7 +78,8 @@ async function withPage(action) {
   const chrome = spawn(chromePath, [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const exited = new Promise((done) => chrome.once('exit', done));
+  // 起動できなかったときは exit が来ないので、どちらでも来る close を待つ
+  const closed = new Promise((done) => chrome.once('close', done));
   try {
     const endpoint = await new Promise((done, reject) => {
       let log = '';
@@ -114,7 +115,7 @@ async function withPage(action) {
     return await action(send, evaluate);
   } finally {
     chrome.kill();
-    await exited;
+    await closed;
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 動くモデル（3D か Live2D）を、軽いプレビューの動画で見せる。モデル本体はキャラを選んだときにダウンロードする。
-/// プレビューを置いていないモデルは、モデル本体を読み込んで見せる。
+/// プレビューを置いていないモデルや、プレビューがなかなか届かず端末内にモデルがあるときは、モデル本体を読み込んで見せる。
 struct CharaModelPreviewView<Placeholder: View>: View {
     let charaID: String
     let model: CharaModel
@@ -35,6 +35,21 @@ struct CharaModelPreviewView<Placeholder: View>: View {
                     hasNoPreview = true
                 }
             }
+            .task(id: model) {
+                // 端末内にモデルがなければ、同じサーバから大きい本体を取ることになるので、プレビューを待ち続ける
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled, previewFileURL == nil, isModelOnDevice else { return }
+                hasNoPreview = true
+            }
+        }
+    }
+
+    private var isModelOnDevice: Bool {
+        switch model {
+        case .vrm(let fileURL):
+            VRMModelRepository().localModelFileURL(charaID: charaID, modelFileURL: fileURL) != nil
+        case .live2D(let fileURL):
+            Live2DModelRepository().localModelFileURL(charaID: charaID, modelFileURL: fileURL) != nil
         }
     }
 }
