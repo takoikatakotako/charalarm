@@ -19,6 +19,14 @@ struct TutorialCharacter: Identifiable {
             && chara.expressions.values.contains { !$0.imageFileURLs.isEmpty }
     }
 
+    /// チュートリアルで選べる見た目。お試しの電話は立ち絵か 3D で出すので、Live2D は選ばせない
+    var appearanceChoices: [CharaAppearanceKind] {
+        guard let chara else { return [] }
+        return CharaAppearanceKind.displayOrder.filter { kind in
+            kind != .live2D && chara.appearances.contains { $0.kind == kind }
+        }
+    }
+
     func modelFileURL(appearance: CharaAppearanceKind?) -> URL? {
         if appearance == .illustration, offersAppearanceChoice { return nil }
         if let chara { return chara.modelFileURL }

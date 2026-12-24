@@ -17,8 +17,8 @@ final class ConversationViewState: NSObject {
     var shouldDismiss = false
     /// 「今日の予定」で、停止ボタンを押して黙っている（画面は閉じない）
     var isStopped = false
-    /// 3D で出すキャラのモデル（見た目が 3D のとき）
-    var vrmModelFileURL: URL?
+    /// 動くモデルで出すキャラのモデル（見た目が 3D か Live2D のとき）
+    var charaModel: CharaModel?
     /// 3D のキャラの表情。キャラの返事に付いた印で変える
     var expression: VRMExpression = .neutral
     /// 立ち絵のキャラの絵（見た目が 3D でないとき。「今日の予定」の右下に出す）
@@ -305,12 +305,10 @@ final class ConversationViewState: NSObject {
         recognizer = SFSpeechRecognizer(locale: language.locale)
         CharalarmLogger.breadcrumb("会話: 設定を取得 language=\(language.rawValue) voice=\(conversation.voiceProvider.rawValue)")
         charaName = chara.name
-        // ユーザーが選んだ見た目（なければ既定）が 3D なら、会話の画面にも出す
-        if case .vrm(let modelFileURL) = chara.appearance(preferred: UserDefaultsRepository().getPreferredAppearance(charaID: charaID)) {
-            vrmModelFileURL = modelFileURL
-        } else {
-            charaImage = Self.loadCharaImage(charaID: charaID)
-        }
+        // ユーザーが選んだ見た目（なければ既定）が 3D・Live2D なら、会話の画面にも出す
+        charaModel = chara.appearance(preferred: UserDefaultsRepository().getPreferredAppearance(charaID: charaID)).model
+        // 立ち絵は、3D・Live2D を読めなかったときにも出すので読んでおく
+        charaImage = Self.loadCharaImage(charaID: charaID)
         let textToSpeechRepository = self.textToSpeechRepository
             ?? Self.makeTextToSpeechRepository(
                 charaID: charaID, conversation: conversation, language: language,
@@ -359,10 +357,10 @@ final class ConversationViewState: NSObject {
         }
     }
 
-    /// 会話の履歴を、場面の指示から始める。3D のキャラなら、表情の印の指示を先に置く
+    /// 会話の履歴を、場面の指示から始める。3D・Live2D のキャラなら、表情の印の指示を先に置く
     /// （最初のひとことでは最後の system がユーザーの発言として渡るので、場面の指示を最後にする）
     private func startMessages(with prompt: String, context: String? = nil) {
-        chatMessages = vrmModelFileURL == nil ? [] : [ChatMessage(role: .system, content: VRMExpression.prompt)]
+        chatMessages = charaModel == nil ? [] : [ChatMessage(role: .system, content: VRMExpression.prompt)]
         chatMessages += [context, prompt].compactMap { $0 }.map { ChatMessage(role: .system, content: $0) }
     }
 

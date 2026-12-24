@@ -40,6 +40,11 @@ const appearanceOptions: TypeOption<AppearanceType>[] = [
     label: "3D（VRM）",
     description: "VRM のモデル。古いアプリ用に立ち絵も1枚用意する",
   },
+  {
+    value: "live2d",
+    label: "Live2D",
+    description: "Live2D のモデル（model3.json）。古いアプリ用に立ち絵も1枚用意する",
+  },
 ];
 
 const conversationOptions: TypeOption<ConversationType>[] = [
@@ -73,6 +78,7 @@ const emptySettings: CharaSettings = {
   portraitFileName: "",
   appearanceType: "illustration",
   vrmFileName: "",
+  live2DFileName: "",
   conversationType: "none",
   conversationPrompt: "",
   voicevoxStyleID: 0,
@@ -95,6 +101,7 @@ function toSettings(chara: Chara): CharaSettings {
     portraitFileName: chara.portraitFileName ?? "",
     appearanceType: chara.appearanceType,
     vrmFileName: chara.vrmFileName,
+    live2DFileName: chara.live2DFileName ?? "",
     conversationType: chara.conversationType,
     conversationPrompt: chara.conversationPrompt,
     voicevoxStyleID: chara.voicevoxStyleID,
@@ -487,6 +494,22 @@ function CharaForm({
             </select>
           </AppearanceCard>
           <AppearanceCard
+            title="Live2D"
+            ready={settings.live2DFileName !== ""}
+            readyText={settings.live2DFileName}
+            notReadyText="モデルのフォルダを S3 の {キャラID}/live2d-日付/ に上げて、model3.json のパスを入れる"
+            isDefault={settings.appearanceType === "live2d"}
+            onSelectDefault={() => set("appearanceType", "live2d")}
+          >
+            {/* フォルダはリソースタブの一覧に出ないので、パスを直接入れる。更新するときはフォルダ名を変える（端末はフォルダごとキャッシュする） */}
+            <input
+              className={`${inputClass} font-mono`}
+              value={settings.live2DFileName}
+              placeholder="live2d-20261224/Yui.model3.json"
+              onChange={(e) => set("live2DFileName", e.target.value.trim())}
+            />
+          </AppearanceCard>
+          <AppearanceCard
             title="イラスト"
             ready={expressionImageCount > 0}
             readyText={`表情の画像 ${expressionImageCount}枚`}
@@ -660,9 +683,10 @@ function typeLabel<T extends string>(options: TypeOption<T>[], value: T) {
   return options.find((o) => o.value === value)?.label ?? value;
 }
 
-/** そろっている見た目。VRM のファイル名があれば 3D、表情の画像があれば立ち絵。どちらもなければ既定だけ */
+/** そろっている見た目。Live2D のパスがあれば Live2D、VRM のファイル名があれば 3D、表情の画像があれば立ち絵。どれもなければ既定だけ */
 function availableAppearances(chara: Chara): AppearanceType[] {
   const types: AppearanceType[] = [];
+  if (chara.live2DFileName) types.push("live2d");
   if (chara.vrmFileName) types.push("vrm");
   if (Object.values(chara.expressions).some((e) => e.imageFileNames.length > 0)) {
     types.push("illustration");

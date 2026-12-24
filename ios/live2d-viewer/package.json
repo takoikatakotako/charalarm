@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Live2D のビューア (Charalarm/Live2DViewer/lib/viewer.js) を組み立てる。sh build.sh を使う",
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  }
+}

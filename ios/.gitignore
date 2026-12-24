@@ -118,3 +118,7 @@ vendor/bundle
 *.xcworkspace
 *.xcodeproj
 
+# Live2D の Cubism Core と、Cubism SDK for Web Framework を含むビューア。規約で公開リポジトリに置けない (ios/live2d-viewer/README.md)
+Charalarm/Live2DViewer/lib/
+live2d-viewer/sdk/
+live2d-viewer/node_modules/

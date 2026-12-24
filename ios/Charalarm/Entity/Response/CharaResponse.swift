@@ -30,7 +30,7 @@ struct CharaTapLineResponse: Response {
     let when: TapLineWhen
 }
 
-/// 見た目。type が "vrm" のときは modelFileURL に 3D モデルがある。
+/// 見た目。type が "vrm" のときは modelFileURL に 3D モデル、"live2d" のときは Live2D のモデルの入口（model3.json）がある。
 struct CharaAppearanceResponse: Response {
     let type: String
     let modelFileURL: URL?

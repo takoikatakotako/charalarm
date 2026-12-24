@@ -42,9 +42,11 @@ type charaSettingsJSON struct {
 	Preset bool `json:"preset"`
 	// PortraitFileName はキャラ選びのカードに出す絵 (背景が透けた上半身か顔)。リソースに上げた画像のファイル名
 	PortraitFileName string `json:"portraitFileName"`
-	// 見た目のタイプ: "illustration" / "vrm"
+	// 見た目のタイプ: "illustration" / "vrm" / "live2d"
 	AppearanceType string `json:"appearanceType"`
 	VRMFileName    string `json:"vrmFileName"`
+	// Live2D のモデルの入口 (model3.json) の、キャラのフォルダからのパス (例: live2d-20261224/Yui.model3.json)
+	Live2DFileName string `json:"live2DFileName"`
 	// 3D モデルの口パク・表情の動き方。省略した項目はアプリがモデルを見て決める
 	VRMSettings *database.VRMSettings `json:"vrmSettings,omitempty"`
 	// 会話のタイプ: "none" / "voicevox" / "gemini"
@@ -164,6 +166,7 @@ func toCharaSettings(req charaSettingsJSON) output.CharaSettings {
 		PortraitFileName:        req.PortraitFileName,
 		AppearanceType:          req.AppearanceType,
 		VRMFileName:             req.VRMFileName,
+		Live2DFileName:          req.Live2DFileName,
 		VRMSettings:             req.VRMSettings,
 		ConversationType:        req.ConversationType,
 		ConversationPrompt:      req.ConversationPrompt,
@@ -213,6 +216,7 @@ func toCharaResponse(c output.Chara) charaResponse {
 			PortraitFileName:        s.PortraitFileName,
 			AppearanceType:          s.AppearanceType,
 			VRMFileName:             s.VRMFileName,
+			Live2DFileName:          s.Live2DFileName,
 			VRMSettings:             s.VRMSettings,
 			ConversationType:        s.ConversationType,
 			ConversationPrompt:      s.ConversationPrompt,

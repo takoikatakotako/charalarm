@@ -33,6 +33,9 @@ type Chara struct {
 	VRMFileName string `dynamodbav:"vrmFileName"`
 	// VRMSettings は 3D モデルの口パク・表情の動き方 (#366)。書いていない項目はアプリ (viewer.js) がモデルを見て決めるか既定値を使う
 	VRMSettings *VRMSettings `dynamodbav:"vrmSettings,omitempty"`
+	// Live2DFileName は Live2D のモデルの入口 (model3.json) の、キャラのフォルダからのパス (例: live2d-20261224/Yui.model3.json)。
+	// モデルのほかのファイルは model3.json と同じフォルダに置く。モデルを更新するときはフォルダの名前を変える (端末はフォルダごとキャッシュする)
+	Live2DFileName string `dynamodbav:"live2DFileName"`
 
 	// ConversationType は会話のタイプ。空なら古い項目から導く。ConversationTypeOf で読む。
 	ConversationType   string `dynamodbav:"conversationType"`
@@ -63,6 +66,8 @@ const (
 	AppearanceTypeIllustration = "illustration"
 	// AppearanceTypeVRM は 3D モデル (VRMFileName)。古いアプリ用に立ち絵も持たせる。
 	AppearanceTypeVRM = "vrm"
+	// AppearanceTypeLive2D は Live2D のモデル (Live2DFileName)。古いアプリ用に立ち絵も持たせる。
+	AppearanceTypeLive2D = "live2d"
 )
 
 // 会話のタイプ

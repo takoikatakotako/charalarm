@@ -121,9 +121,12 @@ targets:
           - open_jtalk_dic_utf_8-1.11
           - vvms
           - VRMViewer
+          - Live2DViewer
       - path: Charalarm/Resource
         type: folder
       - path: Charalarm/VRMViewer
+        type: folder
+      - path: Charalarm/Live2DViewer
         type: folder
       - path: Charalarm/open_jtalk_dic_utf_8-1.11
         type: folder
@@ -172,9 +175,12 @@ targets:
           - open_jtalk_dic_utf_8-1.11
           - vvms
           - VRMViewer
+          - Live2DViewer
       - path: Charalarm/Resource
         type: folder
       - path: Charalarm/VRMViewer
+        type: folder
+      - path: Charalarm/Live2DViewer
         type: folder
       - path: Charalarm/open_jtalk_dic_utf_8-1.11
         type: folder
@@ -223,9 +229,12 @@ targets:
           - open_jtalk_dic_utf_8-1.11
           - vvms
           - VRMViewer
+          - Live2DViewer
       - path: Charalarm/Resource
         type: folder
       - path: Charalarm/VRMViewer
+        type: folder
+      - path: Charalarm/Live2DViewer
         type: folder
       - path: Charalarm/open_jtalk_dic_utf_8-1.11
         type: folder

@@ -28,7 +28,7 @@ func TestValidateCharaSettings(t *testing.T) {
 
 	t.Run("知らないタイプは受け付けない", func(t *testing.T) {
 		s := valid
-		s.AppearanceType = "live2d"
+		s.AppearanceType = "spine"
 		assert.ErrorIs(t, validateCharaSettings(s), ErrInvalidChara)
 
 		s = valid
@@ -73,6 +73,26 @@ func TestValidateCharaSettings(t *testing.T) {
 
 		s.VRMFileName = "model.vrm"
 		assert.NoError(t, validateCharaSettings(s))
+	})
+
+	t.Run("Live2D のキャラは、有効にするときだけ model3.json が要る", func(t *testing.T) {
+		s := valid
+		s.AppearanceType = database.AppearanceTypeLive2D
+		assert.NoError(t, validateCharaSettings(s))
+
+		s.Enable = true
+		assert.ErrorIs(t, validateCharaSettings(s), ErrInvalidChara)
+
+		s.Live2DFileName = "live2d-20261224/Yui.model3.json"
+		assert.NoError(t, validateCharaSettings(s))
+	})
+
+	t.Run("Live2D のパスは、フォルダの中の model3.json だけ", func(t *testing.T) {
+		for _, fileName := range []string{"Yui.model3.json", "live2d/Yui.moc3", "../x/Yui.model3.json", "a/b/Yui.model3.json", "/a/Yui.model3.json"} {
+			s := valid
+			s.Live2DFileName = fileName
+			assert.ErrorIs(t, validateCharaSettings(s), ErrInvalidChara, fileName)
+		}
 	})
 }
 

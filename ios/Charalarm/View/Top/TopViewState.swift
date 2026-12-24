@@ -45,10 +45,10 @@ enum TopViewSheet: Identifiable {
     }
 }
 
-/// トップに 3D で出すキャラ（見た目が VRM のキャラ）。
-struct TopVRMChara: Equatable {
+/// トップに動くモデルで出すキャラ（見た目が 3D か Live2D のキャラ）。
+struct TopModelChara: Equatable {
     let charaID: String
-    let modelFileURL: URL
+    let model: CharaModel
 }
 
 /// 電話ボタン・「今日の予定」ボタンで話すキャラ（fullScreenCover 用）。
@@ -60,12 +60,14 @@ struct TopConversationChara: Identifiable {
 
 @MainActor @Observable final class TopViewState {
     var charaImage = UIImage()
+    /// キャラや見た目を読み直した回数。変わったら、読めなかったモデルももう一度試す
+    var modelReloadCount = 0
     /// いまのキャラの名前（名札に出す）。まだ分からなければ nil
     var charaName: String?
     /// まだ読んでいないお知らせがある（ベルに点を付ける）
     var hasUnreadNews = false
-    /// VRM のキャラを選んでいれば、立ち絵の代わりに 3D で出す
-    var vrmChara: TopVRMChara?
+    /// 3D・Live2D の見た目を選んでいれば、立ち絵の代わりにモデルで出す
+    var modelChara: TopModelChara?
     var showingAlert = false
     var alert: TopViewAlert? {
         didSet {
@@ -151,14 +153,9 @@ struct TopConversationChara: Identifiable {
         // 古いリソース（会話できるかの記録がない）は出しておき、押したときのサーバの答えで判断する
         isAlarmOnlyChara = resource.supportsConversation == false
         loadCharaName(charaID: charaID, resource: resource)
-        setVRMChara(charaID: charaID, resource: resource)
+        setModelChara(charaID: charaID, resource: resource)
         tapLinePlayer.load(charaID: charaID, language: conversationLanguage)
-
-        guard let key = resource.expressions.keys.randomElement() else {
-            return
-        }
-
-        setCharaImage(charaDomain: charaID, resource: resource, key: key)
+        setFirstCharaImage(charaID: charaID, resource: resource)
     }
 
     func newsButtonTapped() {
@@ -389,30 +386,41 @@ struct TopConversationChara: Identifiable {
         // 古いリソース（会話できるかの記録がない）は出しておき、押したときのサーバの答えで判断する
         isAlarmOnlyChara = resource.supportsConversation == false
         loadCharaName(charaID: charaID, resource: resource)
-        setVRMChara(charaID: charaID, resource: resource)
+        setModelChara(charaID: charaID, resource: resource)
         tapLinePlayer.load(charaID: charaID, language: conversationLanguage)
-
-        guard let key = resource.expressions.keys.randomElement() else {
-            return
-        }
-
-        setCharaImage(charaDomain: charaID, resource: resource, key: key)
+        setFirstCharaImage(charaID: charaID, resource: resource)
     }
 
-    /// ユーザーが選んだ見た目（なければ既定）が 3D なら 3D で出す。イラストを選んでも画像がなければ 3D にする
-    private func setVRMChara(charaID: String, resource: LocalCharaResource) {
-        guard let modelFileURL = resource.modelFileURL else {
-            vrmChara = nil
+    /// ユーザーが選んだ見た目（なければ既定）が 3D・Live2D ならモデルで出す。
+    /// イラストを選んでも画像がなければモデルにする。選んだモデルがなければ、ある方のモデルにする（Live2D を先に）
+    private func setModelChara(charaID: String, resource: LocalCharaResource) {
+        modelReloadCount += 1
+        let models: [CharaAppearanceKind: CharaModel] = [
+            .live2D: resource.live2DModelFileURL.map(CharaModel.live2D),
+            .vrm: resource.modelFileURL.map(CharaModel.vrm)
+        ].compactMapValues { $0 }
+        guard !models.isEmpty else {
+            modelChara = nil
             return
         }
         let preferred = userDefaultsRepository.getPreferredAppearance(charaID: charaID)
             ?? resource.defaultAppearance.flatMap(CharaAppearanceKind.init(rawValue:))
         let hasImage = resource.expressions.values.contains { !$0.imageFileNames.isEmpty }
         if preferred == .illustration && hasImage {
-            vrmChara = nil
-        } else {
-            vrmChara = TopVRMChara(charaID: charaID, modelFileURL: modelFileURL)
+            modelChara = nil
+        } else if let model = preferred.flatMap({ models[$0] }) ?? models[.live2D] ?? models[.vrm] {
+            modelChara = TopModelChara(charaID: charaID, model: model)
         }
+    }
+
+    /// キャラを読み込んだときの立ち絵。3D・Live2D を読めなかったときにも出すので、画像のある表情から選ぶ。
+    /// 画像が無ければ、前のキャラの絵を残さないようにプレースホルダーにする
+    private func setFirstCharaImage(charaID: String, resource: LocalCharaResource) {
+        charaImage = UIImage(resource: .characterPlaceholder)
+        guard let key = resource.expressions.filter({ !$0.value.imageFileNames.isEmpty }).keys.randomElement() else {
+            return
+        }
+        setCharaImage(charaDomain: charaID, resource: resource, key: key)
     }
 
     private func setCharaImage(charaDomain: String, resource: LocalCharaResource, key: String) {

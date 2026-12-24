@@ -71,6 +71,16 @@ struct Chara: Identifiable, Hashable, Equatable {
         }
         return nil
     }
+
+    /// Live2D のモデルの入口（model3.json）の URL（Live2D の見た目があれば）。
+    var live2DModelFileURL: URL? {
+        for appearance in appearances {
+            if case .live2D(let modelFileURL) = appearance {
+                return modelFileURL
+            }
+        }
+        return nil
+    }
     /// 会話の設定。会話に対応しないキャラは nil。
     let conversation: CharaConversation?
 
@@ -83,15 +93,30 @@ struct Chara: Identifiable, Hashable, Equatable {
 /// 見た目の種類。ユーザーが選んだものを端末に保存する。
 enum CharaAppearanceKind: String {
     case illustration
+    case live2D = "live2d"
     case vrm
 
     /// 見た目を並べて見せるときの順番（イラストが左）。API の appearances の順番は「先頭が既定」の意味なので使わない。
-    static let displayOrder: [CharaAppearanceKind] = [.illustration, .vrm]
+    static let displayOrder: [CharaAppearanceKind] = [.illustration, .live2D, .vrm]
 
     var displayName: String {
         switch self {
         case .illustration: String(localized: "profile-appearance-illustration")
+        case .live2D: String(localized: "profile-appearance-live2d")
         case .vrm: String(localized: "profile-appearance-3d")
+        }
+    }
+}
+
+/// キャラの動くモデル。3D（VRM）か Live2D。
+enum CharaModel: Hashable {
+    case vrm(URL)
+    /// URL はモデルの入口（model3.json）
+    case live2D(URL)
+
+    var fileURL: URL {
+        switch self {
+        case .vrm(let fileURL), .live2D(let fileURL): fileURL
         }
     }
 }
@@ -102,19 +127,33 @@ enum CharaAppearance: Hashable, Equatable {
     case illustration
     /// 3D モデル（VRM）。
     case vrm(modelFileURL: URL)
+    /// Live2D のモデル。URL はモデルの入口（model3.json）
+    case live2D(modelFileURL: URL)
 
     var kind: CharaAppearanceKind {
         switch self {
         case .illustration: return .illustration
         case .vrm: return .vrm
+        case .live2D: return .live2D
         }
     }
 
-    /// 知らないタイプや、VRM なのにモデルがないときは立ち絵として扱う。
+    /// 動くモデル（3D か Live2D）。立ち絵なら nil
+    var model: CharaModel? {
+        switch self {
+        case .illustration: return nil
+        case .vrm(let modelFileURL): return .vrm(modelFileURL)
+        case .live2D(let modelFileURL): return .live2D(modelFileURL)
+        }
+    }
+
+    /// 知らないタイプや、VRM・Live2D なのにモデルがないときは立ち絵として扱う。
     init(response: CharaAppearanceResponse?) {
         if response?.type == "vrm", let modelFileURL = response?.modelFileURL {
             VRMSettingsStore.save(response?.vrmSettings, for: modelFileURL)
             self = .vrm(modelFileURL: modelFileURL)
+        } else if response?.type == "live2d", let modelFileURL = response?.modelFileURL {
+            self = .live2D(modelFileURL: modelFileURL)
         } else {
             self = .illustration
         }
@@ -128,6 +167,9 @@ enum CharaAppearance: Hashable, Equatable {
             // 口パク・表情の動き方は、どの画面で出しても同じになるよう端末に置く (#366)
             VRMSettingsStore.save(response.vrmSettings, for: modelFileURL)
             self = .vrm(modelFileURL: modelFileURL)
+        case "live2d":
+            guard let modelFileURL = response.modelFileURL else { return nil }
+            self = .live2D(modelFileURL: modelFileURL)
         case "illustration":
             self = .illustration
         default:

@@ -11,6 +11,8 @@ struct CharaVRMView: View {
     var mouthTrack: VRMMouthTrack?
     /// 初回読み込み中や読み込めなかったときに表示する立ち絵。
     var fallbackImage: Image?
+    /// 読み込めなかったとき。画面が立ち絵に切り替えるのに使う
+    var onFailed: () -> Void = {}
 
     @State private var localModelFileURL: URL?
     @State private var isLoaded = false
@@ -26,7 +28,7 @@ struct CharaVRMView: View {
                     expression: expression,
                     mouthTrack: mouthTrack,
                     onLoaded: { isLoaded = true },
-                    onError: { _ in failed = true }
+                    onError: { _ in fail() }
                 )
                 .opacity(isLoaded ? 1 : 0)
             }
@@ -44,9 +46,16 @@ struct CharaVRMView: View {
             do {
                 localModelFileURL = try await VRMModelRepository().modelFileURL(charaID: charaID, modelFileURL: modelFileURL)
             } catch {
+                // 見た目を切り替えて取りやめたときは、読み込めなかったことにしない
+                guard !Task.isCancelled else { return }
                 CharalarmLogger.error("Failed to prepare VRM, file: \(#file), line: \(#line)", error: error)
-                failed = true
+                fail()
             }
         }
+    }
+
+    private func fail() {
+        failed = true
+        onFailed()
     }
 }
