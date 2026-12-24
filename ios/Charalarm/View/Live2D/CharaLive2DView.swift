@@ -11,6 +11,8 @@ struct CharaLive2DView: View {
     var mouthTrack: VRMMouthTrack?
     /// 初回読み込み中や読み込めなかったときに表示する立ち絵。
     var fallbackImage: Image?
+    /// 読み込めなかったとき。画面が立ち絵に切り替えるのに使う
+    var onFailed: () -> Void = {}
 
     @State private var localModelFileURL: URL?
     @State private var isLoaded = false
@@ -25,7 +27,7 @@ struct CharaLive2DView: View {
                     expression: expression,
                     mouthTrack: mouthTrack,
                     onLoaded: { isLoaded = true },
-                    onError: { _ in failed = true }
+                    onError: { _ in fail() }
                 )
                 .opacity(isLoaded ? 1 : 0)
             }
@@ -44,9 +46,14 @@ struct CharaLive2DView: View {
                 localModelFileURL = try await Live2DModelRepository().modelFileURL(charaID: charaID, modelFileURL: modelFileURL)
             } catch {
                 CharalarmLogger.error("Failed to prepare Live2D, file: \(#file), line: \(#line)", error: error)
-                failed = true
+                fail()
             }
         }
+    }
+
+    private func fail() {
+        failed = true
+        onFailed()
     }
 }
 
@@ -58,15 +65,17 @@ struct CharaModelView: View {
     var expression: VRMExpression = .neutral
     var mouthTrack: VRMMouthTrack?
     var fallbackImage: Image?
+    /// 読み込めなかったとき。画面が立ち絵に切り替えるのに使う
+    var onFailed: () -> Void = {}
 
     var body: some View {
         switch model {
         case .vrm(let modelFileURL):
             CharaVRMView(charaID: charaID, modelFileURL: modelFileURL, framing: framing, expression: expression,
-                         mouthTrack: mouthTrack, fallbackImage: fallbackImage)
+                         mouthTrack: mouthTrack, fallbackImage: fallbackImage, onFailed: onFailed)
         case .live2D(let modelFileURL):
             CharaLive2DView(charaID: charaID, modelFileURL: modelFileURL, framing: framing, expression: expression,
-                            mouthTrack: mouthTrack, fallbackImage: fallbackImage)
+                            mouthTrack: mouthTrack, fallbackImage: fallbackImage, onFailed: onFailed)
         }
     }
 }

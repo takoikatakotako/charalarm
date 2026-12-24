@@ -4,6 +4,8 @@ import SwiftUI
 struct TodayScheduleView: View {
     let viewState: ConversationViewState
     @State private var showingCalendarSelection = false
+    /// 読み込めなかった 3D・Live2D。そのあいだは立ち絵を出す
+    @State private var failedModel: CharaModel?
     /// 報告するキャラの返事（#378）
     @State private var reportTarget: ReplyReportTarget?
 
@@ -167,8 +169,9 @@ struct TodayScheduleView: View {
 
     @ViewBuilder
     private var charaView: some View {
-        if let charaModel = viewState.charaModel {
-            CharaModelView(charaID: viewState.charaID, model: charaModel, framing: .bust, expression: viewState.expression, mouthTrack: viewState.mouthTrack)
+        if let charaModel = viewState.charaModel, charaModel != failedModel {
+            CharaModelView(charaID: viewState.charaID, model: charaModel, framing: .bust, expression: viewState.expression, mouthTrack: viewState.mouthTrack,
+                           onFailed: { failedModel = charaModel })
         } else if let charaImage = viewState.charaImage {
             // 立ち絵は全身なので、上のほう（顔から胸）を出す
             Image(uiImage: charaImage)

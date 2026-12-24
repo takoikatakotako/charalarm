@@ -86,7 +86,7 @@ struct TutorialCharaListView: View {
                 .font(.subheadline.weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             layout {
-                ForEach(CharaAppearanceKind.displayOrder, id: \.self) { kind in
+                ForEach(character.appearanceChoices, id: \.self) { kind in
                     appearanceOption(kind, character: character)
                 }
             }

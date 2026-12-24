@@ -3,6 +3,8 @@ import GoogleMobileAds
 
 struct TopView: View {
     @State var viewState = TopViewState()
+    /// 読み込めなかった 3D・Live2D。そのあいだは立ち絵を出す
+    @State private var failedModel: CharaModel?
     @AppStorage(TopBackground.defaultsKey) private var selectedBackground = TopBackground.washitsu.rawValue
 
     var body: some View {
@@ -130,9 +132,10 @@ struct TopView: View {
 
     /// キャラ（3D か立ち絵）。ひざから上が見えるくらいまで大きく出す
     @ViewBuilder private var chara: some View {
-        if let modelChara = viewState.modelChara {
+        if let modelChara = viewState.modelChara, modelChara.model != failedModel {
             CharaModelView(charaID: modelChara.charaID, model: modelChara.model, framing: .full,
-                           mouthTrack: viewState.tapLinePlayer.mouthTrack)
+                           mouthTrack: viewState.tapLinePlayer.mouthTrack,
+                           onFailed: { failedModel = modelChara.model })
                 // モデルが変わったらビューアを作り直す
                 .id(modelChara.model)
                 .padding(.top, 42)

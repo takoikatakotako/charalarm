@@ -8,6 +8,8 @@ struct ConversationView: View {
     @AppStorage(TopBackground.defaultsKey) private var selectedBackground = TopBackground.washitsu.rawValue
     /// 報告するキャラの返事（#378）。入れるとシートを出す
     @State private var reportTarget: ReplyReportTarget?
+    /// 読み込めなかった 3D・Live2D。そのあいだは立ち絵を出す
+    @State private var failedModel: CharaModel?
     /// 字幕がスクロールになったときの位置。聞き取り中は、下を見ているあいだだけ新しい文字に合わせて送る
     @State private var captionPosition = ScrollPosition(edge: .top)
     private let topic: ConversationTopic
@@ -101,8 +103,9 @@ struct ConversationView: View {
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
 
-                if let charaModel = viewState.charaModel {
-                    CharaModelView(charaID: viewState.charaID, model: charaModel, framing: .bust, expression: viewState.expression, mouthTrack: viewState.mouthTrack)
+                if let charaModel = viewState.charaModel, charaModel != failedModel {
+                    CharaModelView(charaID: viewState.charaID, model: charaModel, framing: .bust, expression: viewState.expression, mouthTrack: viewState.mouthTrack,
+                                   onFailed: { failedModel = charaModel })
                         .frame(width: proxy.size.width, height: proxy.size.height)
                 } else if let charaImage = viewState.charaImage {
                     Image(uiImage: charaImage)

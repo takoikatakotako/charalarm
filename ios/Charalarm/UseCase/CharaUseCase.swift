@@ -98,8 +98,13 @@ struct CharaUseCase: CharaUseCaseProtcol {
         if let modelFileURL = chara.modelFileURL {
             _ = try await VRMModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: modelFileURL)
         }
+        // Live2D は先に取っておくだけ。取れなくても表示するときにもう一度取るので、キャラの設定は止めない
         if let live2DModelFileURL = chara.live2DModelFileURL {
-            _ = try await Live2DModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: live2DModelFileURL)
+            do {
+                _ = try await Live2DModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: live2DModelFileURL)
+            } catch {
+                CharalarmLogger.error("Live2D のモデルを先に取れませんでした", error: error)
+            }
         }
         try LocalCharaResourceUseCase().saveCharaResource(charaID: chara.charaID, localCharaResource: LocalCharaResource(chara: chara))
     }

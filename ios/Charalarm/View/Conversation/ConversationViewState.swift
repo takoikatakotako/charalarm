@@ -304,11 +304,9 @@ final class ConversationViewState: NSObject {
         CharalarmLogger.breadcrumb("会話: 設定を取得 language=\(language.rawValue) voice=\(conversation.voiceProvider.rawValue)")
         charaName = chara.name
         // ユーザーが選んだ見た目（なければ既定）が 3D・Live2D なら、会話の画面にも出す
-        if let model = chara.appearance(preferred: UserDefaultsRepository().getPreferredAppearance(charaID: charaID)).model {
-            charaModel = model
-        } else {
-            charaImage = Self.loadCharaImage(charaID: charaID)
-        }
+        charaModel = chara.appearance(preferred: UserDefaultsRepository().getPreferredAppearance(charaID: charaID)).model
+        // 立ち絵は、3D・Live2D を読めなかったときにも出すので読んでおく
+        charaImage = Self.loadCharaImage(charaID: charaID)
         let textToSpeechRepository = self.textToSpeechRepository
             ?? Self.makeTextToSpeechRepository(
                 charaID: charaID, conversation: conversation, language: language,
