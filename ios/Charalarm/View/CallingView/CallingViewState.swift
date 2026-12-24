@@ -18,7 +18,9 @@ import AVFoundation
 
     func endCall() {
         guard let callUUID = callUUID else {
+            // 電話が分からなければ、画面を残さずに閉じる (#133)
             CharalarmLogger.error("endCall failed: callUUID is nil", error: nil)
+            AnsweredCallStore.shared.end()
             return
         }
 
@@ -27,6 +29,10 @@ import AVFoundation
         controller.request(transaction) { error in
             if let error = error {
                 CharalarmLogger.critical("end call error", error: error)
+                // CallKit がもう知らない電話なら、アプリの中で終わらせる
+                Task { @MainActor in
+                    AnsweredCallStore.shared.endAfterCallKitFailure(callUUID: callUUID, error: error)
+                }
             }
         }
     }

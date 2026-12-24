@@ -1,3 +1,4 @@
+import CallKit
 import Foundation
 
 /// 応答した電話
@@ -31,6 +32,21 @@ struct AnsweredCall: Equatable {
     func activateAudio() {
         isAudioActive = true
         NotificationCenter.default.post(name: NSNotification.callAudioDidActivate, object: self)
+    }
+
+    /// CallKit がもう知らない電話を、アプリの中だけで終わらせる。AppDelegate が音を止めてから end() まで行う
+    var endLocally: (@MainActor (UUID) -> Void)?
+
+    /// 「通話を終了」で CallKit に終話を頼んだが、CallKit がその電話をもう知らなかったとき (#133)。
+    /// 画面だけが残って押しても閉じなくならないよう、アプリの中で終わらせる
+    func endAfterCallKitFailure(callUUID: UUID, error: Error) {
+        guard (error as? CXErrorCodeRequestTransactionError)?.code == .unknownCallUUID else { return }
+        CharalarmLogger.error("CallKit が知らない電話なので、アプリの中で終わらせる", error: error)
+        if let endLocally {
+            endLocally(callUUID)
+        } else {
+            end()
+        }
     }
 
     func end() {
