@@ -35,7 +35,7 @@ struct AnsweredCall: Equatable {
     }
 
     /// CallKit がもう知らない電話を、アプリの中だけで終わらせる。AppDelegate が音を止めてから end() まで行う
-    var endLocally: ((UUID) -> Void)?
+    var endLocally: (@MainActor (UUID) -> Void)?
 
     /// 「通話を終了」で CallKit に終話を頼んだが、CallKit がその電話をもう知らなかったとき (#133)。
     /// 画面だけが残って押しても閉じなくならないよう、アプリの中で終わらせる

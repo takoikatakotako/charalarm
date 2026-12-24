@@ -33,6 +33,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         // CallKit がもう知らない電話を「通話を終了」で閉じるときも、着信の音を止めてから終わらせる (#133)
         AnsweredCallStore.shared.endLocally = { [model] callUUID in
+            // CXEndCallAction を通らないので、着信の計測もここで閉じる
+            CallTimeline.end(callUUID: callUUID, reason: "CallKit が知らない電話をアプリで終えた")
             model.endCall(callUUID: callUUID)
         }
 
