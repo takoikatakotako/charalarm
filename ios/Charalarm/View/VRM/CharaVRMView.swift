@@ -46,6 +46,8 @@ struct CharaVRMView: View {
             do {
                 localModelFileURL = try await VRMModelRepository().modelFileURL(charaID: charaID, modelFileURL: modelFileURL)
             } catch {
+                // 見た目を切り替えて取りやめたときは、読み込めなかったことにしない
+                guard !Task.isCancelled else { return }
                 CharalarmLogger.error("Failed to prepare VRM, file: \(#file), line: \(#line)", error: error)
                 fail()
             }

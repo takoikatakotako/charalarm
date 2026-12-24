@@ -26,6 +26,8 @@ struct CharaProfileView: View {
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
+                // 見た目を選び直したら、読めなかったモデルももう一度試す
+                .onChange(of: viewState.selectedAppearance?.model) { failedModel = nil }
                 .frame(maxWidth: .infinity)
                 .clipped()
 
