@@ -170,7 +170,7 @@ type CharaTapLine struct {
 	CharaID string `dynamodbav:"charaID"`
 	ID      string `dynamodbav:"lineID"`
 	Text    string `dynamodbav:"text"`
-	// VoiceFileName はボイスのファイル名 (tap-<ID>.wav)。まだ作っていなければ空
+	// VoiceFileName はボイスのファイル名 (tap-<ID>-<中身のハッシュ>.wav。前は tap-<ID>.wav)。まだ作っていなければ空
 	VoiceFileName string `dynamodbav:"voiceFileName"`
 	// Theme は作ったときのテーマ (morning / christmas など)。空ならいつでも
 	Theme string           `dynamodbav:"theme"`

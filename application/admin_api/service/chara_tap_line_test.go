@@ -74,3 +74,11 @@ func TestIsTapLineInLanguage(t *testing.T) {
 	assert.True(t, isTapLineInLanguage("¡Buenos días! ¿Dormiste bien?", "es"))
 	assert.True(t, isTapLineInLanguage("Joyeux Noël !", "fr"))
 }
+
+// ボイスのファイル名は中身で変わる。作り直したら名前が変わり、端末が新しい声を取りに行く
+func TestTapLineVoiceFileName(t *testing.T) {
+	first := tapLineVoiceFileName("morning-01", []byte("voice-1"))
+	assert.Regexp(t, `^tap-morning-01-[0-9a-f]{8}\.wav$`, first)
+	assert.Equal(t, first, tapLineVoiceFileName("morning-01", []byte("voice-1")))
+	assert.NotEqual(t, first, tapLineVoiceFileName("morning-01", []byte("voice-2")))
+}

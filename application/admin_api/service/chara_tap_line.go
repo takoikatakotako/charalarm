@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -85,9 +86,8 @@ var tapLineDatePattern = regexp.MustCompile(`^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|
 
 // CharaTapLine はタップのセリフの下書き・保存・ボイス作り。
 type CharaTapLine struct {
-	AWS            infrastructure.AWS
-	Bucket         string
-	DistributionID string
+	AWS    infrastructure.AWS
+	Bucket string
 	// LLMClient と TTSClient は Vertex AI (Gemini)。設定がなければ nil で、下書きとボイスは作れない
 	LLMClient llm.Client
 	TTSClient tts.Client
@@ -323,7 +323,7 @@ func (s *CharaTapLine) MakeVoices(ctx context.Context, charaID string, lineIDs [
 		if err != nil {
 			return nil, err
 		}
-		fileName := "tap-" + line.ID + ".wav"
+		fileName := tapLineVoiceFileName(line.ID, audio.WAV)
 		if err := s.AWS.PutResourceFile(s.Bucket, charaID, fileName, "audio/wav", audio.WAV); err != nil {
 			return nil, err
 		}
@@ -336,11 +336,15 @@ func (s *CharaTapLine) MakeVoices(ctx context.Context, charaID string, lineIDs [
 	if len(made) == 0 {
 		return nil, fmt.Errorf("%w: 指定したセリフがありません", ErrInvalidChara)
 	}
-	// 作り直したときのために、CloudFront のキャッシュを消す
-	if err := s.AWS.InvalidateResourceFiles(s.DistributionID, charaID, made); err != nil {
-		return nil, err
-	}
 	return lines, nil
+}
+
+// tapLineVoiceFileName はボイスのファイル名 (tap-<ID>-<中身のハッシュ 8 桁>.wav)。
+// 端末はボイスをファイル名で取っておき、同じ名前なら取り直さない。作り直したら名前も変えて、新しい声を取りに行かせる
+// (CloudFront のキャッシュも名前ごとなので、消さなくてよい)。前のファイルは、古いセリフの一覧を持つ端末のために残す
+func tapLineVoiceFileName(lineID string, wav []byte) string {
+	sum := sha256.Sum256(wav)
+	return "tap-" + lineID + "-" + hex.EncodeToString(sum[:4]) + ".wav"
 }
 
 // sameTapLine は書き直す必要がないか (中身が同じか)。

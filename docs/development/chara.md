@@ -17,7 +17,7 @@
     - **self-introduction.caf** (必須)
     - *.caf (アラームのボイス)
     - *.vrm (3D の見た目。`appearanceType` が `vrm` のキャラ)
-    - tap-<lineID>.wav (タップのセリフのボイス)
+    - tap-<lineID>-<中身のハッシュ 8 桁>.wav (タップのセリフのボイス。作り直すと名前が変わり、端末が新しい声を取りに行く。前のファイルは残す)
 
 API はファイル名にリソースの URL を付けて返す (`https://<リソース>/<CharaID>/<ファイル名>`)。
 
