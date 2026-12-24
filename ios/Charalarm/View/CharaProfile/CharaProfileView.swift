@@ -10,8 +10,9 @@ struct CharaProfileView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Group {
-                    if let chara = viewState.chara, case .vrm(let modelFileURL) = viewState.selectedAppearance {
-                        CharaVRMView(charaID: chara.charaID, modelFileURL: modelFileURL)
+                    if let chara = viewState.chara, let model = viewState.selectedAppearance?.model {
+                        CharaModelView(charaID: chara.charaID, model: model)
+                            .id(model)
                     } else {
                         WebImage(url: URL(string: viewState.charaThumbnailUrlString)) { image in
                             image.resizable()

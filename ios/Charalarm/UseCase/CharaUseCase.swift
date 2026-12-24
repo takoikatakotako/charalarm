@@ -98,6 +98,9 @@ struct CharaUseCase: CharaUseCaseProtcol {
         if let modelFileURL = chara.modelFileURL {
             _ = try await VRMModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: modelFileURL)
         }
+        if let live2DModelFileURL = chara.live2DModelFileURL {
+            _ = try await Live2DModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: live2DModelFileURL)
+        }
         try LocalCharaResourceUseCase().saveCharaResource(charaID: chara.charaID, localCharaResource: LocalCharaResource(chara: chara))
     }
 

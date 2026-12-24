@@ -130,11 +130,11 @@ struct TopView: View {
 
     /// キャラ（3D か立ち絵）。ひざから上が見えるくらいまで大きく出す
     @ViewBuilder private var chara: some View {
-        if let vrmChara = viewState.vrmChara {
-            CharaVRMView(charaID: vrmChara.charaID, modelFileURL: vrmChara.modelFileURL, framing: .full,
-                         mouthTrack: viewState.tapLinePlayer.mouthTrack)
-                // モデルの URL が変わったらビューアを作り直す
-                .id(vrmChara.modelFileURL)
+        if let modelChara = viewState.modelChara {
+            CharaModelView(charaID: modelChara.charaID, model: modelChara.model, framing: .full,
+                           mouthTrack: viewState.tapLinePlayer.mouthTrack)
+                // モデルが変わったらビューアを作り直す
+                .id(modelChara.model)
                 .padding(.top, 42)
                 .padding(.bottom, -418)
         } else {

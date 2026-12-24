@@ -101,8 +101,8 @@ struct ConversationView: View {
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
 
-                if let vrmModelFileURL = viewState.vrmModelFileURL {
-                    CharaVRMView(charaID: viewState.charaID, modelFileURL: vrmModelFileURL, framing: .bust, expression: viewState.expression, mouthTrack: viewState.mouthTrack)
+                if let charaModel = viewState.charaModel {
+                    CharaModelView(charaID: viewState.charaID, model: charaModel, framing: .bust, expression: viewState.expression, mouthTrack: viewState.mouthTrack)
                         .frame(width: proxy.size.width, height: proxy.size.height)
                 } else if let charaImage = viewState.charaImage {
                     Image(uiImage: charaImage)

@@ -45,10 +45,10 @@ enum TopViewSheet: Identifiable {
     }
 }
 
-/// トップに 3D で出すキャラ（見た目が VRM のキャラ）。
-struct TopVRMChara: Equatable {
+/// トップに動くモデルで出すキャラ（見た目が 3D か Live2D のキャラ）。
+struct TopModelChara: Equatable {
     let charaID: String
-    let modelFileURL: URL
+    let model: CharaModel
 }
 
 /// 電話ボタン・「今日の予定」ボタンで話すキャラ（fullScreenCover 用）。
@@ -64,8 +64,8 @@ struct TopConversationChara: Identifiable {
     var charaName: String?
     /// まだ読んでいないお知らせがある（ベルに点を付ける）
     var hasUnreadNews = false
-    /// VRM のキャラを選んでいれば、立ち絵の代わりに 3D で出す
-    var vrmChara: TopVRMChara?
+    /// 3D・Live2D の見た目を選んでいれば、立ち絵の代わりにモデルで出す
+    var modelChara: TopModelChara?
     var showingAlert = false
     var alert: TopViewAlert? {
         didSet {
@@ -151,7 +151,7 @@ struct TopConversationChara: Identifiable {
         // 古いリソース（会話できるかの記録がない）は出しておき、押したときのサーバの答えで判断する
         isAlarmOnlyChara = resource.supportsConversation == false
         loadCharaName(charaID: charaID, resource: resource)
-        setVRMChara(charaID: charaID, resource: resource)
+        setModelChara(charaID: charaID, resource: resource)
         tapLinePlayer.load(charaID: charaID, language: conversationLanguage)
 
         guard let key = resource.expressions.keys.randomElement() else {
@@ -389,7 +389,7 @@ struct TopConversationChara: Identifiable {
         // 古いリソース（会話できるかの記録がない）は出しておき、押したときのサーバの答えで判断する
         isAlarmOnlyChara = resource.supportsConversation == false
         loadCharaName(charaID: charaID, resource: resource)
-        setVRMChara(charaID: charaID, resource: resource)
+        setModelChara(charaID: charaID, resource: resource)
         tapLinePlayer.load(charaID: charaID, language: conversationLanguage)
 
         guard let key = resource.expressions.keys.randomElement() else {
@@ -399,19 +399,24 @@ struct TopConversationChara: Identifiable {
         setCharaImage(charaDomain: charaID, resource: resource, key: key)
     }
 
-    /// ユーザーが選んだ見た目（なければ既定）が 3D なら 3D で出す。イラストを選んでも画像がなければ 3D にする
-    private func setVRMChara(charaID: String, resource: LocalCharaResource) {
-        guard let modelFileURL = resource.modelFileURL else {
-            vrmChara = nil
+    /// ユーザーが選んだ見た目（なければ既定）が 3D・Live2D ならモデルで出す。
+    /// イラストを選んでも画像がなければモデルにする。選んだモデルがなければ、ある方のモデルにする（Live2D を先に）
+    private func setModelChara(charaID: String, resource: LocalCharaResource) {
+        let models: [CharaAppearanceKind: CharaModel] = [
+            .live2D: resource.live2DModelFileURL.map(CharaModel.live2D),
+            .vrm: resource.modelFileURL.map(CharaModel.vrm)
+        ].compactMapValues { $0 }
+        guard !models.isEmpty else {
+            modelChara = nil
             return
         }
         let preferred = userDefaultsRepository.getPreferredAppearance(charaID: charaID)
             ?? resource.defaultAppearance.flatMap(CharaAppearanceKind.init(rawValue:))
         let hasImage = resource.expressions.values.contains { !$0.imageFileNames.isEmpty }
         if preferred == .illustration && hasImage {
-            vrmChara = nil
-        } else {
-            vrmChara = TopVRMChara(charaID: charaID, modelFileURL: modelFileURL)
+            modelChara = nil
+        } else if let model = preferred.flatMap({ models[$0] }) ?? models[.live2D] ?? models[.vrm] {
+            modelChara = TopModelChara(charaID: charaID, model: model)
         }
     }
 
