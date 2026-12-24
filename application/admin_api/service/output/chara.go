@@ -40,9 +40,11 @@ type CharaSettings struct {
 	// PortraitFileName はキャラ選びのカードに出す絵 (背景が透けた上半身か顔) のファイル名
 	PortraitFileName string
 
-	// AppearanceType は "illustration" か "vrm"。vrm のときは VRMFileName を使う。
+	// AppearanceType は "illustration"、"vrm" か "live2d"。vrm のときは VRMFileName、live2d のときは Live2DFileName を使う。
 	AppearanceType string
 	VRMFileName    string
+	// Live2DFileName は Live2D のモデルの入口 (model3.json) の、キャラのフォルダからのパス
+	Live2DFileName string
 	// VRMSettings は 3D モデルの口パク・表情の動き方 (#366)
 	VRMSettings *database.VRMSettings
 

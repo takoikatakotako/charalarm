@@ -72,8 +72,8 @@ export interface CharaExpression {
   voiceFileNames: string[];
 }
 
-/** 見た目のタイプ。illustration: 表情ごとの立ち絵 / vrm: 3D モデル */
-export type AppearanceType = "illustration" | "vrm";
+/** 見た目のタイプ。illustration: 表情ごとの立ち絵 / vrm: 3D モデル / live2d: Live2D のモデル */
+export type AppearanceType = "illustration" | "vrm" | "live2d";
 
 /** 会話のタイプ。none: アラーム専用 / voicevox: 端末内の VOICEVOX / gemini: サーバの Gemini TTS */
 export type ConversationType = "none" | "voicevox" | "gemini";
@@ -91,6 +91,8 @@ export interface CharaSettings {
   portraitFileName: string;
   appearanceType: AppearanceType;
   vrmFileName: string;
+  /** Live2D のモデルの入口 (model3.json) の、キャラのフォルダからのパス（例: live2d-20261224/Yui.model3.json） */
+  live2DFileName: string;
   conversationType: ConversationType;
   conversationPrompt: string;
   voicevoxStyleID: number;

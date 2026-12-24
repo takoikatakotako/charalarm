@@ -78,6 +78,23 @@ func TestConvertToCharaAppearances(t *testing.T) {
 		assert.Equal(t, []output.CharaAppearance{vrm},
 			convertToCharaAppearances(database.Chara{CharaID: "com.charalarm.shiori", AppearanceType: database.AppearanceTypeVRM, VRMFileName: "shiori.vrm"}, baseURL))
 	})
+
+	t.Run("Live2D・VRM・立ち絵があれば 3 つ。既定 (live2d) が先頭", func(t *testing.T) {
+		live2D := output.CharaAppearance{Type: database.AppearanceTypeLive2D, ModelFileURL: "https://resource.example.com/com.charalarm.shiori/live2d-1/Shiori.model3.json"}
+		assert.Equal(t, []output.CharaAppearance{live2D, vrm, illustration},
+			convertToCharaAppearances(database.Chara{
+				CharaID: "com.charalarm.shiori", AppearanceType: database.AppearanceTypeLive2D,
+				Live2DFileName: "live2d-1/Shiori.model3.json", VRMFileName: "shiori.vrm", Expressions: expressions,
+			}, baseURL))
+	})
+
+	t.Run("既定が立ち絵なら、Live2D があっても立ち絵が先頭", func(t *testing.T) {
+		live2D := output.CharaAppearance{Type: database.AppearanceTypeLive2D, ModelFileURL: "https://resource.example.com/com.charalarm.yui/live2d-1/Yui.model3.json"}
+		assert.Equal(t, []output.CharaAppearance{illustration, live2D},
+			convertToCharaAppearances(database.Chara{
+				CharaID: "com.charalarm.yui", Live2DFileName: "live2d-1/Yui.model3.json", Expressions: expressions,
+			}, baseURL))
+	})
 }
 
 func TestConvertToCharaTapLines(t *testing.T) {

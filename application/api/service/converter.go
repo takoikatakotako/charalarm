@@ -251,9 +251,15 @@ func nonNilInts(s []int) []int {
 }
 
 // convertToCharaAppearances はキャラの選べる見た目を返す。そろっているファイルから決める:
-// VRM のファイル名があれば 3D、表情の画像があれば立ち絵。既定の見た目 (appearanceType) を先頭にする。
+// Live2D のモデルがあれば Live2D、VRM のファイル名があれば 3D、表情の画像があれば立ち絵。既定の見た目 (appearanceType) を先頭にする。
 func convertToCharaAppearances(databaseChara database.Chara, baseURL string) []output.CharaAppearance {
-	appearances := make([]output.CharaAppearance, 0, 2)
+	appearances := make([]output.CharaAppearance, 0, 3)
+	if databaseChara.Live2DFileName != "" {
+		appearances = append(appearances, output.CharaAppearance{
+			Type:         database.AppearanceTypeLive2D,
+			ModelFileURL: createFileURL(baseURL, databaseChara.CharaID, databaseChara.Live2DFileName),
+		})
+	}
 	if databaseChara.VRMFileName != "" {
 		appearances = append(appearances, output.CharaAppearance{
 			Type:         database.AppearanceTypeVRM,
@@ -292,6 +298,9 @@ func convertToCharaAppearance(databaseChara database.Chara, baseURL string) outp
 	if appearance.Type == database.AppearanceTypeVRM && databaseChara.VRMFileName != "" {
 		appearance.ModelFileURL = createFileURL(baseURL, databaseChara.CharaID, databaseChara.VRMFileName)
 		appearance.VRMSettings = databaseChara.VRMSettings
+	}
+	if appearance.Type == database.AppearanceTypeLive2D && databaseChara.Live2DFileName != "" {
+		appearance.ModelFileURL = createFileURL(baseURL, databaseChara.CharaID, databaseChara.Live2DFileName)
 	}
 	return appearance
 }

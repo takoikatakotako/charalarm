@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
@@ -115,6 +116,9 @@ func validateCharaSettings(settings output.CharaSettings) error {
 	if err := validateVRMSettings(settings.VRMSettings); err != nil {
 		return err
 	}
+	if err := validateLive2DFileName(settings.Live2DFileName); err != nil {
+		return err
+	}
 
 	switch settings.AppearanceType {
 	case database.AppearanceTypeIllustration:
@@ -122,6 +126,10 @@ func validateCharaSettings(settings output.CharaSettings) error {
 		// 準備中は VRM がなくてもよいが、有効にするなら要る
 		if settings.Enable && settings.VRMFileName == "" {
 			return fmt.Errorf("%w: VRM のキャラを有効にするには、VRM のファイル名を入れてください", ErrInvalidChara)
+		}
+	case database.AppearanceTypeLive2D:
+		if settings.Enable && settings.Live2DFileName == "" {
+			return fmt.Errorf("%w: Live2D のキャラを有効にするには、model3.json のパスを入れてください", ErrInvalidChara)
 		}
 	default:
 		return fmt.Errorf("%w: 見た目のタイプ %q はありません", ErrInvalidChara, settings.AppearanceType)
@@ -168,6 +176,7 @@ func applyCharaSettings(chara *database.Chara, settings output.CharaSettings) {
 	chara.PortraitFileName = settings.PortraitFileName
 	chara.AppearanceType = settings.AppearanceType
 	chara.VRMFileName = settings.VRMFileName
+	chara.Live2DFileName = settings.Live2DFileName
 	chara.VRMSettings = settings.VRMSettings
 	chara.ConversationType = settings.ConversationType
 	// conversationType を書いたキャラは古い voiceProvider を使わない
@@ -217,6 +226,7 @@ func toCharaOutput(c database.Chara) output.Chara {
 			PortraitFileName:        c.PortraitFileName,
 			AppearanceType:          c.AppearanceTypeOf(),
 			VRMFileName:             c.VRMFileName,
+			Live2DFileName:          c.Live2DFileName,
 			VRMSettings:             c.VRMSettings,
 			ConversationType:        c.ConversationTypeOf(),
 			ConversationPrompt:      c.ConversationPrompt,
@@ -229,6 +239,22 @@ func toCharaOutput(c database.Chara) output.Chara {
 			CallNoInputEndingPrompt: c.CallNoInputEndingPrompt,
 		},
 	}
+}
+
+// validateLive2DFileName は Live2D のモデルの入口のパスを確かめる。空はよい (Live2D を使わない)。
+// 端末はこのフォルダごとキャッシュするので、model3.json はフォルダの中に置く (キャラのフォルダの直下は不可)
+func validateLive2DFileName(fileName string) error {
+	if fileName == "" {
+		return nil
+	}
+	if !strings.HasSuffix(fileName, ".model3.json") {
+		return fmt.Errorf("%w: Live2D は model3.json のパスを入れてください (%q)", ErrInvalidChara, fileName)
+	}
+	parts := strings.Split(fileName, "/")
+	if len(parts) != 2 || parts[0] == "" || parts[0] == "." || parts[0] == ".." || strings.HasPrefix(fileName, "/") {
+		return fmt.Errorf("%w: Live2D は「フォルダ名/名前.model3.json」の形で入れてください (%q)", ErrInvalidChara, fileName)
+	}
+	return nil
 }
 
 // validateVRMSettings は 3D モデルの動き方の数字が使える範囲かを確かめる。書いていない項目は確かめない

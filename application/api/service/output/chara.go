@@ -43,10 +43,10 @@ type CharaTapLineWhen struct {
 	Weekdays []int `json:"weekdays"`
 }
 
-// CharaAppearance は見た目。Type が vrm のときは ModelFileURL に 3D モデルがある。
-// 古いアプリは見ないので、vrm のキャラも expressions に立ち絵を持たせる。
+// CharaAppearance は見た目。Type が vrm のときは ModelFileURL に 3D モデル、live2d のときは Live2D のモデルの入口 (model3.json) がある。
+// 古いアプリは見ないので、vrm・live2d のキャラも expressions に立ち絵を持たせる。
 type CharaAppearance struct {
-	// Type は "illustration" か "vrm"。
+	// Type は "illustration"、"vrm" か "live2d"。
 	Type         string `json:"type"`
 	ModelFileURL string `json:"modelFileURL,omitempty"`
 	// VRMSettings は 3D モデルの口パク・表情の動き方 (#366)。無ければアプリがモデルを見て決める
