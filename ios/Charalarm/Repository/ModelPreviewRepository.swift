@@ -6,8 +6,15 @@ import AVFoundation
 struct ModelPreviewRepository {
     private let fileManager = FileManager.default
 
-    /// 端末内のプレビューの場所。なければダウンロードする
+    /// 端末内のプレビューの場所。なければダウンロードする。
+    /// 先取りと表示が同時に同じプレビューを求めても、確かめて取り直す処理は 1 回だけ走らせて結果を分け合う
     func previewFileURL(for model: CharaModel) async throws -> URL {
+        try await ModelPreviewTasks.shared.value(for: model.previewURL) {
+            try await preparePreviewFile(for: model)
+        }
+    }
+
+    private func preparePreviewFile(for model: CharaModel) async throws -> URL {
         guard let caches = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first else {
             throw FileHandlerError.directoryNotFound
         }
@@ -19,8 +26,6 @@ struct ModelPreviewRepository {
             if await isPlayable(cached) {
                 return cached
             }
-            // 取りやめたせいで確かめられなかっただけなら、消さない
-            try Task.checkCancellation()
             try fileManager.removeItem(at: cached)
         }
 
@@ -30,7 +35,6 @@ struct ModelPreviewRepository {
         defer { try? fileManager.removeItem(at: downloaded) }
         try data.write(to: downloaded)
         guard await isPlayable(downloaded) else {
-            try Task.checkCancellation()
             throw ModelPreviewError.notPlayable
         }
         try fileManager.createDirectory(at: cached.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -46,6 +50,24 @@ struct ModelPreviewRepository {
             return false
         }
         return duration.isNumeric && duration > .zero
+    }
+}
+
+/// いま用意しているプレビュー。同じ URL は 1 つの処理を分け合う。
+/// 処理は呼び出し元から切り離して走らせるので、片方の画面が取りやめても、もう片方は結果を受け取れる
+private actor ModelPreviewTasks {
+    static let shared = ModelPreviewTasks()
+
+    private var tasks: [URL: Task<URL, Error>] = [:]
+
+    func value(for url: URL, prepare: @escaping @Sendable () async throws -> URL) async throws -> URL {
+        if let task = tasks[url] {
+            return try await task.value
+        }
+        let task = Task { try await prepare() }
+        tasks[url] = task
+        defer { tasks[url] = nil }
+        return try await task.value
     }
 }
 
