@@ -5,23 +5,19 @@ import SDWebImageSwiftUI
 struct CharaProfileView: View {
     @Environment(\.requestReview) private var requestReview
     @State var viewState: CharaProfileViewState
-    /// 読み込めなかった 3D・Live2D。そのあいだはサムネイルを出す
-    @State private var failedModel: CharaModel?
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 Group {
-                    if let chara = viewState.chara, let model = viewState.selectedAppearance?.model, model != failedModel {
-                        CharaModelPreviewView(charaID: chara.charaID, model: model, onFailed: { failedModel = model }, placeholder: { thumbnail })
+                    if let model = viewState.selectedAppearance?.model {
+                        CharaModelPreviewView(model: model) { thumbnail }
                             .id(model)
                     } else {
                         thumbnail
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
-                // 見た目を選び直したら、読めなかったモデルももう一度試す
-                .onChange(of: viewState.selectedAppearance?.model) { failedModel = nil }
                 .frame(maxWidth: .infinity)
                 .clipped()
 
