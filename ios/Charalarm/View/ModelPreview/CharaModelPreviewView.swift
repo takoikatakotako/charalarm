@@ -3,6 +3,10 @@ import SwiftUI
 /// 3D・Live2D のプレビュー動画を見せる。取得・再生できない場合はプレビュー枠にエラーを表示する。
 struct CharaModelPreviewView<Placeholder: View>: View {
     let model: CharaModel
+    /// false なら動かさず、最初のコマを見せる
+    var isPlaying = true
+    /// false なら、出せないときもエラーにせず placeholder のままにする
+    var showsError = true
     @ViewBuilder let placeholder: () -> Placeholder
 
     private enum PreviewState {
@@ -20,7 +24,7 @@ struct CharaModelPreviewView<Placeholder: View>: View {
                 placeholder()
             case .video(let fileURL, let isReady):
                 ZStack {
-                    LoopingVideoView(fileURL: fileURL, onReady: {
+                    LoopingVideoView(fileURL: fileURL, isPlaying: isPlaying, onReady: {
                         guard case .video = state else { return }
                         state = .video(fileURL, isReady: true)
                     }, onFailed: {
@@ -32,7 +36,11 @@ struct CharaModelPreviewView<Placeholder: View>: View {
                     }
                 }
             case .failed:
-                ContentUnavailableView("profile-preview-unavailable", systemImage: "exclamationmark.triangle")
+                if showsError {
+                    ContentUnavailableView("profile-preview-unavailable", systemImage: "exclamationmark.triangle")
+                } else {
+                    placeholder()
+                }
             }
         }
         .task(id: model) {

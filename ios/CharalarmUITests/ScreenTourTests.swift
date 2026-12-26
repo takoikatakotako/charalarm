@@ -359,7 +359,10 @@ final class ScreenTourTests: XCTestCase {
         snap("tutorial-characters")
         XCTAssertFalse(app.buttons["tutorial-confirm-character"].isEnabled)
         shiori.tap()
-        XCTAssertFalse(app.buttons["tutorial-appearance-card-vrm"].exists)
+        require(app.buttons["tutorial-appearance-card-live2d"], "しおりの Live2D の選択肢")
+        XCTAssertFalse(app.buttons["tutorial-appearance-card-illustration"].exists)
+        app.buttons["tutorial-appearance-card-vrm"].tap()
+        app.buttons["tutorial-confirm-appearance"].tap()
         require(app.buttons["tutorial-confirm-character"], "選んだキャラの確認").tap()
 
         let accept = require(app.buttons["tutorial-accept"], "プライバシーの確認")
@@ -406,18 +409,29 @@ final class ScreenTourTests: XCTestCase {
         require(app.buttons["tutorial-start"], "チュートリアルの冒頭").tap()
         require(app.buttons["tutorial-character-com.charalarm.yui"], "結衣の選択肢", timeout: 30).tap()
 
-        // 結衣を選んでも見た目は決まっていないので、選ぶまで先に進めない。
-        let vrm = require(app.buttons["tutorial-appearance-card-vrm"], "3D の選択肢")
+        // 見た目を選ぶシートが重なって出る。決めずに閉じたら、キャラも選んだことにしない
         let illustration = require(app.buttons["tutorial-appearance-card-illustration"], "イラストの選択肢")
-        XCTAssertFalse(vrm.isSelected)
-        XCTAssertFalse(illustration.isSelected)
-        XCTAssertFalse(app.buttons["tutorial-confirm-character"].isEnabled)
-        snap("tutorial-yui-appearance-comparison")
-
-        illustration.tap()
         XCTAssertTrue(illustration.isSelected)
+        snap("tutorial-yui-appearance-illustration")
+        app.buttons["閉じる"].firstMatch.tap()
+        XCTAssertTrue(illustration.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["tutorial-confirm-character"].isEnabled)
+
+        app.buttons["tutorial-character-com.charalarm.yui"].tap()
+        let vrm = require(app.buttons["tutorial-appearance-card-vrm"], "3D の選択肢")
+        vrm.tap()
+        XCTAssertTrue(vrm.isSelected)
+        sleep(1)
+        snap("tutorial-yui-appearance-vrm")
+        let live2D = app.buttons["tutorial-appearance-card-live2d"]
+        live2D.tap()
+        XCTAssertTrue(live2D.isSelected)
         XCTAssertFalse(vrm.isSelected)
-        snap("tutorial-yui-illustration-selected")
+        sleep(1)
+        snap("tutorial-yui-appearance-live2d")
+        app.buttons["tutorial-confirm-appearance"].tap()
+        XCTAssertTrue(live2D.waitForNonExistence(timeout: 5))
+        snap("tutorial-yui-live2d-selected")
 
         let startCall = require(app.buttons["tutorial-confirm-character"], "キャラ選択の確定")
         XCTAssertEqual(startCall.label, "このキャラと話す")
@@ -426,8 +440,9 @@ final class ScreenTourTests: XCTestCase {
         require(app.buttons["tutorial-accept"], "お試し電話へ").tap()
         let caller = require(app.staticTexts["tutorial-caller"], "選んだ見た目でのお試し着信")
         XCTAssertEqual(caller.label, "井上結衣")
-        XCTAssertEqual(caller.value as? String, "イラスト")
-        snap("tutorial-yui-illustration-incoming")
+        XCTAssertEqual(caller.value as? String, "Live2D")
+        sleep(1)
+        snap("tutorial-yui-live2d-incoming")
     }
 
     /// ようこそ → キャラ選択 → プライバシー → 電話 → アラームと機能 → ATT → 通知。
@@ -437,10 +452,11 @@ final class ScreenTourTests: XCTestCase {
 
         require(app.buttons["tutorial-character-com.charalarm.yui"], "キャラクター選択", timeout: 30).tap()
         snap("02-tutorial-character")
-        // 結衣に見た目が二つあるときは、選ぶまで確定できない。今までどおり 3D で進める
+        // 結衣に見た目が二つ以上あるときは、見た目を選ぶシートが出る。今までどおり 3D で進める
         let vrmCard = app.buttons["tutorial-appearance-card-vrm"]
         if vrmCard.waitForExistence(timeout: 5) {
             vrmCard.tap()
+            app.buttons["tutorial-confirm-appearance"].tap()
         }
         app.buttons["tutorial-confirm-character"].tap()
 

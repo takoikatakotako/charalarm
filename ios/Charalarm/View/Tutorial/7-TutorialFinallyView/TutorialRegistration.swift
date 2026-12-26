@@ -9,8 +9,8 @@ struct TutorialRegistration {
     private let api = APIRepository()
 
     func finish(character: TutorialCharacter, appearance: CharaAppearanceKind?, weatherRegion: WeatherRegion?, mentionNews: Bool) async throws {
-        // 同梱している結衣の3Dに加え、イラストを選んだ場合はホームで使う立ち絵も先に用意する。
-        if let chara = character.chara, chara.charaID != TutorialCharacter.yuiID || appearance == .illustration || chara.modelFileURL == nil {
+        // 結衣の3Dは同梱しているので、ほかの見た目を選んだときだけ、ホームで使うファイルを先に用意する。
+        if let chara = character.chara, chara.charaID != TutorialCharacter.yuiID || appearance == .illustration || appearance == .live2D || chara.modelFileURL == nil {
             try await CharaUseCase().prepareResources(for: chara)
         }
 

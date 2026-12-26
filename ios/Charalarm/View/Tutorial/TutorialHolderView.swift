@@ -7,14 +7,15 @@ struct TutorialHolderView: View {
 
     @State private var step: Step = .introduction
     @State private var selectedCharacter: TutorialCharacter?
-    @State private var yuiAppearance: CharaAppearanceKind?
+    /// 選んだ見た目（キャラごと）
+    @State private var appearances: [TutorialCharacter.ID: CharaAppearanceKind] = [:]
     @State private var characters: [TutorialCharacter]?
     @State private var isAgeConfirmed = false
     @State private var weatherRegion = UserDefaultsRepository().getWeatherRegion()
     @State private var mentionNews = UserDefaultsRepository().getMentionNewsOnCall()
 
     private var selectedAppearance: CharaAppearanceKind? {
-        selectedCharacter?.offersAppearanceChoice == true ? yuiAppearance : nil
+        selectedCharacter.flatMap { appearances[$0.id] }
     }
 
     var body: some View {
@@ -22,7 +23,7 @@ struct TutorialHolderView: View {
         case .introduction:
             TutorialIntroductionView { step = .characters }
         case .characters:
-            TutorialCharaListView(characters: $characters, selection: $selectedCharacter, yuiAppearance: $yuiAppearance) {
+            TutorialCharaListView(characters: $characters, selection: $selectedCharacter, appearances: $appearances) {
                 step = .introduction
             } onContinue: {
                 step = .privacy

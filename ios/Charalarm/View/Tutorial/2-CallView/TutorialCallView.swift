@@ -54,17 +54,23 @@ struct TutorialCallView: View {
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
 
-                if let model = viewState.character.modelFileURL(appearance: appearance) {
+                switch viewState.character.model(appearance: appearance) {
+                case .vrm(let modelFileURL):
                     CharaVRMView(
                         charaID: viewState.character.id,
-                        modelFileURL: model,
+                        modelFileURL: modelFileURL,
                         framing: .bust,
                         mouthTrack: viewState.mouthTrack,
                         fallbackImage: TutorialPortrait.bundledArt(charaID: viewState.character.id, appearance: appearance)
                     )
                     .frame(width: geometry.size.width, height: geometry.size.height * 0.8)
-                } else {
-                    TutorialPortrait(character: viewState.character, useIllustration: true, appearance: appearance)
+                case .live2D(let modelFileURL):
+                    // お試しの電話のために大きいモデルをダウンロードさせないよう、プレビューの動画を出す（口は動かない）
+                    CharaModelPreviewView(model: .live2D(modelFileURL), showsError: false) { portrait }
+                        .aspectRatio(1, contentMode: .fill)
+                        .frame(width: geometry.size.width, height: geometry.size.height * 0.72, alignment: .bottom)
+                case nil:
+                    portrait
                         .frame(width: geometry.size.width, height: geometry.size.height * 0.72, alignment: .bottom)
                 }
             }
@@ -72,6 +78,10 @@ struct TutorialCallView: View {
         .ignoresSafeArea()
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+
+    private var portrait: some View {
+        TutorialPortrait(character: viewState.character, useIllustration: true, appearance: appearance)
     }
 
     private var callHeader: some View {
