@@ -85,6 +85,8 @@ import SwiftUI
     func prefetchPreviews() async {
         let models = (chara?.appearances ?? []).compactMap(\.model).filter { $0 != selectedAppearance?.model }
         for model in models {
+            // 画面を閉じたら、次の動画は取りに行かない
+            guard !Task.isCancelled else { return }
             _ = try? await ModelPreviewRepository().previewFileURL(for: model)
         }
     }
