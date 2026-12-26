@@ -13,24 +13,25 @@ struct TutorialCharacter: Identifiable {
     var name: String { chara?.name ?? String(localized: "tutorial-yui-name") }
     var supportsConversation: Bool { chara?.supportsConversation ?? true }
 
-    var offersAppearanceChoice: Bool {
-        guard id == Self.yuiID, let chara, chara.modelFileURL != nil else { return false }
-        return chara.appearances.contains { $0.kind == .illustration }
-            && chara.expressions.values.contains { !$0.imageFileURLs.isEmpty }
-    }
+    /// 見た目が二つ以上あって、選んでもらうキャラか
+    var offersAppearanceChoice: Bool { appearanceChoices.count > 1 }
 
-    /// チュートリアルで選べる見た目。お試しの電話は立ち絵か 3D で出すので、Live2D は選ばせない
+    /// 選べる見た目。立ち絵の画像がないキャラは、イラストを出さない
     var appearanceChoices: [CharaAppearanceKind] {
         guard let chara else { return [] }
+        let hasIllustration = chara.expressions.values.contains { !$0.imageFileURLs.isEmpty }
         return CharaAppearanceKind.displayOrder.filter { kind in
-            kind != .live2D && chara.appearances.contains { $0.kind == kind }
+            chara.appearances.contains { $0.kind == kind } && (kind != .illustration || hasIllustration)
         }
     }
 
-    func modelFileURL(appearance: CharaAppearanceKind?) -> URL? {
-        if appearance == .illustration, offersAppearanceChoice { return nil }
-        if let chara { return chara.modelFileURL }
-        return URL(string: "\(Variables.resourceEndpoint)/\(Self.yuiID)/yui.vrm")
+    /// 動くモデル。イラストなら nil。見た目を選んでいなければ、あれば 3D
+    func model(appearance: CharaAppearanceKind?) -> CharaModel? {
+        if let appearance {
+            return chara?.appearances.first { $0.kind == appearance }?.model
+        }
+        if let chara { return chara.modelFileURL.map(CharaModel.vrm) }
+        return URL(string: "\(Variables.resourceEndpoint)/\(Self.yuiID)/yui.vrm").map(CharaModel.vrm)
     }
 
     var thumbnailURL: URL? {

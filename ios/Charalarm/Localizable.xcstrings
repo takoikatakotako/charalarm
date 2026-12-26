@@ -6337,19 +6337,36 @@
         }
       }
     },
+    "tutorial-chosen-appearance %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見た目：%@"
+          }
+        }
+      }
+    },
     "tutorial-confirm-appearance" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pick This One"
+            "value" : "Use This Look"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これにする"
+            "value" : "この見た目にする"
           }
         }
       }

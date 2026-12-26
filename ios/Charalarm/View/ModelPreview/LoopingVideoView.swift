@@ -4,12 +4,14 @@ import SwiftUI
 /// 端末内の短い動画を、音なしでくり返し流す。透過の動画は後ろが透ける。
 struct LoopingVideoView: UIViewRepresentable {
     let fileURL: URL
+    /// false なら最初のコマで止めておく
+    var isPlaying = true
     /// 最初のコマを出せるようになったとき
     var onReady: () -> Void = {}
     var onFailed: () -> Void = {}
 
     func makeUIView(context: Context) -> PlayerView {
-        PlayerView(fileURL: fileURL, onReady: onReady, onFailed: onFailed)
+        PlayerView(fileURL: fileURL, isPlaying: isPlaying, onReady: onReady, onFailed: onFailed)
     }
 
     func updateUIView(_ uiView: PlayerView, context: Context) {}
@@ -23,10 +25,12 @@ struct LoopingVideoView: UIViewRepresentable {
 
         private let player = AVQueuePlayer()
         private let looper: AVPlayerLooper
+        private let isPlaying: Bool
         private var observations: [NSKeyValueObservation] = []
 
-        init(fileURL: URL, onReady: @escaping () -> Void, onFailed: @escaping () -> Void) {
+        init(fileURL: URL, isPlaying: Bool, onReady: @escaping () -> Void, onFailed: @escaping () -> Void) {
             looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: fileURL))
+            self.isPlaying = isPlaying
             super.init(frame: .zero)
             isUserInteractionEnabled = false
             player.isMuted = true
@@ -49,7 +53,7 @@ struct LoopingVideoView: UIViewRepresentable {
             ]
             // アプリを裏に回すと止まるので、戻ったら続きを流す
             NotificationCenter.default.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
-            player.play()
+            resume()
         }
 
         @available(*, unavailable)
@@ -64,6 +68,7 @@ struct LoopingVideoView: UIViewRepresentable {
         }
 
         @objc private func resume() {
+            guard isPlaying else { return }
             player.play()
         }
     }
