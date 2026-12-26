@@ -76,7 +76,7 @@ struct TutorialCharaListView: View {
     }
 
     private func characterGrid(_ characters: [TutorialCharacter]) -> some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
         return LazyVGrid(columns: columns, spacing: 12) {
             ForEach(characters) { character in
                 Button {
@@ -123,7 +123,9 @@ struct TutorialCharaListView: View {
                     Text(String(localized: "tutorial-character-can-converse"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                } else {
+                }
+                // アラーム専用なのは大事なことなので、見た目を選んだあとも出しておく
+                if !character.supportsConversation {
                     AlarmOnlyBadge()
                 }
             }

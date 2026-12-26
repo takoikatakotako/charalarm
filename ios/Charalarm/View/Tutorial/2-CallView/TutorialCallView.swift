@@ -66,7 +66,7 @@ struct TutorialCallView: View {
                     .frame(width: geometry.size.width, height: geometry.size.height * 0.8)
                 case .live2D(let modelFileURL):
                     // お試しの電話のために大きいモデルをダウンロードさせないよう、プレビューの動画を出す（口は動かない）
-                    CharaModelPreviewView(model: .live2D(modelFileURL), showsError: false) { portrait }
+                    CharaModelPreviewView(model: .live2D(modelFileURL)) { portrait } failure: { portrait }
                         .aspectRatio(1, contentMode: .fill)
                         .frame(width: geometry.size.width, height: geometry.size.height * 0.72, alignment: .bottom)
                 case nil:

@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// 3D・Live2D のプレビュー動画を見せる。取得・再生できない場合はプレビュー枠にエラーを表示する。
-struct CharaModelPreviewView<Placeholder: View>: View {
+/// 3D・Live2D のプレビュー動画を見せる。取得・再生できない場合は、代わりに failure を出す。
+struct CharaModelPreviewView<Placeholder: View, Failure: View>: View {
     let model: CharaModel
     /// false なら動かさず、最初のコマを見せる
     var isPlaying = true
-    /// false なら、出せないときもエラーにせず placeholder のままにする
-    var showsError = true
+    /// 届くまで見せるもの
     @ViewBuilder let placeholder: () -> Placeholder
+    /// 取得・再生できないときに見せるもの
+    @ViewBuilder let failure: () -> Failure
 
     private enum PreviewState {
         case loading
@@ -36,11 +37,7 @@ struct CharaModelPreviewView<Placeholder: View>: View {
                     }
                 }
             case .failed:
-                if showsError {
-                    ContentUnavailableView("profile-preview-unavailable", systemImage: "exclamationmark.triangle")
-                } else {
-                    placeholder()
-                }
+                failure()
             }
         }
         .task(id: model) {

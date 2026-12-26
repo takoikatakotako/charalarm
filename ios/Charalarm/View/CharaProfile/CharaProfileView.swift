@@ -11,8 +11,12 @@ struct CharaProfileView: View {
             VStack(spacing: 0) {
                 Group {
                     if let model = viewState.selectedAppearance?.model {
-                        CharaModelPreviewView(model: model) { thumbnail }
-                            .id(model)
+                        CharaModelPreviewView(model: model) {
+                            thumbnail
+                        } failure: {
+                            ModelPreviewErrorView()
+                        }
+                        .id(model)
                     } else {
                         thumbnail
                     }
