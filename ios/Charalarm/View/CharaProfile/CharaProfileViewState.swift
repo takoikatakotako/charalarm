@@ -81,6 +81,16 @@ import SwiftUI
         }
     }
 
+    /// 選んでいない見た目のプレビューを先に取る。取れなくても、表示するときにもう一度取る
+    func prefetchPreviews() async {
+        let models = (chara?.appearances ?? []).compactMap(\.model).filter { $0 != selectedAppearance?.model }
+        for model in models {
+            // 画面を閉じたら、次の動画は取りに行かない
+            guard !Task.isCancelled else { return }
+            _ = try? await ModelPreviewRepository().previewFileURL(for: model)
+        }
+    }
+
     func cancel() {
         resourceInfos = []
         downloadError = false

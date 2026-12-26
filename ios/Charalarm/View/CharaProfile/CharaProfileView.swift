@@ -5,29 +5,19 @@ import SDWebImageSwiftUI
 struct CharaProfileView: View {
     @Environment(\.requestReview) private var requestReview
     @State var viewState: CharaProfileViewState
-    /// 読み込めなかった 3D・Live2D。そのあいだはサムネイルを出す
-    @State private var failedModel: CharaModel?
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
                 Group {
-                    if let chara = viewState.chara, let model = viewState.selectedAppearance?.model, model != failedModel {
-                        CharaModelView(charaID: chara.charaID, model: model, onFailed: { failedModel = model })
+                    if let model = viewState.selectedAppearance?.model {
+                        CharaModelPreviewView(model: model) { thumbnail }
                             .id(model)
                     } else {
-                        WebImage(url: URL(string: viewState.charaThumbnailUrlString)) { image in
-                            image.resizable()
-                        } placeholder: {
-                            Image(.characterPlaceholder)
-                                .resizable()
-                        }
-                        .scaledToFill()
+                        thumbnail
                     }
                 }
                 .aspectRatio(1, contentMode: .fit)
-                // 見た目を選び直したら、読めなかったモデルももう一度試す
-                .onChange(of: viewState.selectedAppearance?.model) { failedModel = nil }
                 .frame(maxWidth: .infinity)
                 .clipped()
 
@@ -100,6 +90,10 @@ struct CharaProfileView: View {
         .onAppear {
             viewState.fetchCharacter()
         }
+        // 見た目を切り替えたときにすぐ出せるよう、選んでいない見た目のプレビューも取っておく
+        .task(id: viewState.chara) {
+            await viewState.prefetchPreviews()
+        }
         .alert(String(localized: "profile-character-selection"), isPresented: $viewState.showSelectAlert) {
             Button(String(localized: "common-close"), role: .cancel) {}
             Button(String(localized: "profile-yes")) {
@@ -116,6 +110,16 @@ struct CharaProfileView: View {
         .fullScreenCover(isPresented: $viewState.showingResourceDownloadView) {
             ResourceDownloadView(viewState: ResourceDownloadViewState(charaID: viewState.charaID))
         }
+    }
+
+    private var thumbnail: some View {
+        WebImage(url: URL(string: viewState.charaThumbnailUrlString)) { image in
+            image.resizable()
+        } placeholder: {
+            Image(.characterPlaceholder)
+                .resizable()
+        }
+        .scaledToFill()
     }
 }
 

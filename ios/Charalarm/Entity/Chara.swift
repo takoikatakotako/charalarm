@@ -119,6 +119,14 @@ enum CharaModel: Hashable {
         case .vrm(let fileURL), .live2D(let fileURL): fileURL
         }
     }
+
+    /// 軽いプレビューの動画の URL。モデルの隣に決まった名前で置く（ios/scripts/make-model-preview.mjs と同じ名前）。置いていないモデルもある
+    var previewURL: URL {
+        switch self {
+        case .vrm(let fileURL): fileURL.deletingPathExtension().appendingPathExtension("preview.mov")
+        case .live2D(let fileURL): fileURL.deletingLastPathComponent().appendingPathComponent("preview.mov")
+        }
+    }
 }
 
 /// キャラの見た目。

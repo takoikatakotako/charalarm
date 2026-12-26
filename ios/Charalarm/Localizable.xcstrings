@@ -3768,6 +3768,22 @@
         }
       }
     },
+    "profile-preview-unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview unavailable"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレビューを表示できませんでした"
+          }
+        }
+      }
+    },
     "profile-profile" : {
       "localizations" : {
         "en" : {
