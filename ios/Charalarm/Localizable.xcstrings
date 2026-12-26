@@ -1151,19 +1151,104 @@
         }
       }
     },
-    "character-character-list" : {
-      "comment" : "Character",
+    "chara-select-current" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Character List"
+            "value" : "On Home"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キャラクター一覧"
+            "value" : "ホームに表示中"
+          }
+        }
+      }
+    },
+    "chara-select-current %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On Home · %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホームに表示中・%@"
+          }
+        }
+      }
+    },
+    "chara-select-message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose who appears on your Home screen."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホームに出すキャラを選べます。"
+          }
+        }
+      }
+    },
+    "chara-select-request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request a character"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "好きなキャラをリクエストする"
+          }
+        }
+      }
+    },
+    "chara-select-title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Characters"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラクター"
+          }
+        }
+      }
+    },
+    "chara-select-use-look" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use This Look"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この見た目にする"
           }
         }
       }
@@ -1197,39 +1282,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "イラスト"
-          }
-        }
-      }
-    },
-    "character-pr" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PR"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PR"
-          }
-        }
-      }
-    },
-    "character-request" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please request your favorite character. Contact Us! !"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "好きなキャラクターのリクエストをしてください。お問い合わせはこちら！！"
           }
         }
       }
@@ -3634,22 +3686,6 @@
         }
       }
     },
-    "profile-character-selection" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Character selection"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キャラクター選択"
-          }
-        }
-      }
-    },
     "profile-downloading-resources" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3680,22 +3716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "リソースのダウンロードに失敗しました"
-          }
-        }
-      }
-    },
-    "profile-failed-to-get-the-character-information" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Failed to get the character information."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キャラクター情報の取得に失敗しました。"
           }
         }
       }
@@ -3751,23 +3771,6 @@
         }
       }
     },
-    "profile-name" : {
-      "comment" : "Profile",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Name"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名前"
-          }
-        }
-      }
-    },
     "profile-preview-unavailable" : {
       "localizations" : {
         "en" : {
@@ -3780,22 +3783,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "プレビューを表示できませんでした"
-          }
-        }
-      }
-    },
-    "profile-profile" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Profile"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロフィール"
           }
         }
       }
@@ -3830,38 +3817,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CV"
-          }
-        }
-      }
-    },
-    "profile-want-to-call-this-character" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Want to call this character?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このキャラクターに電話してもらいたいですか？"
-          }
-        }
-      }
-    },
-    "profile-yes" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yes!"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "はい!!"
           }
         }
       }
@@ -6320,23 +6275,6 @@
         }
       }
     },
-    "tutorial-appearance-title %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appearance for %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@の見た目"
-          }
-        }
-      }
-    },
     "tutorial-chosen-appearance %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -6350,23 +6288,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "見た目：%@"
-          }
-        }
-      }
-    },
-    "tutorial-confirm-appearance" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use This Look"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この見た目にする"
           }
         }
       }

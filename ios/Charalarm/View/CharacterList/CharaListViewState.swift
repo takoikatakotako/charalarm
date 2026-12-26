@@ -1,0 +1,62 @@
+import SwiftUI
+
+@MainActor @Observable final class CharaListViewState {
+    /// ダウンロードしてホームに出すキャラと見た目
+    struct Choice: Identifiable {
+        let charaID: String
+        let appearance: CharaAppearanceKind?
+        var id: String { charaID }
+    }
+
+    var characters: [TutorialCharacter]?
+    var loadFailed = false
+    /// シートで見ているキャラ
+    var openedCharacter: TutorialCharacter?
+    var downloading: Choice?
+    private(set) var currentCharaID: String?
+    private(set) var currentAppearance: CharaAppearanceKind?
+    let requestURL = OpenURLRepository().characterAdditionRequestURL
+
+    /// シートが閉じきるまで、ダウンロードの画面を出すのを待つ
+    private var pendingChoice: Choice?
+    private let userDefaultsRepository = UserDefaultsRepository()
+
+    /// ホームに出ているキャラのカードの一言
+    var currentNote: String {
+        guard let currentAppearance else { return String(localized: "chara-select-current") }
+        return String(localized: "chara-select-current \(currentAppearance.displayName)")
+    }
+
+    func load() async {
+        loadFailed = false
+        do {
+            characters = try await TutorialCharacter.fetchChoices()
+            reloadCurrent()
+        } catch {
+            guard !Task.isCancelled else { return }
+            CharalarmLogger.error("キャラの一覧の取得に失敗", error: error)
+            loadFailed = true
+        }
+    }
+
+    /// 選び直すときに最初に見せる見た目
+    func initialAppearance(for character: TutorialCharacter) -> CharaAppearanceKind? {
+        let kind = character.chara?.appearance(preferred: userDefaultsRepository.getPreferredAppearance(charaID: character.id)).kind
+        return kind.flatMap { character.appearanceChoices.contains($0) ? $0 : nil }
+    }
+
+    func choose(_ character: TutorialCharacter, appearance: CharaAppearanceKind?) {
+        pendingChoice = Choice(charaID: character.id, appearance: appearance)
+    }
+
+    func sheetDismissed() {
+        downloading = pendingChoice
+        pendingChoice = nil
+    }
+
+    func reloadCurrent() {
+        currentCharaID = userDefaultsRepository.getCharaID()
+        let current = characters?.first { $0.id == currentCharaID }
+        currentAppearance = current.flatMap { $0.offersAppearanceChoice ? initialAppearance(for: $0) : nil }
+    }
+}

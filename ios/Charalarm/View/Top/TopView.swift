@@ -119,7 +119,7 @@ struct TopView: View {
                     }
                 }
             case .characterList:
-                CharaListView(viewState: CharacterListViewState())
+                CharaListView()
             case .alarmList:
                 AlarmListView()
             case .config:
