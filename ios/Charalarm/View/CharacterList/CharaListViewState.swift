@@ -3,9 +3,9 @@ import SwiftUI
 @MainActor @Observable final class CharaListViewState {
     /// ダウンロードしてホームに出すキャラと見た目
     struct Choice: Identifiable {
-        let charaID: String
+        let character: TutorialCharacter
         let appearance: CharaAppearanceKind?
-        var id: String { charaID }
+        var id: String { character.id }
     }
 
     var characters: [TutorialCharacter]?
@@ -46,7 +46,7 @@ import SwiftUI
     }
 
     func choose(_ character: TutorialCharacter, appearance: CharaAppearanceKind?) {
-        pendingChoice = Choice(charaID: character.id, appearance: appearance)
+        pendingChoice = Choice(character: character, appearance: appearance)
     }
 
     func sheetDismissed() {

@@ -79,7 +79,10 @@ struct CharaListView: View {
             }
         }
         .fullScreenCover(item: $viewState.downloading, onDismiss: viewState.reloadCurrent) { choice in
-            ResourceDownloadView(viewState: ResourceDownloadViewState(charaID: choice.charaID, appearance: choice.appearance))
+            ResourceDownloadView(viewState: ResourceDownloadViewState(character: choice.character, appearance: choice.appearance)) {
+                // 一覧ごと閉じて、変わったキャラを見せる
+                dismiss()
+            }
         }
     }
 }

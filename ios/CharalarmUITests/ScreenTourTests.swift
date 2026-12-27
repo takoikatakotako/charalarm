@@ -4,7 +4,7 @@ import XCTest
 /// 結果の .xcresult から写真を取り出して見比べる。
 /// 撮る前に、その画面にしかない要素で画面に移れたことを確かめる（移れなければそこで失敗にする）。
 final class ScreenTourTests: XCTestCase {
-    private let app = XCUIApplication()
+    let app = XCUIApplication()
 
     override func setUp() {
         // 移れなかった画面を違う名前で撮らないよう、最初の失敗で止める
@@ -189,70 +189,6 @@ final class ScreenTourTests: XCTestCase {
         expectation(for: predicate, evaluatedWith: useCalendar)
         waitForExpectations(timeout: 10)
         snap("calendar-consent-resynced")
-    }
-
-    /// ホームのキャラ選び。見比べて閉じるだけなら変わらず、決めるとホームのキャラと見た目が変わる
-    func testHomeCharacterSelection() {
-        app.launch()
-        let tutorialStart = app.buttons["tutorial-start"]
-        let topCharaButton = app.buttons["キャラ"].firstMatch
-        XCTAssertTrue(waitForAny([tutorialStart, topCharaButton], timeout: 30), "チュートリアルもホームも出ませんでした")
-        if tutorialStart.exists {
-            tourTutorial()
-        }
-        require(topCharaButton, "ホーム", timeout: 60).tap()
-        chooseHomeCharacter("com.charalarm.yui", appearance: "vrm")
-
-        // 今のキャラと同じ見た目では決められない。見比べて閉じるだけなら変わらない
-        let yui = require(app.buttons["chara-card-com.charalarm.yui"], "結衣のカード")
-        XCTAssertTrue(yui.isSelected)
-        snap("home-chara-list")
-        yui.tap()
-        let confirm = require(app.buttons["chara-select-confirm"], "結衣のシート")
-        XCTAssertEqual(confirm.label, "ホームに表示中")
-        XCTAssertFalse(confirm.isEnabled)
-        require(app.staticTexts["さいもん"], "担当の人")
-        sleep(1)
-        snap("home-chara-yui-vrm")
-        app.buttons["chara-appearance-live2d"].tap()
-        XCTAssertEqual(confirm.label, "この見た目にする")
-        sleep(1)
-        snap("home-chara-yui-live2d")
-        app.buttons["閉じる"].firstMatch.tap()
-        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(yui.label.contains("ホームに表示中・3D"), yui.label)
-
-        app.buttons["chara-card-jp.zunko.zundamon"].tap()
-        require(confirm, "ずんだもんのシート")
-        XCTAssertFalse(app.buttons["chara-appearance-illustration"].exists)
-        sleep(1)
-        snap("home-chara-zundamon")
-        app.buttons["閉じる"].firstMatch.tap()
-        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
-
-        chooseHomeCharacter("com.charalarm.yui", appearance: "live2d")
-        XCTAssertTrue(yui.label.contains("ホームに表示中・Live2D"), yui.label)
-        snap("home-chara-list-live2d")
-        app.buttons["閉じる"].firstMatch.tap()
-        require(topCharaButton, "ホーム（戻った）")
-        sleep(6)
-        snap("home-top-live2d")
-    }
-
-    /// キャラと見た目を選び、ダウンロードが終わるまで待って一覧に戻る。すでに出ているなら閉じる
-    private func chooseHomeCharacter(_ charaID: String, appearance: String) {
-        require(app.buttons["chara-card-\(charaID)"], "キャラのカード", timeout: 30).tap()
-        require(app.buttons["chara-appearance-\(appearance)"], "見た目の選択肢").tap()
-        let confirm = app.buttons["chara-select-confirm"]
-        guard confirm.isEnabled else {
-            app.buttons["閉じる"].firstMatch.tap()
-            XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
-            return
-        }
-        confirm.tap()
-        require(app.staticTexts["設定完了しました"], "ダウンロードの完了", timeout: 90)
-        app.buttons["閉じる"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["設定完了しました"].waitForNonExistence(timeout: 5))
     }
 
     private func openAppIconSelection() {
@@ -488,7 +424,7 @@ final class ScreenTourTests: XCTestCase {
     }
 
     /// ようこそ → キャラ選択 → プライバシー → 電話 → アラームと機能 → ATT → 通知。
-    private func tourTutorial() {
+    func tourTutorial() {
         snap("01-tutorial-intro")
         app.buttons["tutorial-start"].tap()
 
@@ -560,13 +496,13 @@ final class ScreenTourTests: XCTestCase {
 
     /// その画面にしかない要素が出るのを待つ。出なければ失敗にして止める
     @discardableResult
-    private func require(_ element: XCUIElement, _ screen: String, timeout: TimeInterval = 10) -> XCUIElement {
+    func require(_ element: XCUIElement, _ screen: String, timeout: TimeInterval = 10) -> XCUIElement {
         let element = element.firstMatch
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(screen) に移れませんでした")
         return element
     }
 
-    private func waitForAny(_ elements: [XCUIElement], timeout: TimeInterval) -> Bool {
+    func waitForAny(_ elements: [XCUIElement], timeout: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if elements.contains(where: \.exists) {
@@ -577,7 +513,7 @@ final class ScreenTourTests: XCTestCase {
         return false
     }
 
-    private func text(containing text: String) -> XCUIElement {
+    func text(containing text: String) -> XCUIElement {
         app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
@@ -587,7 +523,7 @@ final class ScreenTourTests: XCTestCase {
         sleep(1)
     }
 
-    private func snap(_ name: String) {
+    func snap(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways

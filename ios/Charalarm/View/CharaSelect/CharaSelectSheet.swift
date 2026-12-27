@@ -60,7 +60,7 @@ struct CharaSelectSheet: View {
                     Color.brand.opacity(0.14)
                         .frame(height: 232)
                         .overlay(alignment: .bottom) {
-                            picture(appearance, isPlaying: true)
+                            CharaAppearancePicture(character: character, kind: appearance, isPlaying: true)
                                 .id(appearance)
                                 .padding(.top, 12)
                         }
@@ -179,7 +179,7 @@ struct CharaSelectSheet: View {
             appearance = kind
         } label: {
             VStack(spacing: 8) {
-                picture(kind, isPlaying: false)
+                CharaAppearancePicture(character: character, kind: kind, isPlaying: false)
                     .frame(maxWidth: .infinity)
                     .frame(height: 76)
                     .accessibilityHidden(true)
@@ -203,34 +203,6 @@ struct CharaSelectSheet: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("chara-appearance-\(kind.rawValue)")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    @ViewBuilder
-    private func picture(_ kind: CharaAppearanceKind, isPlaying: Bool) -> some View {
-        if let model = character.model(appearance: kind) {
-            // 同梱の絵は 3D のものだけ。違う見た目の絵は代わりに見せない
-            let bundledArt = kind == .vrm ? TutorialPortrait.bundledArt(charaID: character.id, appearance: .vrm) : nil
-            // 中身の縦横比に左右されないよう、先に正方形の枠を決めて下端にそろえる
-            Color.clear
-                .aspectRatio(1, contentMode: .fit)
-                .overlay(alignment: .bottom) {
-                    CharaModelPreviewView(model: model, isPlaying: isPlaying) {
-                        if let bundledArt {
-                            bundledArt.resizable().scaledToFit()
-                        } else {
-                            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                        }
-                    } failure: {
-                        if let bundledArt {
-                            bundledArt.resizable().scaledToFit()
-                        } else {
-                            ModelPreviewErrorView(isCompact: !isPlaying)
-                        }
-                    }
-                }
-        } else {
-            TutorialPortrait(character: character, useIllustration: true, usePortrait: true)
-        }
     }
 }
 

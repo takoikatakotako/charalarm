@@ -107,6 +107,7 @@ struct CharaUseCase: CharaUseCaseProtcol {
             do {
                 _ = try await Live2DModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: live2DModelFileURL)
             } catch {
+                try Task.checkCancellation()
                 CharalarmLogger.error("Live2D のモデルを先に取れませんでした", error: error)
             }
         }
