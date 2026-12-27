@@ -7,8 +7,8 @@ extension EnvironmentValues {
 }
 
 struct TopView: View {
-    /// 起動時のダウンロードの画面が手前に出ているか。出ていれば、キャラが出るまでのロゴは要らない
-    var isCovered = false
+    /// キャラが出るまでロゴで隠すか。起動してはじめて出すときだけ隠し、電話のあとなどはすぐ使えるようにする
+    var hidesUntilCharaShown = false
     /// 開いてからはじめてキャラを出せたとき
     var onCharaShown: () -> Void = {}
     @State var viewState = TopViewState()
@@ -49,7 +49,7 @@ struct TopView: View {
             .ignoresSafeArea(.container, edges: [.top, .bottom])
         }
         .overlay {
-            if !hasShownChara, !isCovered {
+            if !hasShownChara, hidesUntilCharaShown {
                 // 起動のロゴ（RootView）と同じ位置に出し、続いて見えるようにする
                 Image(.charalarmLogo)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -185,6 +185,10 @@ struct TopView: View {
     /// ひざから上が見えるくらいまで大きく出す
     @ViewBuilder private var charaContent: some View {
         if let modelChara = viewState.modelChara, modelChara.model != failedModel {
+            // 待たずにホームを出したときは、モデルを読み込むあいだ立ち絵を出しておく
+            if loadedModel != modelChara.model, viewState.hasCharaImage {
+                illustration
+            }
             CharaModelView(charaID: modelChara.charaID, model: modelChara.model, framing: .full,
                            mouthTrack: viewState.tapLinePlayer.mouthTrack,
                            onLoaded: { loadedModel = modelChara.model },
@@ -194,13 +198,17 @@ struct TopView: View {
                 .padding(.top, 42)
                 .padding(.bottom, -418)
         } else {
-            Image(uiImage: viewState.charaImage)
-                .resizable()
-                .scaledToFit()
-                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
-                .padding(.top, 146)
-                .padding(.bottom, -138)
+            illustration
         }
+    }
+
+    private var illustration: some View {
+        Image(uiImage: viewState.charaImage)
+            .resizable()
+            .scaledToFit()
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .padding(.top, 146)
+            .padding(.bottom, -138)
     }
 
     /// 上: キャラの名札と、天気・予定・ニュース・設定

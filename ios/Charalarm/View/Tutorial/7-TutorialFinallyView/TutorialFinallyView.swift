@@ -13,8 +13,6 @@ struct TutorialFinallyView: View {
     @State private var showError = false
     /// キャラのダウンロードの進み具合。ダウンロードが要らないキャラでは nil のまま
     @State private var downloadPercent: Int?
-    /// ダウンロードの画面で「次へ」を押せるか（登録と通知の許可が終わった）
-    @State private var isReadyForHome = false
 
     var body: some View {
         TutorialPage(step: 7, onBack: {
@@ -69,7 +67,8 @@ struct TutorialFinallyView: View {
                     appearance: appearance,
                     phase: downloadPercent < 100 ? .downloading(percent: downloadPercent) : .finished
                 ) {
-                    DownloadNextButton(isReady: isReadyForHome, action: goHome)
+                    // 「次へ」は、後ろにホームを用意してから RootView が出す。同じ位置になるよう場所を取っておく
+                    DownloadNextButton(isReady: false) {}
                 }
                 .accessibilityAddTraits(.isModal)
                 .transition(.opacity)
@@ -81,10 +80,6 @@ struct TutorialFinallyView: View {
         } message: {
             Text(String(localized: "tutorial-setup-failed-message"))
         }
-    }
-
-    private func goHome() {
-        NotificationCenter.default.post(name: NSNotification.doneTutorial, object: nil)
     }
 
     private func finish(allowNotifications: Bool) {
@@ -102,11 +97,8 @@ struct TutorialFinallyView: View {
                         UIApplication.shared.registerForRemoteNotifications()
                     }
                 }
-                if downloadPercent == nil {
-                    goHome()
-                } else {
-                    isReadyForHome = true
-                }
+                let download = downloadPercent == nil ? nil : ResourceDownloadViewState.finished(character: character, appearance: appearance)
+                NotificationCenter.default.post(name: NSNotification.doneTutorial, object: download)
             } catch {
                 CharalarmLogger.error("チュートリアルを完了できませんでした", error: error)
                 downloadPercent = nil

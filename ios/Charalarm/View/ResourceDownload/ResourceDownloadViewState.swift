@@ -35,9 +35,16 @@ import Foundation
         self.purpose = purpose
     }
 
-    /// 画面が出たとき。電話のあいだに進んでいたら、やり直さない
+    /// ほかの画面でダウンロードが終わったもの。「完了」から見せる（チュートリアルの最後）
+    static func finished(character: TutorialCharacter, appearance: CharaAppearanceKind?) -> ResourceDownloadViewState {
+        let viewState = ResourceDownloadViewState(character: character, appearance: appearance, purpose: .launch)
+        viewState.phase = .finished
+        return viewState
+    }
+
+    /// 画面が出たとき。電話のあいだに進んでいたり、もう終わっていたりしたら、やり直さない
     func startIfNeeded() {
-        guard task == nil else { return }
+        guard task == nil, phase != .finished else { return }
         start()
     }
 

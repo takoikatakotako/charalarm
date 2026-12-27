@@ -137,11 +137,16 @@ extension ScreenTourTests {
         waitForHome()
         snap("launch-home-after-download")
 
-        // あとにしても、ホームは使える
+        // ダウンロード中にあとにしても、待たずにホームを使える
         app.terminate()
         app.launch()
-        require(app.buttons["あとにする"], "あとにするボタン（2回目）", timeout: 30).tap()
-        waitForHome(timeout: 60)
+        require(app.staticTexts["ダウンロード中"], "起動時のダウンロード（2回目）", timeout: 30)
+        app.buttons["あとにする"].firstMatch.tap()
+        require(app.buttons["アラーム"], "ホーム（あとにした）", timeout: 3)
+        XCTAssertFalse(app.descendants(matching: .any)["home-preparing"].exists, "あとにしたのにホームが隠れています")
+        snap("launch-download-skipped")
+        app.buttons["アラーム"].firstMatch.tap()
+        require(app.navigationBars["アラーム"], "アラーム一覧")
     }
 
     /// チュートリアルの最後に、選んだ見た目のダウンロードの画面を出し、「次へ」でホームに移る（まだ登録していない端末で試す）
@@ -160,7 +165,12 @@ extension ScreenTourTests {
     /// ホームは、キャラが出るまでロゴか「完了」の画面で隠れている（後ろのボタンも、テストからは押せるように見える）。
     /// 手前の画面が消えるまで待つ
     func waitForHome(timeout: TimeInterval = 40) {
-        require(app.buttons["キャラ"], "ホーム", timeout: timeout)
+        let downloadNext = app.buttons["download-next"].firstMatch
+        XCTAssertTrue(waitForAny([app.buttons["キャラ"].firstMatch], timeout: timeout), "ホームに移れませんでした")
+        // 前のテストでモデルが消えていたら、先にダウンロードの画面が出る
+        if app.staticTexts["download-status"].exists, downloadNext.waitForExistence(timeout: 20) {
+            downloadNext.tap()
+        }
         for cover in ["home-preparing", "download-status"] {
             XCTAssertTrue(app.descendants(matching: .any)[cover].firstMatch.waitForNonExistence(timeout: 20), "ホームにキャラが出ませんでした")
         }

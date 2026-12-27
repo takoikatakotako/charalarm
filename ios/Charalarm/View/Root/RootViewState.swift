@@ -20,8 +20,9 @@ import SwiftUI
     /// 起動時のダウンロード。電話で画面が切り替わっても続くよう、ここで持つ
     private(set) var launchDownload: ResourceDownloadViewState?
 
-    /// ダウンロードの画面の後ろで、ホームにキャラを出せたか
-    private(set) var isHomeCharaShown = false
+    /// ホームを見せてよいか（はじめてキャラを出せたか、待たずに進むことを選んだ）。
+    /// 電話のあとはホームを作り直すが、もう待たせないようここで覚えておく
+    private(set) var isHomeReady = false
 
     /// 起動の確認を始めたか (一度だけ行う)
     private var hasStartedLaunching = false
@@ -110,18 +111,22 @@ import SwiftUI
         }
     }
 
-    /// 起動時のダウンロードが終わったか、あとにしてホームに進む
+    /// 起動時のダウンロードが終わった。「次へ」を押すまで「完了」を出しておき、後ろでホームを用意する
     func launchDownloadDone() {
-        // 終わったときは、「次へ」を押すまで「完了」を出しておくので残す
-        if launchDownload?.phase != .finished {
-            launchDownload = nil
-        }
+        guard type == .download else { return }
+        showDestination(.top)
+    }
+
+    /// ダウンロードをあとにした。モデルを待たずにホームを出す
+    func skipLaunchDownload() {
+        launchDownload = nil
+        isHomeReady = true
         showDestination(.top)
     }
 
     /// ホームにキャラが出た。手前の「完了」に「次へ」を出す
     func homeCharaShown() {
-        isHomeCharaShown = true
+        isHomeReady = true
     }
 
     /// 「次へ」を押した。手前の「完了」を片付けて、ホームを見せる
@@ -131,11 +136,23 @@ import SwiftUI
         }
     }
 
-    func doneTutorial() {
-        showDestination(.top)
+    /// チュートリアルが終わった。最後にダウンロードしていたら、起動時と同じく「完了」の後ろでホームを用意する
+    func doneTutorial(download: ResourceDownloadViewState?) {
+        guard let download else {
+            showDestination(.top)
+            return
+        }
+        launchDestination = .top
+        // チュートリアルにも同じ「完了」が出ている。重ねきってから、後ろをホームに替える
+        withAnimation(.easeOut(duration: 0.3)) {
+            launchDownload = download
+        } completion: {
+            self.showDestination(.top)
+        }
     }
 
     func didReset() {
+        isHomeReady = false
         showDestination(.tutorial)
     }
 

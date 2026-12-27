@@ -8,7 +8,9 @@ struct ResourceDownloadView: View {
     var isNextReady = false
     /// 起動時だけ: 「次へ」を押したとき
     var onNext: () -> Void = {}
-    /// 終わって「閉じる」を押したとき。起動時は、終わったときと、失敗してあとにするとき
+    /// 起動時だけ: 「あとにする」を押したとき
+    var onLater: () -> Void = {}
+    /// 終わって「閉じる」を押したとき。起動時は、終わったとき
     let onFinish: () -> Void
     @Environment(\.dismiss) private var dismiss
 
@@ -31,7 +33,11 @@ struct ResourceDownloadView: View {
         switch viewState.phase {
         case .downloading, .finished:
             if viewState.purpose == .launch {
-                DownloadNextButton(isReady: viewState.phase == .finished && isNextReady, action: onNext)
+                if viewState.phase == .finished {
+                    DownloadNextButton(isReady: isNextReady, action: onNext)
+                } else {
+                    laterButton
+                }
             } else if viewState.phase == .finished {
                 Button(String(localized: "common-close"), action: onFinish)
                     .buttonStyle(.primary)
@@ -53,9 +59,17 @@ struct ResourceDownloadView: View {
                         dismiss()
                     }
                 case .launch:
-                    secondaryButton(String(localized: "download-later"), action: onFinish)
+                    laterButton
                 }
             }
+        }
+    }
+
+    /// ダウンロードを待たずにホームへ進む。モデルはホームで取り直す
+    private var laterButton: some View {
+        secondaryButton(String(localized: "download-later")) {
+            viewState.cancel()
+            onLater()
         }
     }
 
