@@ -4,7 +4,7 @@ import XCTest
 /// 結果の .xcresult から写真を取り出して見比べる。
 /// 撮る前に、その画面にしかない要素で画面に移れたことを確かめる（移れなければそこで失敗にする）。
 final class ScreenTourTests: XCTestCase {
-    private let app = XCUIApplication()
+    let app = XCUIApplication()
 
     override func setUp() {
         // 移れなかった画面を違う名前で撮らないよう、最初の失敗で止める
@@ -191,28 +191,6 @@ final class ScreenTourTests: XCTestCase {
         snap("calendar-consent-resynced")
     }
 
-    /// キャラの紹介の動くプレビュー。見た目を切り替えて、それぞれ撮る
-    func testCharaProfilePreview() {
-        app.launch()
-        let tutorialStart = app.buttons["tutorial-start"]
-        let topCharaButton = app.buttons["キャラ"].firstMatch
-        XCTAssertTrue(waitForAny([tutorialStart, topCharaButton], timeout: 30), "チュートリアルもホームも出ませんでした")
-        if tutorialStart.exists {
-            tourTutorial()
-        }
-        require(topCharaButton, "ホーム", timeout: 60).tap()
-        require(app.navigationBars["キャラクター一覧"], "キャラ一覧")
-        require(app.cells.staticTexts["井上結衣"], "結衣の行", timeout: 20).tap()
-        require(app.buttons["このキャラにする"], "キャラの紹介")
-        for kind in ["Live2D", "3D"] {
-            require(app.segmentedControls.buttons[kind], "見た目の選択", timeout: 20).tap()
-            sleep(1)
-            snap("chara-preview-\(kind)-1")
-            sleep(2)
-            snap("chara-preview-\(kind)-2")
-        }
-    }
-
     private func openAppIconSelection() {
         require(app.navigationBars["設定"], "設定", timeout: 30)
         require(app.buttons["config-app-icon"], "設定のアプリアイコン").tap()
@@ -263,16 +241,16 @@ final class ScreenTourTests: XCTestCase {
 
         // キャラ一覧 → キャラの紹介
         app.buttons["キャラ"].firstMatch.tap()
-        require(app.navigationBars["キャラクター一覧"], "キャラ一覧")
+        let yui = require(app.buttons["chara-card-com.charalarm.yui"], "キャラ一覧", timeout: 30)
         sleep(2)
         snap("11-chara-list")
-        app.cells.firstMatch.tap()
-        require(app.buttons["このキャラにする"], "キャラの紹介")
+        yui.tap()
+        let confirm = require(app.buttons["chara-select-confirm"], "キャラのシート")
         sleep(3)
         snap("11b-chara-profile")
-        app.navigationBars.buttons.firstMatch.tap()
-        require(app.navigationBars["キャラクター一覧"], "キャラ一覧（戻った）")
-        close()
+        app.buttons["閉じる"].firstMatch.tap()
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        app.buttons["閉じる"].firstMatch.tap()
 
         // アラーム一覧 → アラームの追加
         require(app.buttons["アラーム"], "ホーム").tap()
@@ -354,15 +332,15 @@ final class ScreenTourTests: XCTestCase {
         let start = require(app.buttons["tutorial-start"], "チュートリアルの冒頭")
         snap("tutorial-welcome")
         start.tap()
-        let shiori = require(app.buttons["tutorial-character-com.charalarm.shiori"], "しおりの選択肢", timeout: 30)
+        let shiori = require(app.buttons["chara-card-com.charalarm.shiori"], "しおりの選択肢", timeout: 30)
         require(app.staticTexts["誰からの電話がいい？"], "キャラ選択の見出し")
         snap("tutorial-characters")
         XCTAssertFalse(app.buttons["tutorial-confirm-character"].isEnabled)
         shiori.tap()
-        require(app.buttons["tutorial-appearance-card-live2d"], "しおりの Live2D の選択肢")
-        XCTAssertFalse(app.buttons["tutorial-appearance-card-illustration"].exists)
-        app.buttons["tutorial-appearance-card-vrm"].tap()
-        app.buttons["tutorial-confirm-appearance"].tap()
+        require(app.buttons["chara-appearance-live2d"], "しおりの Live2D の選択肢")
+        XCTAssertFalse(app.buttons["chara-appearance-illustration"].exists)
+        app.buttons["chara-appearance-vrm"].tap()
+        app.buttons["chara-select-confirm"].tap()
         require(app.buttons["tutorial-confirm-character"], "選んだキャラの確認").tap()
 
         let accept = require(app.buttons["tutorial-accept"], "プライバシーの確認")
@@ -407,29 +385,29 @@ final class ScreenTourTests: XCTestCase {
         app.launchArguments.append("--ui-test-tutorial")
         app.launch()
         require(app.buttons["tutorial-start"], "チュートリアルの冒頭").tap()
-        require(app.buttons["tutorial-character-com.charalarm.yui"], "結衣の選択肢", timeout: 30).tap()
+        require(app.buttons["chara-card-com.charalarm.yui"], "結衣の選択肢", timeout: 30).tap()
 
         // 見た目を選ぶシートが重なって出る。決めずに閉じたら、キャラも選んだことにしない
-        let illustration = require(app.buttons["tutorial-appearance-card-illustration"], "イラストの選択肢")
+        let illustration = require(app.buttons["chara-appearance-illustration"], "イラストの選択肢")
         XCTAssertTrue(illustration.isSelected)
         snap("tutorial-yui-appearance-illustration")
         app.buttons["閉じる"].firstMatch.tap()
         XCTAssertTrue(illustration.waitForNonExistence(timeout: 5))
         XCTAssertFalse(app.buttons["tutorial-confirm-character"].isEnabled)
 
-        app.buttons["tutorial-character-com.charalarm.yui"].tap()
-        let vrm = require(app.buttons["tutorial-appearance-card-vrm"], "3D の選択肢")
+        app.buttons["chara-card-com.charalarm.yui"].tap()
+        let vrm = require(app.buttons["chara-appearance-vrm"], "3D の選択肢")
         vrm.tap()
         XCTAssertTrue(vrm.isSelected)
         sleep(1)
         snap("tutorial-yui-appearance-vrm")
-        let live2D = app.buttons["tutorial-appearance-card-live2d"]
+        let live2D = app.buttons["chara-appearance-live2d"]
         live2D.tap()
         XCTAssertTrue(live2D.isSelected)
         XCTAssertFalse(vrm.isSelected)
         sleep(1)
         snap("tutorial-yui-appearance-live2d")
-        app.buttons["tutorial-confirm-appearance"].tap()
+        app.buttons["chara-select-confirm"].tap()
         XCTAssertTrue(live2D.waitForNonExistence(timeout: 5))
         snap("tutorial-yui-live2d-selected")
 
@@ -446,17 +424,17 @@ final class ScreenTourTests: XCTestCase {
     }
 
     /// ようこそ → キャラ選択 → プライバシー → 電話 → アラームと機能 → ATT → 通知。
-    private func tourTutorial() {
+    func tourTutorial() {
         snap("01-tutorial-intro")
         app.buttons["tutorial-start"].tap()
 
-        require(app.buttons["tutorial-character-com.charalarm.yui"], "キャラクター選択", timeout: 30).tap()
+        require(app.buttons["chara-card-com.charalarm.yui"], "キャラクター選択", timeout: 30).tap()
         snap("02-tutorial-character")
         // 結衣に見た目が二つ以上あるときは、見た目を選ぶシートが出る。今までどおり 3D で進める
-        let vrmCard = app.buttons["tutorial-appearance-card-vrm"]
+        let vrmCard = app.buttons["chara-appearance-vrm"]
         if vrmCard.waitForExistence(timeout: 5) {
             vrmCard.tap()
-            app.buttons["tutorial-confirm-appearance"].tap()
+            app.buttons["chara-select-confirm"].tap()
         }
         app.buttons["tutorial-confirm-character"].tap()
 
@@ -518,13 +496,13 @@ final class ScreenTourTests: XCTestCase {
 
     /// その画面にしかない要素が出るのを待つ。出なければ失敗にして止める
     @discardableResult
-    private func require(_ element: XCUIElement, _ screen: String, timeout: TimeInterval = 10) -> XCUIElement {
+    func require(_ element: XCUIElement, _ screen: String, timeout: TimeInterval = 10) -> XCUIElement {
         let element = element.firstMatch
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(screen) に移れませんでした")
         return element
     }
 
-    private func waitForAny(_ elements: [XCUIElement], timeout: TimeInterval) -> Bool {
+    func waitForAny(_ elements: [XCUIElement], timeout: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if elements.contains(where: \.exists) {
@@ -535,7 +513,7 @@ final class ScreenTourTests: XCTestCase {
         return false
     }
 
-    private func text(containing text: String) -> XCUIElement {
+    func text(containing text: String) -> XCUIElement {
         app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
@@ -545,7 +523,7 @@ final class ScreenTourTests: XCTestCase {
         sleep(1)
     }
 
-    private func snap(_ name: String) {
+    func snap(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways

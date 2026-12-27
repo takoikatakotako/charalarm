@@ -1,6 +1,11 @@
 import SwiftUI
 import GoogleMobileAds
 
+extension EnvironmentValues {
+    /// ホームが 3D・Live2D を読み込めず、代わりに立ち絵を出しているか。ホームから開いた画面に伝える
+    @Entry var isHomeModelFailed = false
+}
+
 struct TopView: View {
     @State var viewState = TopViewState()
     /// 読み込めなかった 3D・Live2D。そのあいだは立ち絵を出す
@@ -119,7 +124,7 @@ struct TopView: View {
                     }
                 }
             case .characterList:
-                CharaListView(viewState: CharacterListViewState())
+                CharaListView()
             case .alarmList:
                 AlarmListView()
             case .config:
@@ -128,6 +133,8 @@ struct TopView: View {
                 SubscriptionView(viewState: SubscriptionViewState())
             }
         }
+        // シートの中にも届くよう、sheet より外側に付ける
+        .environment(\.isHomeModelFailed, failedModel != nil && failedModel == viewState.modelChara?.model)
     }
 
     /// キャラ（3D か立ち絵）。キャラや見た目を読み直したら、読めなかったモデルももう一度試す

@@ -92,25 +92,30 @@ struct CharaUseCase: CharaUseCaseProtcol {
         try LocalCharaResourceUseCase().saveCharaResource(charaID: defaultsCharaID, localCharaResource: localCharaResource)
     }
 
-    /// キャラのファイルを用意してから、ホームで読み込む情報を保存する。
-    func prepareResources(for chara: Chara, onProgress: @MainActor (Int) -> Void = { _ in }) async throws {
-        // モデルは大きいので進み具合にも数える。数えないと、100% のまま長く待たせる
-        let modelCount = [chara.modelFileURL, chara.live2DModelFileURL].compactMap { $0 }.count
-        let modelShare = modelCount * 30
-        try await downloadFiles(for: chara) { onProgress($0 * (100 - modelShare) / 100) }
-        if let modelFileURL = chara.modelFileURL {
-            _ = try await VRMModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: modelFileURL)
-            await onProgress(100 - modelShare + 30)
+    /// 共通のファイルと選んだ見た目のモデルを用意してから、ホームで読み込む情報を保存する。
+    func prepareResources(for chara: Chara, appearance: CharaAppearanceKind?, onProgress: @MainActor (Int) -> Void = { _ in }) async throws {
+        let selectedAppearance = chara.appearance(preferred: appearance)
+        // 一覧を開いてから配信内容が変わり、選んだ見た目がなくなった場合は取り直してもらう。
+        if let appearance, appearance != selectedAppearance.kind {
+            throw CharalarmError.clientError
         }
-        // Live2D は先に取っておくだけ。取れなくても表示するときにもう一度取るので、キャラの設定は止めない
-        if let live2DModelFileURL = chara.live2DModelFileURL {
-            do {
-                _ = try await Live2DModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: live2DModelFileURL)
-            } catch {
-                CharalarmLogger.error("Live2D のモデルを先に取れませんでした", error: error)
-            }
+
+        let model = selectedAppearance.model
+        let fileShare = model == nil ? 100 : 70
+        try await downloadFiles(for: chara) { onProgress($0 * fileShare / 100) }
+        try Task.checkCancellation()
+        switch model {
+        case .vrm(let url):
+            _ = try await VRMModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: url)
+        case .live2D(let url):
+            _ = try await Live2DModelRepository().modelFileURL(charaID: chara.charaID, modelFileURL: url)
+        case nil:
+            break
         }
+
+        try Task.checkCancellation()
         try LocalCharaResourceUseCase().saveCharaResource(charaID: chara.charaID, localCharaResource: LocalCharaResource(chara: chara))
+        await onProgress(100)
     }
 
     /// 画像と音声のファイルを端末に保存する

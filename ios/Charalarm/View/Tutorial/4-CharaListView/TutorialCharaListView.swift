@@ -8,11 +8,10 @@ struct TutorialCharaListView: View {
     let onBack: () -> Void
     let onContinue: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var loadFailed = false
     @State private var loadAttempt = 0
 
-    /// 見た目を選んでもらっているキャラ。見た目を決めるまで、キャラは選んだことにしない
+    /// シートで見ているキャラ。決めるまで、キャラは選んだことにしない
     @State private var choosingCharacter: TutorialCharacter?
 
     var body: some View {
@@ -27,7 +26,14 @@ struct TutorialCharaListView: View {
                 }
 
                 if let characters {
-                    characterGrid(characters)
+                    CharaSelectGrid(characters: characters, selectedID: selection?.id, selectedNote: selectedNote) { character in
+                        // 一覧を読めなかったときの結衣は、見せる紹介がないのでそのまま選ぶ
+                        if character.chara == nil {
+                            selection = character
+                        } else {
+                            choosingCharacter = character
+                        }
+                    }
                 } else if !loadFailed {
                     ProgressView().frame(maxWidth: .infinity)
                         .padding(.vertical, 30)
@@ -51,7 +57,7 @@ struct TutorialCharaListView: View {
                 .accessibilityIdentifier("tutorial-confirm-character")
         }
         .sheet(item: $choosingCharacter) { character in
-            TutorialAppearanceSheet(character: character, initialAppearance: appearances[character.id]) { appearance in
+            CharaSelectSheet(character: character, initialAppearance: appearances[character.id], usage: .tutorial) { appearance in
                 appearances[character.id] = appearance
                 selection = character
             }
@@ -75,68 +81,9 @@ struct TutorialCharaListView: View {
         }
     }
 
-    private func characterGrid(_ characters: [TutorialCharacter]) -> some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
-        return LazyVGrid(columns: columns, spacing: 12) {
-            ForEach(characters) { character in
-                Button {
-                    if character.offersAppearanceChoice {
-                        choosingCharacter = character
-                    } else {
-                        selection = character
-                    }
-                } label: {
-                    card(for: character)
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("tutorial-character-\(character.id)")
-                .accessibilityAddTraits(selection?.id == character.id ? .isSelected : [])
-            }
-        }
-    }
-
-    private func card(for character: TutorialCharacter) -> some View {
-        let isSelected = selection?.id == character.id
-        return VStack(alignment: .leading, spacing: 0) {
-            TutorialPortrait(character: character, useIllustration: true, usePortrait: true)
-                .frame(maxWidth: .infinity)
-                .frame(height: 132)
-                .background(Color.brand.opacity(0.14))
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(isSelected ? Color.brand : Color.secondary, Color(.systemBackground))
-                        .font(.title3)
-                        .padding(9)
-                }
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(character.name)
-                    .font(.headline)
-                if isSelected, let appearance = appearances[character.id] {
-                    Text(String(localized: "tutorial-chosen-appearance \(appearance.displayName)"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.brand)
-                } else if character.supportsConversation {
-                    Text(String(localized: "tutorial-character-can-converse"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                // アラーム専用なのは大事なことなので、見た目を選んだあとも出しておく
-                if !character.supportsConversation {
-                    AlarmOnlyBadge()
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-        }
-        .background(TutorialPalette.surface, in: RoundedRectangle(cornerRadius: 16))
-        .clipShape(.rect(cornerRadius: 16))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16)
-                .strokeBorder(isSelected ? Color.brand : Color.primary.opacity(0.1), lineWidth: isSelected ? 2 : 1)
-        }
+    /// 選んだ見た目。見た目が一つだけのキャラでは出さない
+    private var selectedNote: String? {
+        guard let selection, let appearance = appearances[selection.id] else { return nil }
+        return String(localized: "tutorial-chosen-appearance \(appearance.displayName)")
     }
 }

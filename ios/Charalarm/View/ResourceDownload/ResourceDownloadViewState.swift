@@ -1,41 +1,77 @@
 import Foundation
 
 @MainActor @Observable final class ResourceDownloadViewState {
-    private let charaID: String
-    private let apiRepository = APIRepository()
-    private let userDefaultsRepository = UserDefaultsRepository()
-
-    var mainMessage: String = "リソースをダウンロードしています"
-    var progressMessage: String = ""
-    var showDismissButton = false
-
-    init(charaID: String) {
-        self.charaID = charaID
+    enum Phase: Equatable {
+        case downloading(percent: Int)
+        case finished
+        case failed
     }
 
-    func onAppear() {
-        Task { @MainActor in
+    let character: TutorialCharacter
+    /// 選んだ見た目。ダウンロードできたら保存する。見た目が一つだけのキャラでは nil
+    let appearance: CharaAppearanceKind?
+    private(set) var phase = Phase.downloading(percent: 0)
+
+    private let apiRepository = APIRepository()
+    private let userDefaultsRepository = UserDefaultsRepository()
+    private var task: Task<Void, Never>?
+
+    #if DEBUG
+    /// UI テスト用: 最初の 1 回だけ、少し待ってから失敗させる
+    private var failsNextDownload = ProcessInfo.processInfo.arguments.contains("--ui-test-download-failure")
+    #endif
+
+    init(character: TutorialCharacter, appearance: CharaAppearanceKind?) {
+        self.character = character
+        self.appearance = appearance
+    }
+
+    func start() {
+        task?.cancel()
+        phase = .downloading(percent: 0)
+        task = Task {
             do {
-                let chara = try await apiRepository.fetchCharacter(charaID: charaID)
-                try await CharaUseCase().prepareResources(for: chara) { progress in
-                    progressMessage = "\(progress)%"
-                }
-
-                mainMessage = "設定完了しました"
-                progressMessage = "100%"
-                showDismissButton = true
-
-                // キャラを更新する
-                userDefaultsRepository.setCharaDomain(charaDomain: charaID)
-                let userInfo: [String: Any] = [
-                    NSNotification.setCharaUserInfoKeyCharaID: charaID
-                ]
-                NotificationCenter.default.post(name: NSNotification.setChara, object: self, userInfo: userInfo)
+                try await download()
+                phase = .finished
             } catch {
-                mainMessage = "ダウンロードに失敗しました"
-                showDismissButton = true
-
+                // やめたときは画面を閉じるので、失敗とは出さない
+                guard !Task.isCancelled else { return }
+                CharalarmLogger.error("キャラのダウンロードに失敗", error: error)
+                phase = .failed
             }
         }
+    }
+
+    /// 途中でやめる。ホームのキャラは変えない
+    func cancel() {
+        task?.cancel()
+    }
+
+    private func download() async throws {
+        #if DEBUG
+        if failsNextDownload {
+            try await Task.sleep(for: .seconds(3))
+            failsNextDownload = false
+            throw CharalarmError.clientError
+        }
+        #endif
+
+        let chara = try await apiRepository.fetchCharacter(charaID: character.id)
+        try await CharaUseCase().prepareResources(for: chara, appearance: appearance) { [weak self] percent in
+            guard !Task.isCancelled else { return }
+            self?.phase = .downloading(percent: percent)
+        }
+        try Task.checkCancellation()
+
+        // ホームのキャラを変える
+        if let appearance {
+            userDefaultsRepository.setPreferredAppearance(charaID: character.id, kind: appearance)
+        }
+        userDefaultsRepository.setCharaDomain(charaDomain: character.id)
+        NotificationCenter.default.post(
+            name: NSNotification.setChara,
+            object: self,
+            userInfo: [NSNotification.setCharaUserInfoKeyCharaID: character.id]
+        )
     }
 }

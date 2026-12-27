@@ -92,7 +92,7 @@ struct ConfigView: View {
         .sheet(isPresented: $viewState.showingCharacterList, onDismiss: {
             viewState.reloadCharaName()
         }) {
-            CharaListView(viewState: CharacterListViewState())
+            CharaListView()
         }
         .fullScreenCover(isPresented: $viewState.showingSubscriptionSheet, onDismiss: {
             // 購入・復元したら、すぐに広告を消す
