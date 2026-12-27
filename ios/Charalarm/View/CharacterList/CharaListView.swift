@@ -6,6 +6,7 @@ struct CharaListView: View {
     @State private var loadAttempt = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.isHomeModelFailed) private var isHomeModelFailed
 
     var body: some View {
         ScrollView {
@@ -22,7 +23,11 @@ struct CharaListView: View {
                 }
 
                 if let characters = viewState.characters {
-                    CharaSelectGrid(characters: characters, selectedID: viewState.currentCharaID, selectedNote: viewState.currentNote) {
+                    CharaSelectGrid(
+                        characters: characters,
+                        selectedID: viewState.currentCharaID,
+                        selectedNote: viewState.currentNote(isHomeModelFailed: isHomeModelFailed)
+                    ) {
                         viewState.openedCharacter = $0
                     }
                 } else if viewState.loadFailed {
@@ -70,10 +75,12 @@ struct CharaListView: View {
         }
         .sheet(item: $viewState.openedCharacter, onDismiss: viewState.sheetDismissed) { character in
             let isCurrent = character.id == viewState.currentCharaID
+            // ホームがモデルを読み込めていなければ、同じ見た目でも選び直して取り直せるようにする
+            let shownAppearance = isCurrent && !isHomeModelFailed ? viewState.currentAppearance : nil
             CharaSelectSheet(
                 character: character,
                 initialAppearance: viewState.initialAppearance(for: character),
-                usage: .home(isCurrent: isCurrent, currentAppearance: isCurrent ? viewState.currentAppearance : nil)
+                usage: .home(isCurrent: isCurrent, currentAppearance: shownAppearance)
             ) { appearance in
                 viewState.choose(character, appearance: appearance)
             }

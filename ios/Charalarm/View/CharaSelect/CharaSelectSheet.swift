@@ -6,7 +6,7 @@ struct CharaSelectSheet: View {
     /// どこから開いたか
     enum Usage {
         case tutorial
-        /// ホームのキャラ選び。今ホームに出ているキャラなら、その見た目も渡す
+        /// ホームのキャラ選び。今ホームに出ているキャラなら、その見た目も渡す（モデルを読み込めていなければ nil）
         case home(isCurrent: Bool, currentAppearance: CharaAppearanceKind?)
     }
 

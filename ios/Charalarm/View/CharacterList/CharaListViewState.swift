@@ -14,7 +14,7 @@ import SwiftUI
     var openedCharacter: TutorialCharacter?
     var downloading: Choice?
     private(set) var currentCharaID: String?
-    /// ホームに実際に出ている見た目。端末のファイルから決めるので、サーバの一覧の既定とは違うことがある
+    /// ホームに出すことにしている見た目。端末のファイルから決めるので、サーバの一覧の既定とは違うことがある
     private(set) var currentAppearance: CharaAppearanceKind?
     let requestURL = OpenURLRepository().characterAdditionRequestURL
 
@@ -22,10 +22,10 @@ import SwiftUI
     private var pendingChoice: Choice?
     private let userDefaultsRepository = UserDefaultsRepository()
 
-    /// ホームに出ているキャラのカードの一言
-    var currentNote: String {
+    /// ホームに出ているキャラのカードの一言。ホームがモデルを読み込めていないときは、見た目の名前を付けない
+    func currentNote(isHomeModelFailed: Bool) -> String {
         let current = characters?.first { $0.id == currentCharaID }
-        guard let currentAppearance, current?.offersAppearanceChoice == true else { return String(localized: "chara-select-current") }
+        guard !isHomeModelFailed, let currentAppearance, current?.offersAppearanceChoice == true else { return String(localized: "chara-select-current") }
         return String(localized: "chara-select-current \(currentAppearance.displayName)")
     }
 
