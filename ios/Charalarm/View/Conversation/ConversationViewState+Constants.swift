@@ -16,7 +16,6 @@ extension ConversationViewState {
         /// ユーザーが話せる回数。読み上げの費用が膨らまないよう、この回数で最後の返事をお別れのあいさつにする
         static let maxUserTurns = 3
         static let conversationTimerInterval: TimeInterval = 1.0
-        static let ringtoneAssetName = "ringtone"
         /// アラームの電話で、画面が出てからこれだけたってもキャラが話し出さなければ、録音ボイスを流す
         static let firstSpeechTimeout: Duration = .seconds(20)
         /// 時間切れで結衣の声の案内を切り上げたあと、会話の声が流れ始めるのを待つ時間。流れなければ録音ボイスにする

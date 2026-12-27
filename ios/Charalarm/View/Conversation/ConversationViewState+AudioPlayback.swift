@@ -13,12 +13,7 @@ extension ConversationViewState {
     static let voiceFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false)!
 
     func playRingtone() {
-        guard let asset = NSDataAsset(name: Constants.ringtoneAssetName) else {
-            CharalarmLogger.error("着信音アセットが見つかりません", error: ConversationError.ringtoneNotFound)
-            return
-        }
-        audioPlayer = try? AVAudioPlayer(data: asset.data)
-        audioPlayer?.numberOfLoops = -1
+        audioPlayer = Ringtone.makePlayer()
         audioPlayer?.prepareToPlay()
         audioPlayer?.play()
     }
