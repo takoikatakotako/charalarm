@@ -18,7 +18,7 @@ extension ConversationViewState {
         audioPlayer?.play()
     }
 
-    /// CallKit の電話に出たあと、最初のひとことまでの音を流す。着信音はもう CallKit が鳴らしたので、別の音にする。
+    /// CallKit の電話に出たあと、最初のひとことまでの音（合図を 1 回と、繰り返す待機音）を流す。着信音はもう CallKit が鳴らしたので、別の音にする。
     /// CallKit が電話の音声を使えるようにするより前に流しても聞こえないので、それを待つ
     func playConnectedSoundWhenCallAudioIsActive() {
         ringtoneTask?.cancel()
@@ -30,6 +30,11 @@ extension ConversationViewState {
             }
             guard let self, !Task.isCancelled else { return }
             self.audioPlayer = Ringtone.makeConnectedPlayer()
+            self.audioPlayer?.play()
+            try? await Task.sleep(for: .seconds(self.audioPlayer?.duration ?? 0))
+            // 合図のあいだに話し出したら（stopRingtone で止めたら）、待機音は鳴らさない
+            guard !Task.isCancelled else { return }
+            self.audioPlayer = Ringtone.makeWaitingPlayer()
             self.audioPlayer?.play()
         }
     }
