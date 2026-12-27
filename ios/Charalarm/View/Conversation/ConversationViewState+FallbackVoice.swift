@@ -36,7 +36,7 @@ extension ConversationViewState {
             // （許可のダイアログなど、キャンセルに反応しない待ちで止まっていることがあるため）。
             // 止めたタスクがあとから動いても録音ボイスを止めないよう、次のようにしてある:
             // - onAppear() の最後の stopRingtone() は、録音ボイスに切り替えたあと (didPlayFallbackVoice) は呼ばない
-            // - 着信音を流すタスクは、下の playFallbackVoiceIfNeeded の stopRingtone() で止める
+            // - 出たあとの音を流すタスクは、下の playFallbackVoiceIfNeeded の stopRingtone() で止める
             // - キャラの声は、録音ボイスに切り替えたあとは流さない（synthesizeAndPlayVoiceInChunks と playVoice で
             //   didPlayFallbackVoice を確かめる）。つなぎの一言のように、会話とは別のタスクで流すものも止まる
             self.mainTask?.cancel()

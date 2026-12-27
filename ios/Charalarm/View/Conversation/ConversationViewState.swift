@@ -70,7 +70,7 @@ final class ConversationViewState: NSObject {
     // MARK: - Audio Playback
 
     var audioPlayer: AVAudioPlayer?
-    /// 電話の音声が使えるようになるのを待って着信音を流す
+    /// 電話の音声が使えるようになるのを待って、出たあとの音を流す
     var ringtoneTask: Task<Void, Never>?
     /// キャラの声を流すプレーヤー (音声認識と同じエンジンにつなぐ)
     let voicePlayerNode = AVAudioPlayerNode()
@@ -290,10 +290,10 @@ final class ConversationViewState: NSObject {
         // キャラの会話の設定を取得し、声を準備する
         status = .preparing
         CharalarmLogger.breadcrumb("会話: 開始 chara=\(charaID) mode=\(mode.logName) topic=\(topic.logName)")
-        // 着信で出たときは、キャラの設定を取りにいく前から着信音を流して、最初のひとことまでの待ちを埋める
+        // 着信で出たときは、キャラの設定を取りにいく前から音を流して、最初のひとことまでの待ちを埋める
         if case .callKit = mode, topic.isCall {
             CallTimeline.record(.conversationStarted, callUUID: mode.callUUID)
-            playRingtoneWhenCallAudioIsActive()
+            playConnectedSoundWhenCallAudioIsActive()
         }
         let chara = try await apiRepository.fetchCharacter(charaID: charaID)
         CallTimeline.record(.charaFetched, callUUID: mode.callUUID)
@@ -334,7 +334,7 @@ final class ConversationViewState: NSObject {
         // 電話の時間はここから数える（許可を求めるダイアログを出しているあいだは数えない）
         startConversationTracking()
 
-        // 着信音を再生（CallKit モードでは最初に鳴らしている。「今日の予定」は電話ではないので鳴らさない）
+        // 着信音を再生（CallKit モードでは CallKit が鳴らし、出たあとは別の音を流している。「今日の予定」は電話ではないので鳴らさない）
         // 着信音は、最初の声を合成し終えたところで止める。返事の生成と最初の声の合成のあいだも鳴らしておく
         if case .standalone = mode, topic.isCall {
             playRingtone()

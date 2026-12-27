@@ -49,6 +49,9 @@ struct CallView: View {
         .onAppear {
             viewState.incoming()
         }
+        .onDisappear {
+            viewState.stopRingtone()
+        }
     }
 }
 

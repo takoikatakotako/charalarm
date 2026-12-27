@@ -66,12 +66,11 @@ import SwiftUI
     }
 
     func onAppear() {
-        guard phase == .incoming, let sound = NSDataAsset(name: "ringtone") else { return }
+        guard phase == .incoming else { return }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback)
         try? session.setActive(true)
-        incomingAudioPlayer = try? AVAudioPlayer(data: sound.data)
-        incomingAudioPlayer?.numberOfLoops = -1
+        incomingAudioPlayer = Ringtone.makePlayer()
         incomingAudioPlayer?.volume = 0.3
         incomingAudioPlayer?.play()
         incomingAudioPlayer?.setVolume(1.0, fadeDuration: 0.5)

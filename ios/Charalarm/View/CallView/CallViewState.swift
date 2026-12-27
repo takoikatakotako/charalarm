@@ -20,9 +20,10 @@ import AVFoundation
     }
 
     func call() {
-        incomingAudioPlayer?.setVolume(0, fadeDuration: 1)
+        incomingAudioPlayer?.setVolume(0, fadeDuration: 0.8)
         Task {
             try? await Task.sleep(for: .seconds(0.8))
+            incomingAudioPlayer?.stop()
             let urlString = resourceHandler.getSelfIntroductionUrlString(charaID: charaDomain)
             guard let url = URL(string: urlString) else { return }
             voiceAudioPlayer = AVPlayer(playerItem: AVPlayerItem(url: url))
@@ -31,16 +32,19 @@ import AVFoundation
     }
 
     func incoming() {
-        if let sound = NSDataAsset(name: "ringtone") {
-            incomingAudioPlayer = try? AVAudioPlayer(data: sound.data)
-            incomingAudioPlayer?.volume = 0.3
-            incomingAudioPlayer?.play()
-            incomingAudioPlayer?.setVolume(1.0, fadeDuration: 0.5)
-        }
+        incomingAudioPlayer = Ringtone.makePlayer()
+        incomingAudioPlayer?.volume = 0.3
+        incomingAudioPlayer?.play()
+        incomingAudioPlayer?.setVolume(1.0, fadeDuration: 0.5)
     }
 
     func fadeOut() {
         incomingAudioPlayer?.setVolume(0.0, fadeDuration: 0.5)
         voiceAudioPlayer?.volume = 0
+    }
+
+    /// 着信音は繰り返すので、下に払って閉じたときも止める
+    func stopRingtone() {
+        incomingAudioPlayer?.stop()
     }
 }

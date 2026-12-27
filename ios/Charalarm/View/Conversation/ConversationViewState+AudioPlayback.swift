@@ -13,18 +13,14 @@ extension ConversationViewState {
     static let voiceFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 24_000, channels: 1, interleaved: false)!
 
     func playRingtone() {
-        guard let asset = NSDataAsset(name: Constants.ringtoneAssetName) else {
-            CharalarmLogger.error("着信音アセットが見つかりません", error: ConversationError.ringtoneNotFound)
-            return
-        }
-        audioPlayer = try? AVAudioPlayer(data: asset.data)
-        audioPlayer?.numberOfLoops = -1
+        audioPlayer = Ringtone.makePlayer()
         audioPlayer?.prepareToPlay()
         audioPlayer?.play()
     }
 
-    /// 電話に出たあと、CallKit が電話の音声を使えるようにしたら着信音を流す。それより前に流しても聞こえない
-    func playRingtoneWhenCallAudioIsActive() {
+    /// CallKit の電話に出たあと、最初のひとことまでの音（合図を 1 回と、繰り返す待機音）を流す。着信音はもう CallKit が鳴らしたので、別の音にする。
+    /// CallKit が電話の音声を使えるようにするより前に流しても聞こえないので、それを待つ
+    func playConnectedSoundWhenCallAudioIsActive() {
         ringtoneTask?.cancel()
         ringtoneTask = Task { [weak self] in
             if !AnsweredCallStore.shared.isAudioActive {
@@ -33,10 +29,17 @@ extension ConversationViewState {
                 }
             }
             guard let self, !Task.isCancelled else { return }
-            self.playRingtone()
+            self.audioPlayer = Ringtone.makeConnectedPlayer()
+            self.audioPlayer?.play()
+            try? await Task.sleep(for: .seconds(self.audioPlayer?.duration ?? 0))
+            // 合図のあいだに話し出したら（stopRingtone で止めたら）、待機音は鳴らさない
+            guard !Task.isCancelled else { return }
+            self.audioPlayer = Ringtone.makeWaitingPlayer()
+            self.audioPlayer?.play()
         }
     }
 
+    /// 着信音と、電話に出たあとの音を止める
     func stopRingtone() {
         ringtoneTask?.cancel()
         ringtoneTask = nil

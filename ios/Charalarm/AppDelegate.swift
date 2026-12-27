@@ -160,6 +160,7 @@ extension AppDelegate: CXProviderDelegate {
         let config = CXProviderConfiguration()
         config.iconTemplateImageData = UIImage(resource: .callAlarm).pngData()
         config.includesCallsInRecents = true
+        config.ringtoneSound = Ringtone.fileName
         let provider = CXProvider(configuration: config)
         provider.setDelegate(self, queue: nil)
         callProvider = provider
