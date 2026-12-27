@@ -67,9 +67,7 @@ import SwiftUI
 
     func onAppear() {
         guard phase == .incoming else { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback)
-        try? session.setActive(true)
+        Self.usePlaybackSession()
         incomingAudioPlayer = Ringtone.makePlayer()
         incomingAudioPlayer?.volume = 0.3
         incomingAudioPlayer?.play()
@@ -123,11 +121,12 @@ import SwiftUI
             guard !Task.isCancelled else { return }
             allowed = wantsToTry ? await TutorialSpeechListener.requestPermissions() : false
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, !Self.isAlarmCallAnswered else { return }
 
         if allowed {
             phase = .listening
             userText = await listener.listen(locale: language.locale)
+            Self.usePlaybackSession()
         }
         guard !Task.isCancelled else { return }
 
@@ -181,13 +180,28 @@ import SwiftUI
         }
     }
 
-    private func playAudio(_ data: Data) async {
-        guard !Task.isCancelled, let player = try? AVAudioPlayer(data: data) else { return }
+    /// 再生用の音の設定にする。聞き取りの設定（playAndRecord・measurement）のまま鳴らすと、声がとても小さくなるので、
+    /// 聞き終わったら必ず戻す。
+    /// アラームの電話に出ていたら、CallKit に合わせた電話用の設定を上書きしない（マイクが使えなくなるため）
+    private static func usePlaybackSession() {
+        guard !isAlarmCallAnswered else { return }
         let session = AVAudioSession.sharedInstance()
-        if session.category != .playAndRecord {
-            try? session.setCategory(.playback)
+        do {
+            try session.setCategory(.playback, mode: .default)
+            try session.setActive(true)
+        } catch {
+            CharalarmLogger.error("お試し電話の音の設定を再生用にできませんでした", error: error)
         }
-        try? session.setActive(true)
+    }
+
+    /// 本物のアラームの電話に出ているか。画面が切り替わって片付くまでのあいだも、お試し電話から音に触らないために見る
+    private static var isAlarmCallAnswered: Bool {
+        AnsweredCallStore.shared.call != nil
+    }
+
+    private func playAudio(_ data: Data) async {
+        guard !Task.isCancelled, !Self.isAlarmCallAnswered, let player = try? AVAudioPlayer(data: data) else { return }
+        Self.usePlaybackSession()
         voiceAudioPlayer = player
         mouthTrack = VRMMouthTrack(audioData: data)
         player.play()
