@@ -35,7 +35,7 @@ struct CharaSelectSheet: View {
 
     private var isOnHome: Bool {
         guard case .home(isCurrent: true, let currentAppearance) = usage else { return false }
-        return chosenAppearance == currentAppearance
+        return appearance == currentAppearance
     }
 
     private var confirmTitle: String {

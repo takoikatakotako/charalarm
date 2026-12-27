@@ -50,14 +50,9 @@ struct ResourceDownloadView: View {
         case .finished:
             progress(title: String(localized: "download-complete"), percent: 100)
         case .failed:
-            VStack(spacing: 12) {
-                Text(String(localized: "download-failed"))
-                    .font(.title2.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text(String(localized: "download-failed-message"))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
+            Text(String(localized: "download-failed"))
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
         }
     }
 

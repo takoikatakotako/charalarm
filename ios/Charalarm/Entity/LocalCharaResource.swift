@@ -33,6 +33,31 @@ struct LocalCharaResource: Codable {
         }
         self.expressions = expressions
     }
+
+    /// ホームに出すモデル。イラストで出すなら nil。
+    /// ユーザーが選んだ見た目（なければ既定）で決める。イラストを選んでも画像がなければモデルにし、
+    /// 選んだモデルがなければ、ある方のモデルにする（Live2D を先に）
+    func model(preferred: CharaAppearanceKind?) -> CharaModel? {
+        let models: [CharaAppearanceKind: CharaModel] = [
+            .live2D: live2DModelFileURL.map(CharaModel.live2D),
+            .vrm: modelFileURL.map(CharaModel.vrm)
+        ].compactMapValues { $0 }
+        let preferred = preferred ?? defaultAppearance.flatMap(CharaAppearanceKind.init(rawValue:))
+        let hasImage = expressions.values.contains { !$0.imageFileNames.isEmpty }
+        if preferred == .illustration && hasImage {
+            return nil
+        }
+        return preferred.flatMap { models[$0] } ?? models[.live2D] ?? models[.vrm]
+    }
+
+    /// ホームに出ている見た目
+    func shownAppearance(preferred: CharaAppearanceKind?) -> CharaAppearanceKind {
+        switch model(preferred: preferred) {
+        case .vrm: .vrm
+        case .live2D: .live2D
+        case nil: .illustration
+        }
+    }
 }
 
 struct CharaLocalExpression: Codable {

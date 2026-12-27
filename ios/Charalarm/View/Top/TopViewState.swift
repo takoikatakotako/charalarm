@@ -391,26 +391,11 @@ struct TopConversationChara: Identifiable {
         setFirstCharaImage(charaID: charaID, resource: resource)
     }
 
-    /// ユーザーが選んだ見た目（なければ既定）が 3D・Live2D ならモデルで出す。
-    /// イラストを選んでも画像がなければモデルにする。選んだモデルがなければ、ある方のモデルにする（Live2D を先に）
+    /// 3D・Live2D で出すキャラならモデルを、イラストなら nil を入れる
     private func setModelChara(charaID: String, resource: LocalCharaResource) {
         modelReloadCount += 1
-        let models: [CharaAppearanceKind: CharaModel] = [
-            .live2D: resource.live2DModelFileURL.map(CharaModel.live2D),
-            .vrm: resource.modelFileURL.map(CharaModel.vrm)
-        ].compactMapValues { $0 }
-        guard !models.isEmpty else {
-            modelChara = nil
-            return
-        }
-        let preferred = userDefaultsRepository.getPreferredAppearance(charaID: charaID)
-            ?? resource.defaultAppearance.flatMap(CharaAppearanceKind.init(rawValue:))
-        let hasImage = resource.expressions.values.contains { !$0.imageFileNames.isEmpty }
-        if preferred == .illustration && hasImage {
-            modelChara = nil
-        } else if let model = preferred.flatMap({ models[$0] }) ?? models[.live2D] ?? models[.vrm] {
-            modelChara = TopModelChara(charaID: charaID, model: model)
-        }
+        modelChara = resource.model(preferred: userDefaultsRepository.getPreferredAppearance(charaID: charaID))
+            .map { TopModelChara(charaID: charaID, model: $0) }
     }
 
     /// キャラを読み込んだときの立ち絵。3D・Live2D を読めなかったときにも出すので、画像のある表情から選ぶ。

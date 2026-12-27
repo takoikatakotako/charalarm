@@ -14,6 +14,7 @@ import SwiftUI
     var openedCharacter: TutorialCharacter?
     var downloading: Choice?
     private(set) var currentCharaID: String?
+    /// ホームに実際に出ている見た目。端末のファイルから決めるので、サーバの一覧の既定とは違うことがある
     private(set) var currentAppearance: CharaAppearanceKind?
     let requestURL = OpenURLRepository().characterAdditionRequestURL
 
@@ -23,7 +24,8 @@ import SwiftUI
 
     /// ホームに出ているキャラのカードの一言
     var currentNote: String {
-        guard let currentAppearance else { return String(localized: "chara-select-current") }
+        let current = characters?.first { $0.id == currentCharaID }
+        guard let currentAppearance, current?.offersAppearanceChoice == true else { return String(localized: "chara-select-current") }
         return String(localized: "chara-select-current \(currentAppearance.displayName)")
     }
 
@@ -41,7 +43,8 @@ import SwiftUI
 
     /// 選び直すときに最初に見せる見た目
     func initialAppearance(for character: TutorialCharacter) -> CharaAppearanceKind? {
-        let kind = character.chara?.appearance(preferred: userDefaultsRepository.getPreferredAppearance(charaID: character.id)).kind
+        let preferred = character.id == currentCharaID ? currentAppearance : userDefaultsRepository.getPreferredAppearance(charaID: character.id)
+        let kind = character.chara?.appearance(preferred: preferred).kind
         return kind.flatMap { character.appearanceChoices.contains($0) ? $0 : nil }
     }
 
@@ -56,7 +59,9 @@ import SwiftUI
 
     func reloadCurrent() {
         currentCharaID = userDefaultsRepository.getCharaID()
-        let current = characters?.first { $0.id == currentCharaID }
-        currentAppearance = current.flatMap { $0.offersAppearanceChoice ? initialAppearance(for: $0) : nil }
+        currentAppearance = currentCharaID.flatMap { charaID in
+            let resource = try? LocalCharaResourceUseCase().loadCharaResource(charaID: charaID)
+            return resource?.shownAppearance(preferred: userDefaultsRepository.getPreferredAppearance(charaID: charaID))
+        }
     }
 }

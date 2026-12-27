@@ -78,10 +78,10 @@ extension ScreenTourTests {
 
         target.tap()
         require(confirm, "シート（2回目）").tap()
-        require(app.staticTexts["ダウンロードできませんでした"], "失敗の表示", timeout: 10)
+        let downloadError = require(app.staticTexts["エラーが出ました"], "失敗の表示", timeout: 10)
         snap("download-failed")
         require(app.buttons["キャラ選びに戻る"], "キャラ選びに戻る").tap()
-        XCTAssertTrue(app.staticTexts["ダウンロードできませんでした"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(downloadError.waitForNonExistence(timeout: 5))
         XCTAssertFalse(target.isSelected, "失敗したのにキャラが変わりました")
 
         target.tap()

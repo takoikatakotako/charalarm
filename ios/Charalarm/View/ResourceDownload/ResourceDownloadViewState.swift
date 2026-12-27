@@ -57,7 +57,7 @@ import Foundation
         #endif
 
         let chara = try await apiRepository.fetchCharacter(charaID: character.id)
-        try await CharaUseCase().prepareResources(for: chara) { [weak self] percent in
+        try await CharaUseCase().prepareResources(for: chara, appearance: appearance) { [weak self] percent in
             guard !Task.isCancelled else { return }
             self?.phase = .downloading(percent: percent)
         }

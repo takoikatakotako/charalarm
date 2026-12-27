@@ -11,7 +11,7 @@ struct TutorialRegistration {
     func finish(character: TutorialCharacter, appearance: CharaAppearanceKind?, weatherRegion: WeatherRegion?, mentionNews: Bool) async throws {
         // 結衣の3Dは同梱しているので、ほかの見た目を選んだときだけ、ホームで使うファイルを先に用意する。
         if let chara = character.chara, chara.charaID != TutorialCharacter.yuiID || appearance == .illustration || appearance == .live2D || chara.modelFileURL == nil {
-            try await CharaUseCase().prepareResources(for: chara)
+            try await CharaUseCase().prepareResources(for: chara, appearance: appearance)
         }
 
         let request = UserSignUpRequest(userID: userID.uuidString, authToken: authToken.uuidString, platform: "iOS")
