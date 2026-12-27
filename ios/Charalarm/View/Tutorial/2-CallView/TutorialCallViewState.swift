@@ -121,7 +121,7 @@ import SwiftUI
             guard !Task.isCancelled else { return }
             allowed = wantsToTry ? await TutorialSpeechListener.requestPermissions() : false
         }
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, !Self.isAlarmCallAnswered else { return }
 
         if allowed {
             phase = .listening
@@ -181,8 +181,10 @@ import SwiftUI
     }
 
     /// 再生用の音の設定にする。聞き取りの設定（playAndRecord・measurement）のまま鳴らすと、声がとても小さくなるので、
-    /// 聞き終わったら必ず戻す
+    /// 聞き終わったら必ず戻す。
+    /// アラームの電話に出ていたら、CallKit に合わせた電話用の設定を上書きしない（マイクが使えなくなるため）
     private static func usePlaybackSession() {
+        guard !isAlarmCallAnswered else { return }
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playback, mode: .default)
@@ -192,8 +194,13 @@ import SwiftUI
         }
     }
 
+    /// 本物のアラームの電話に出ているか。画面が切り替わって片付くまでのあいだも、お試し電話から音に触らないために見る
+    private static var isAlarmCallAnswered: Bool {
+        AnsweredCallStore.shared.call != nil
+    }
+
     private func playAudio(_ data: Data) async {
-        guard !Task.isCancelled, let player = try? AVAudioPlayer(data: data) else { return }
+        guard !Task.isCancelled, !Self.isAlarmCallAnswered, let player = try? AVAudioPlayer(data: data) else { return }
         Self.usePlaybackSession()
         voiceAudioPlayer = player
         mouthTrack = VRMMouthTrack(audioData: data)
