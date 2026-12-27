@@ -11,7 +11,8 @@ extension ScreenTourTests {
         if tutorialStart.exists {
             tourTutorial()
         }
-        require(topCharaButton, "ホーム", timeout: 60).tap()
+        waitForHome(timeout: 60)
+        topCharaButton.tap()
         chooseHomeCharacter("com.charalarm.yui", appearance: "vrm")
 
         // 今のキャラと同じ見た目では決められない。見比べて閉じるだけなら変わらない
@@ -60,7 +61,8 @@ extension ScreenTourTests {
         if tutorialStart.exists {
             tourTutorial()
         }
-        require(topCharaButton, "ホーム", timeout: 60).tap()
+        waitForHome(timeout: 60)
+        topCharaButton.tap()
 
         // 今のキャラではないほうを選ぶ
         let shiori = require(app.buttons["chara-card-com.charalarm.shiori"], "しおりのカード", timeout: 30)
@@ -93,6 +95,77 @@ extension ScreenTourTests {
         topCharaButton.tap()
         require(target, "選んだキャラのカード", timeout: 30)
         XCTAssertTrue(target.isSelected)
+    }
+
+    /// 起動したとき、ホームのキャラのモデルが端末になければ、ダウンロードの画面を出し、終わってからホームに移る。
+    /// 失敗したら、やり直すか、あとにしてホームに進める
+    func testLaunchDownload() {
+        app.launch()
+        let tutorialStart = app.buttons["tutorial-start"]
+        let topCharaButton = app.buttons["キャラ"].firstMatch
+        XCTAssertTrue(waitForAny([tutorialStart, topCharaButton], timeout: 30), "チュートリアルもホームも出ませんでした")
+        if tutorialStart.exists {
+            tourTutorial()
+        }
+        waitForHome()
+        topCharaButton.tap()
+        // 3D は同梱しているので、ダウンロードが要る Live2D にする
+        chooseHomeCharacter("com.charalarm.yui", appearance: "live2d")
+
+        // 端末にそろっていれば、ダウンロードの画面は出ない。ホームはキャラが出てから見える
+        app.terminate()
+        app.launch()
+        waitForHome()
+        snap("launch-home-ready")
+        XCTAssertFalse(app.staticTexts["ダウンロード中"].exists)
+
+        app.terminate()
+        app.launchArguments += ["--ui-test-clear-models", "--ui-test-download-failure"]
+        app.launch()
+        require(app.staticTexts["ダウンロード中"], "起動時のダウンロード", timeout: 30)
+        XCTAssertFalse(topCharaButton.exists, "ダウンロード中にホームが出ています")
+        snap("launch-download")
+        require(app.staticTexts["エラーが出ました"], "失敗の表示", timeout: 15)
+        require(app.buttons["あとにする"], "あとにするボタン")
+        snap("launch-download-failed")
+        app.buttons["もう一度"].firstMatch.tap()
+        let next = require(app.buttons["download-next"], "ダウンロード後の次へ", timeout: 90)
+        XCTAssertTrue(app.staticTexts["完了"].exists)
+        sleep(1)
+        snap("launch-download-complete")
+        next.tap()
+        waitForHome()
+        snap("launch-home-after-download")
+
+        // あとにしても、ホームは使える
+        app.terminate()
+        app.launch()
+        require(app.buttons["あとにする"], "あとにするボタン（2回目）", timeout: 30).tap()
+        waitForHome(timeout: 60)
+    }
+
+    /// チュートリアルの最後に、選んだ見た目のダウンロードの画面を出し、「次へ」でホームに移る（まだ登録していない端末で試す）
+    func testTutorialDownload() throws {
+        app.launch()
+        let tutorialStart = app.buttons["tutorial-start"].firstMatch
+        XCTAssertTrue(waitForAny([tutorialStart, app.buttons["キャラ"].firstMatch], timeout: 60), "チュートリアルもホームも出ませんでした")
+        guard tutorialStart.exists else {
+            throw XCTSkip("まだ登録していない端末で試す")
+        }
+        tourTutorial(appearance: "live2d")
+        waitForHome(timeout: 60)
+        snap("tutorial-home")
+    }
+
+    /// ホームは、キャラが出るまでロゴか「完了」の画面で隠れている（後ろのボタンも、テストからは押せるように見える）。
+    /// 手前の画面が消えるまで待つ
+    func waitForHome(timeout: TimeInterval = 40) {
+        require(app.buttons["キャラ"], "ホーム", timeout: timeout)
+        for cover in ["home-preparing", "download-status"] {
+            XCTAssertTrue(app.descendants(matching: .any)[cover].firstMatch.waitForNonExistence(timeout: 20), "ホームにキャラが出ませんでした")
+        }
+        // フェードが終わるまで
+        sleep(1)
     }
 
     /// キャラと見た目を選び、ダウンロードが終わるまで待って一覧に戻る。すでに出ているなら閉じる

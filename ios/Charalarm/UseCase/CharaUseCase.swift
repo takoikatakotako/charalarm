@@ -138,6 +138,30 @@ struct CharaUseCase: CharaUseCaseProtcol {
         return localCharaResource
     }
 
+    /// ホームに出すキャラのファイルが端末にそろっていないか、サーバで新しくなっていたら、ダウンロードするキャラと見た目を返す。
+    /// 確かめられないとき（通信の失敗）は nil。端末にあるものでホームを出す
+    func homeCharaToDownload() async -> (chara: Chara, appearance: CharaAppearanceKind?)? {
+        let charaID = userDefaultsRepository.getCharaID() ?? defaultsCharaID
+        guard let chara = try? await apiRepository.fetchCharacter(charaID: charaID) else { return nil }
+        let latest = LocalCharaResource(chara: chara)
+        let preferred = userDefaultsRepository.getPreferredAppearance(charaID: charaID)
+        if let local = try? loadLocalCharaResource(), local.updatedAt >= latest.updatedAt,
+           isOnDevice(local.model(preferred: preferred), charaID: charaID) {
+            return nil
+        }
+        // ホームと同じ決め方で、出す見た目のモデルを取る
+        let shown = latest.shownAppearance(preferred: preferred)
+        return (chara, chara.appearances.contains { $0.kind == shown } ? shown : nil)
+    }
+
+    private func isOnDevice(_ model: CharaModel?, charaID: String) -> Bool {
+        switch model {
+        case .vrm(let url): VRMModelRepository().isOnDevice(charaID: charaID, modelFileURL: url)
+        case .live2D(let url): Live2DModelRepository().isOnDevice(charaID: charaID, modelFileURL: url)
+        case nil: true
+        }
+    }
+
     func fetchAndDownloadCharaResource() async throws {
         let charaID = userDefaultsRepository.getCharaID() ?? defaultsCharaID
         let chara = try await apiRepository.fetchCharacter(charaID: charaID)

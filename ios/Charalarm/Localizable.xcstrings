@@ -2714,6 +2714,23 @@
         }
       }
     },
+    "download-later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do This Later"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとにする"
+          }
+        }
+      }
+    },
     "download-retry" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4623,6 +4640,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "お知らせ"
+          }
+        }
+      }
+    },
+    "top-preparing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting ready"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備中"
           }
         }
       }

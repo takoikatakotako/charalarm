@@ -30,6 +30,12 @@ struct Live2DModelRepository {
         return local
     }
 
+    /// ダウンロードせずに使えるか（model3.json は最後に書くので、あればそろっている）
+    func isOnDevice(charaID: String, modelFileURL remoteURL: URL) -> Bool {
+        guard let directory = try? cacheDirectoryURL(charaID: charaID, remoteURL: remoteURL) else { return false }
+        return fileManager.fileExists(atPath: directory.appendingPathComponent(remoteURL.lastPathComponent).path)
+    }
+
     /// model3.json に書いてあるファイルのパス（model3.json からの相対パス）。フォルダの外を指すものは受け付けない
     static func referencedPaths(modelData: Data) throws -> [String] {
         let model = try JSONDecoder().decode(Live2DModelSetting.self, from: modelData)

@@ -17,6 +17,12 @@ import SwiftUI
     private let userDefaultsRepository = UserDefaultsRepository()
     private let fileRepository: FileRepositoryProtocol = FileRepository()
 
+    /// 起動時のダウンロード。電話で画面が切り替わっても続くよう、ここで持つ
+    private(set) var launchDownload: ResourceDownloadViewState?
+
+    /// ダウンロードの画面の後ろで、ホームにキャラを出せたか
+    private(set) var isHomeCharaShown = false
+
     /// 起動の確認を始めたか (一度だけ行う)
     private var hasStartedLaunching = false
     /// 起動の確認の最中か (もう一度試すを続けて押しても、二重に走らせない。エラーの画面のボタンもこれで押せなくする)
@@ -76,6 +82,17 @@ import SwiftUI
                 // 失敗しても通常の起動は続け、次回起動で再試行する。
                 await migrateRetiredCharaAlarms()
 
+                // ホームに出すキャラがそろっていなければ、ダウンロードの画面を出し、終わってからホームに移る
+                if appUseCase.isDoneTutorial {
+                    if let (chara, appearance) = await charaUseCase.homeCharaToDownload() {
+                        launchDownload = ResourceDownloadViewState(character: TutorialCharacter(chara: chara), appearance: appearance, purpose: .launch)
+                        finishLaunching(.download)
+                    } else {
+                        finishLaunching(.top)
+                    }
+                    return
+                }
+
                 // デコードできるかチェックする
                 if let localCharaResource = try? charaUseCase.loadLocalCharaResource() {
                     // 最新更新できるかチェックする
@@ -85,16 +102,32 @@ import SwiftUI
                     try? await charaUseCase.fetchAndDownloadCharaResource()
                 }
 
-                // チュートリアルの状態を確認
-                if appUseCase.isDoneTutorial {
-                    finishLaunching(.top)
-                } else {
-                    finishLaunching(.tutorial)
-                }
+                finishLaunching(.tutorial)
             } catch {
                 CharalarmLogger.error("起動時の確認に失敗", error: error)
                 finishLaunching(.error)
             }
+        }
+    }
+
+    /// 起動時のダウンロードが終わったか、あとにしてホームに進む
+    func launchDownloadDone() {
+        // 終わったときは、「次へ」を押すまで「完了」を出しておくので残す
+        if launchDownload?.phase != .finished {
+            launchDownload = nil
+        }
+        showDestination(.top)
+    }
+
+    /// ホームにキャラが出た。手前の「完了」に「次へ」を出す
+    func homeCharaShown() {
+        isHomeCharaShown = true
+    }
+
+    /// 「次へ」を押した。手前の「完了」を片付けて、ホームを見せる
+    func closeLaunchDownload() {
+        withAnimation(.easeOut(duration: 0.35)) {
+            launchDownload = nil
         }
     }
 
@@ -140,6 +173,12 @@ import SwiftUI
     private func showDestination(_ destination: RootViewType) {
         launchDestination = destination
         guard AnsweredCallStore.shared.call == nil else { return }
+        // ホームはキャラが出るまでロゴで隠れている。フェードで重ねると、キャラのいないホームが透けて見える
+        // ダウンロードの画面も、ロゴとキャラの絵が重なって見えないように、フェードしない
+        guard destination != .top, destination != .download else {
+            type = destination
+            return
+        }
         withAnimation(.linear(duration: 1)) {
             type = destination
         }
@@ -149,6 +188,10 @@ import SwiftUI
     /// 知らせ (応答・終話) を受け取る準備をする前に状態が変わっていても、これで合わせられる
     func syncWithAnsweredCall() {
         if let call = AnsweredCallStore.shared.call {
+            // ホームに移ったあとなら「完了」は見せ終わっている。電話のあとのホームでは出さない
+            if launchDestination == .top {
+                launchDownload = nil
+            }
             // 移行前に届いた着信でも、削除済みのキャラを開かない。
             let isRetired = MyCharaRemovalMigration().isRetiredCharaID(call.charaID)
             charaID = isRetired ? MyCharaRemovalMigration.fallbackCharaID : call.charaID
@@ -160,9 +203,7 @@ import SwiftUI
             type = call.conversation ? .conversation : .calling
         } else if type == .conversation || type == .calling {
             // 起動の確認がまだ終わっていなければ、終わるまでロゴを出す
-            withAnimation(.linear(duration: 1)) {
-                type = launchDestination ?? .loading
-            }
+            showDestination(launchDestination ?? .loading)
         }
     }
 }

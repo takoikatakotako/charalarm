@@ -12,7 +12,9 @@ struct RootView: View {
             } else if viewState.type == .updateRequire {
                 UpdateRequiredView()
             } else if viewState.type == .top {
-                TopView()
+                TopView(isCovered: viewState.launchDownload != nil) {
+                    viewState.homeCharaShown()
+                }
             } else if viewState.type == .tutorial {
                 TutorialHolderView()
             } else if viewState.type == .calling {
@@ -28,6 +30,16 @@ struct RootView: View {
                 ErrorView(isRetrying: viewState.isLaunching) {
                     viewState.retryLaunching()
                 }
+            }
+
+            // ダウンロードが終わっても、「次へ」を押すまで出しておく。「次へ」は、後ろのホームにキャラが出てから押せる
+            if viewState.type == .download || viewState.type == .top, let launchDownload = viewState.launchDownload {
+                ResourceDownloadView(viewState: launchDownload, isNextReady: viewState.isHomeCharaShown, onNext: viewState.closeLaunchDownload) {
+                    viewState.launchDownloadDone()
+                }
+                .accessibilityAddTraits(.isModal)
+                .transition(.opacity)
+                .zIndex(1)
             }
         }
         .onAppear {

@@ -125,7 +125,11 @@ struct TopConversationChara: Identifiable {
     /// 天気を取った時刻（何度も取り直さないため）
     var weatherFetchedAt: Date?
 
+    /// ホームに出すキャラを端末から読んだか（読めなかったときも含む）
+    private(set) var hasLoadedChara = false
+
     func onAppear() {
+        defer { hasLoadedChara = true }
         // 通知の許可はチュートリアルの最後で、理由を説明してから求める（ここでは聞かない）。
         // 許可されていれば、プッシュの登録だけする
         Task {

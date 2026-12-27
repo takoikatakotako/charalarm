@@ -96,6 +96,7 @@ final class ScreenTourTests: XCTestCase {
         }
 
         // キャンセルしたら会話は始まらない
+        waitForHome()
         callButton.tap()
         require(app.buttons["age-confirmation-start"], "年齢の確認")
         snap("age-confirmation")
@@ -230,7 +231,7 @@ final class ScreenTourTests: XCTestCase {
         }
 
         // ホーム（キャラのダウンロードを待つ）
-        require(app.buttons["キャラ"], "ホーム", timeout: 60)
+        waitForHome(timeout: 60)
         sleep(5)
         snap("10-top")
 
@@ -424,16 +425,16 @@ final class ScreenTourTests: XCTestCase {
     }
 
     /// ようこそ → キャラ選択 → プライバシー → 電話 → アラームと機能 → ATT → 通知。
-    func tourTutorial() {
+    func tourTutorial(appearance: String = "vrm") {
         snap("01-tutorial-intro")
         app.buttons["tutorial-start"].tap()
 
         require(app.buttons["chara-card-com.charalarm.yui"], "キャラクター選択", timeout: 30).tap()
         snap("02-tutorial-character")
-        // 結衣に見た目が二つ以上あるときは、見た目を選ぶシートが出る。今までどおり 3D で進める
-        let vrmCard = app.buttons["chara-appearance-vrm"]
-        if vrmCard.waitForExistence(timeout: 5) {
-            vrmCard.tap()
+        // 結衣に見た目が二つ以上あるときは、見た目を選ぶシートが出る。3D は同梱なので、最後のダウンロードがない
+        let appearanceCard = app.buttons["chara-appearance-\(appearance)"]
+        if appearanceCard.waitForExistence(timeout: 5) {
+            appearanceCard.tap()
             app.buttons["chara-select-confirm"].tap()
         }
         app.buttons["tutorial-confirm-character"].tap()
@@ -474,8 +475,15 @@ final class ScreenTourTests: XCTestCase {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allowButtons = ["許可", "Allow"].map { springboard.buttons[$0].firstMatch }
         let home = app.buttons["キャラ"].firstMatch
-        XCTAssertTrue(waitForAny(allowButtons + [home], timeout: 60), "通知の許可もホームも出ませんでした")
+        let downloadNext = app.buttons["download-next"].firstMatch
+        XCTAssertTrue(waitForAny(allowButtons + [home, downloadNext], timeout: 60), "通知の許可もホームも出ませんでした")
         allowButtons.first { $0.exists }?.tap()
+        if appearance != "vrm" {
+            require(downloadNext, "ダウンロード後の次へ", timeout: 30)
+            sleep(1)
+            snap("09-tutorial-download")
+            downloadNext.tap()
+        }
     }
 
     private func continueThroughTracking() {
