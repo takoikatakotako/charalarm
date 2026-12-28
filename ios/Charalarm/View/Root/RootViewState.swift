@@ -206,6 +206,10 @@ import SwiftUI
     /// 知らせ (応答・終話) を受け取る準備をする前に状態が変わっていても、これで合わせられる
     func syncWithAnsweredCall() {
         if let call = AnsweredCallStore.shared.call {
+            // 「完了」を出したまま電話に出たら、ホームは電話のあとに作り直す。「次へ」は、そのホームにキャラが出てから出す
+            if launchDownload != nil {
+                isHomeReady = false
+            }
             // 移行前に届いた着信でも、削除済みのキャラを開かない。
             let isRetired = MyCharaRemovalMigration().isRetiredCharaID(call.charaID)
             charaID = isRetired ? MyCharaRemovalMigration.fallbackCharaID : call.charaID
