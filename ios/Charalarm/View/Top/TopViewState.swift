@@ -125,7 +125,13 @@ struct TopConversationChara: Identifiable {
     /// 天気を取った時刻（何度も取り直さないため）
     var weatherFetchedAt: Date?
 
+    /// 立ち絵を出せるか（プレースホルダーではないか）
+    private(set) var hasCharaImage = false
+    /// ホームに出すキャラを端末から読んだか（読めなかったときも含む）
+    private(set) var hasLoadedChara = false
+
     func onAppear() {
+        defer { hasLoadedChara = true }
         // 通知の許可はチュートリアルの最後で、理由を説明してから求める（ここでは聞かない）。
         // 許可されていれば、プッシュの登録だけする
         Task {
@@ -402,6 +408,7 @@ struct TopConversationChara: Identifiable {
     /// 画像が無ければ、前のキャラの絵を残さないようにプレースホルダーにする
     private func setFirstCharaImage(charaID: String, resource: LocalCharaResource) {
         charaImage = UIImage(resource: .characterPlaceholder)
+        hasCharaImage = false
         guard let key = resource.expressions.filter({ !$0.value.imageFileNames.isEmpty }).keys.randomElement() else {
             return
         }
@@ -420,6 +427,7 @@ struct TopConversationChara: Identifiable {
                 return
             }
             charaImage = image
+            hasCharaImage = true
         } catch {
             alert = .failedToSetCharacterImage
         }

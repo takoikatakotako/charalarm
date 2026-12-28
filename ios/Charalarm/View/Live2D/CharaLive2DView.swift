@@ -11,6 +11,8 @@ struct CharaLive2DView: View {
     var mouthTrack: VRMMouthTrack?
     /// 初回読み込み中や読み込めなかったときに表示する立ち絵。
     var fallbackImage: Image?
+    /// 読み込めて、画面に出たとき
+    var onLoaded: () -> Void = {}
     /// 読み込めなかったとき。画面が立ち絵に切り替えるのに使う
     var onFailed: () -> Void = {}
 
@@ -26,7 +28,10 @@ struct CharaLive2DView: View {
                     framing: framing,
                     expression: expression,
                     mouthTrack: mouthTrack,
-                    onLoaded: { isLoaded = true },
+                    onLoaded: {
+                        isLoaded = true
+                        onLoaded()
+                    },
                     onError: { _ in fail() }
                 )
                 .opacity(isLoaded ? 1 : 0)
@@ -67,6 +72,8 @@ struct CharaModelView: View {
     var expression: VRMExpression = .neutral
     var mouthTrack: VRMMouthTrack?
     var fallbackImage: Image?
+    /// 読み込めて、画面に出たとき
+    var onLoaded: () -> Void = {}
     /// 読み込めなかったとき。画面が立ち絵に切り替えるのに使う
     var onFailed: () -> Void = {}
 
@@ -74,10 +81,10 @@ struct CharaModelView: View {
         switch model {
         case .vrm(let modelFileURL):
             CharaVRMView(charaID: charaID, modelFileURL: modelFileURL, framing: framing, expression: expression,
-                         mouthTrack: mouthTrack, fallbackImage: fallbackImage, onFailed: onFailed)
+                         mouthTrack: mouthTrack, fallbackImage: fallbackImage, onLoaded: onLoaded, onFailed: onFailed)
         case .live2D(let modelFileURL):
             CharaLive2DView(charaID: charaID, modelFileURL: modelFileURL, framing: framing, expression: expression,
-                            mouthTrack: mouthTrack, fallbackImage: fallbackImage, onFailed: onFailed)
+                            mouthTrack: mouthTrack, fallbackImage: fallbackImage, onLoaded: onLoaded, onFailed: onFailed)
         }
     }
 }

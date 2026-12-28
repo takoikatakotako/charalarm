@@ -23,6 +23,16 @@ struct VRMModelRepository {
         return cached
     }
 
+    /// ダウンロードせずに使えるか（同梱か、ダウンロード済み）
+    func isOnDevice(charaID: String, modelFileURL remoteURL: URL) -> Bool {
+        let fileName = remoteURL.lastPathComponent
+        if bundledModelFileURL(charaID: charaID, fileName: fileName) != nil {
+            return true
+        }
+        guard let cached = try? cacheFileURL(charaID: charaID, fileName: fileName) else { return false }
+        return fileManager.fileExists(atPath: cached.path)
+    }
+
     /// アプリに同梱したモデル。
     func bundledModelFileURL(charaID: String, fileName: String) -> URL? {
         Bundle.main.url(forResource: fileName, withExtension: nil, subdirectory: "Resource/\(charaID)")

@@ -12,6 +12,13 @@ struct CharalarmApp: App {
         if ProcessInfo.processInfo.arguments.contains("--ui-test-reset-age-confirmation") {
             UserDefaultsRepository().setAgeConfirmationVersion(0)
         }
+        // 起動時のダウンロードの UI テスト: iOS が Caches を消したあとと同じにする
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-clear-models"),
+           let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first {
+            for name in ["vrm", "live2d"] {
+                try? FileManager.default.removeItem(at: caches.appendingPathComponent(name, isDirectory: true))
+            }
+        }
         #endif
     }
 

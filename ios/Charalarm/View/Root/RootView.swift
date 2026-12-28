@@ -12,7 +12,9 @@ struct RootView: View {
             } else if viewState.type == .updateRequire {
                 UpdateRequiredView()
             } else if viewState.type == .top {
-                TopView()
+                TopView(hidesUntilCharaShown: !viewState.isHomeReady && viewState.launchDownload == nil) {
+                    viewState.homeCharaShown()
+                }
             } else if viewState.type == .tutorial {
                 TutorialHolderView()
             } else if viewState.type == .calling {
@@ -29,13 +31,27 @@ struct RootView: View {
                     viewState.retryLaunching()
                 }
             }
+
+            // ダウンロードが終わっても、「次へ」を押すまで出しておく。「次へ」は、後ろのホームにキャラが出てから押せる
+            if [.download, .tutorial, .top].contains(viewState.type), let launchDownload = viewState.launchDownload {
+                ResourceDownloadView(
+                    viewState: launchDownload,
+                    isNextReady: viewState.isHomeReady,
+                    onNext: viewState.closeLaunchDownload,
+                    onLater: viewState.skipLaunchDownload,
+                    onFinish: viewState.launchDownloadDone
+                )
+                .accessibilityAddTraits(.isModal)
+                .transition(.opacity)
+                .zIndex(1)
+            }
         }
         .onAppear {
             viewState.onAppear()
         }
         .task {
-            for await _ in NotificationCenter.default.notifications(named: NSNotification.doneTutorial) {
-                viewState.doneTutorial()
+            for await notification in NotificationCenter.default.notifications(named: NSNotification.doneTutorial) {
+                viewState.doneTutorial(download: notification.object as? ResourceDownloadViewState)
             }
         }
         .task {

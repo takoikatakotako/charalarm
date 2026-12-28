@@ -11,6 +11,8 @@ struct TutorialFinallyView: View {
     @State private var registration = TutorialRegistration()
     @State private var isFinishing = false
     @State private var showError = false
+    /// キャラのダウンロードの進み具合。ダウンロードが要らないキャラでは nil のまま
+    @State private var downloadPercent: Int?
 
     var body: some View {
         TutorialPage(step: 7, onBack: {
@@ -58,6 +60,21 @@ struct TutorialFinallyView: View {
             }
             .disabled(isFinishing)
         }
+        .overlay {
+            if let downloadPercent {
+                CharaDownloadPage(
+                    character: character,
+                    appearance: appearance,
+                    phase: downloadPercent < 100 ? .downloading(percent: downloadPercent) : .finished
+                ) {
+                    // 「次へ」は、後ろにホームを用意してから RootView が出す。同じ位置になるよう場所を取っておく
+                    DownloadNextButton(isReady: false) {}
+                }
+                .accessibilityAddTraits(.isModal)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: downloadPercent == nil)
         .alert(String(localized: "tutorial-setup-failed"), isPresented: $showError) {
             Button(String(localized: "common-close"), role: .cancel) {}
         } message: {
@@ -71,16 +88,20 @@ struct TutorialFinallyView: View {
         Task {
             defer { isFinishing = false }
             do {
-                try await registration.finish(character: character, appearance: appearance, weatherRegion: weatherRegion, mentionNews: mentionNews)
+                try await registration.finish(character: character, appearance: appearance, weatherRegion: weatherRegion, mentionNews: mentionNews) { percent in
+                    downloadPercent = percent
+                }
                 if allowNotifications {
                     let granted = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
                     if granted == true {
                         UIApplication.shared.registerForRemoteNotifications()
                     }
                 }
-                NotificationCenter.default.post(name: NSNotification.doneTutorial, object: nil)
+                let download = downloadPercent == nil ? nil : ResourceDownloadViewState.finished(character: character, appearance: appearance)
+                NotificationCenter.default.post(name: NSNotification.doneTutorial, object: download)
             } catch {
                 CharalarmLogger.error("チュートリアルを完了できませんでした", error: error)
+                downloadPercent = nil
                 showError = true
             }
         }

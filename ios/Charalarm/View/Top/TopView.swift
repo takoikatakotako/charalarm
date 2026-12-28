@@ -7,9 +7,17 @@ extension EnvironmentValues {
 }
 
 struct TopView: View {
+    /// キャラが出るまでロゴで隠すか。起動してはじめて出すときだけ隠し、電話のあとなどはすぐ使えるようにする
+    var hidesUntilCharaShown = false
+    /// 開いてからはじめてキャラを出せたとき
+    var onCharaShown: () -> Void = {}
     @State var viewState = TopViewState()
     /// 読み込めなかった 3D・Live2D。そのあいだは立ち絵を出す
     @State private var failedModel: CharaModel?
+    /// 画面に出せた 3D・Live2D
+    @State private var loadedModel: CharaModel?
+    /// 起動してからはじめてキャラを出せたか。出せるまではロゴで隠し、キャラのいないホームを見せない
+    @State private var hasShownChara = false
     @AppStorage(TopBackground.defaultsKey) private var selectedBackground = TopBackground.washitsu.rawValue
 
     var body: some View {
@@ -39,6 +47,30 @@ struct TopView: View {
                 }
             }
             .ignoresSafeArea(.container, edges: [.top, .bottom])
+        }
+        .overlay {
+            if !hasShownChara, hidesUntilCharaShown {
+                // 起動のロゴ（RootView）と同じ位置に出し、続いて見えるようにする
+                Image(.charalarmLogo)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color(.systemBackground).ignoresSafeArea())
+                    .accessibilityElement()
+                    .accessibilityLabel(String(localized: "top-preparing"))
+                    .accessibilityIdentifier("home-preparing")
+                    // 後ろのホームを、読み上げの対象にしない
+                    .accessibilityAddTraits(.isModal)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.35), value: hasShownChara)
+        .onChange(of: isCharaReady, initial: true) { _, isReady in
+            if isReady { hasShownChara = true }
+        }
+        .onChange(of: hasShownChara) { onCharaShown() }
+        .task {
+            // モデルの読み込みが終わらなくても、アラームなどを使えるようにする
+            try? await Task.sleep(for: .seconds(10))
+            if !Task.isCancelled { hasShownChara = true }
         }
         .animation(.easeInOut(duration: 0.2), value: viewState.tapLinePlayer.text)
         .task {
@@ -137,6 +169,13 @@ struct TopView: View {
         .environment(\.isHomeModelFailed, failedModel != nil && failedModel == viewState.modelChara?.model)
     }
 
+    /// キャラを画面に出せたか。イラストか、モデルを読み込めずに立ち絵を出すときは、待つものがない
+    private var isCharaReady: Bool {
+        guard viewState.hasLoadedChara else { return false }
+        guard let model = viewState.modelChara?.model else { return true }
+        return loadedModel == model || failedModel == model
+    }
+
     /// キャラ（3D か立ち絵）。キャラや見た目を読み直したら、読めなかったモデルももう一度試す
     private var chara: some View {
         charaContent
@@ -146,21 +185,30 @@ struct TopView: View {
     /// ひざから上が見えるくらいまで大きく出す
     @ViewBuilder private var charaContent: some View {
         if let modelChara = viewState.modelChara, modelChara.model != failedModel {
+            // 待たずにホームを出したときは、モデルを読み込むあいだ立ち絵を出しておく
+            if loadedModel != modelChara.model, viewState.hasCharaImage {
+                illustration
+            }
             CharaModelView(charaID: modelChara.charaID, model: modelChara.model, framing: .full,
                            mouthTrack: viewState.tapLinePlayer.mouthTrack,
+                           onLoaded: { loadedModel = modelChara.model },
                            onFailed: { failedModel = modelChara.model })
                 // モデルが変わったらビューアを作り直す
                 .id(modelChara.model)
                 .padding(.top, 42)
                 .padding(.bottom, -418)
         } else {
-            Image(uiImage: viewState.charaImage)
-                .resizable()
-                .scaledToFit()
-                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
-                .padding(.top, 146)
-                .padding(.bottom, -138)
+            illustration
         }
+    }
+
+    private var illustration: some View {
+        Image(uiImage: viewState.charaImage)
+            .resizable()
+            .scaledToFit()
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .padding(.top, 146)
+            .padding(.bottom, -138)
     }
 
     /// 上: キャラの名札と、天気・予定・ニュース・設定
