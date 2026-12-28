@@ -7,6 +7,8 @@ struct Live2DWebView: UIViewRepresentable {
     /// 端末内の model3.json（同じフォルダにモデルのほかのファイルがある）
     let modelFileURL: URL
     var framing: VRMWebView.Framing = .bust
+    /// ビューの下のほうで画面の外にはみ出している高さ。絵の下の端が、画面の中に見えないようにする
+    var hiddenBottom: CGFloat = 0
     var expression: VRMExpression = .neutral
     /// 口パク。声を流しているあいだだけ入れる
     var mouthTrack: VRMMouthTrack?
@@ -42,7 +44,8 @@ struct Live2DWebView: UIViewRepresentable {
         components.path = "/index.html"
         components.queryItems = [
             URLQueryItem(name: "model", value: Live2DSchemeHandler.modelPathPrefix + modelFileURL.lastPathComponent),
-            URLQueryItem(name: "framing", value: framing.rawValue)
+            URLQueryItem(name: "framing", value: framing.rawValue),
+            URLQueryItem(name: "hiddenBottom", value: "\(hiddenBottom)")
         ]
         if let url = components.url {
             webView.load(URLRequest(url: url))

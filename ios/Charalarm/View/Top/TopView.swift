@@ -182,6 +182,9 @@ struct TopView: View {
             .onChange(of: viewState.modelReloadCount) { failedModel = nil }
     }
 
+    /// 3D・Live2D を、画面の下にはみ出させる高さ
+    private static let modelHiddenBottom: CGFloat = 418
+
     /// ひざから上が見えるくらいまで大きく出す
     @ViewBuilder private var charaContent: some View {
         if let modelChara = viewState.modelChara, modelChara.model != failedModel {
@@ -189,14 +192,14 @@ struct TopView: View {
             if loadedModel != modelChara.model, viewState.hasCharaImage {
                 illustration
             }
-            CharaModelView(charaID: modelChara.charaID, model: modelChara.model, framing: .full,
+            CharaModelView(charaID: modelChara.charaID, model: modelChara.model, framing: .full, hiddenBottom: Self.modelHiddenBottom,
                            mouthTrack: viewState.tapLinePlayer.mouthTrack,
                            onLoaded: { loadedModel = modelChara.model },
                            onFailed: { failedModel = modelChara.model })
                 // モデルが変わったらビューアを作り直す
                 .id(modelChara.model)
                 .padding(.top, 42)
-                .padding(.bottom, -418)
+                .padding(.bottom, -Self.modelHiddenBottom)
         } else {
             illustration
         }

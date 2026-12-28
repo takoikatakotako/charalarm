@@ -17,6 +17,7 @@ lib/ が無くてもアプリはビルドできるが、Live2D は読み込め�
 3D のビューア（`Charalarm/VRMViewer/viewer.js`）と同じ。
 
 - `?model=<model3.json のパス>&framing=<bust|full>` で開く
+- `&hiddenBottom=<pt>` に、ビューの下のほうで画面の外にはみ出している高さを渡すと、絵の下の端（結衣はひざ下までしか描かれていない）が画面の中に見えない大きさにする。頭の上の端の位置は変えない
 - 読み込めたら `webkit.messageHandlers.live2d` に `{ type: "loaded" }`、だめなら `{ type: "error", message }`
 - `setExpression('happy')` は 3D の表情の名前で呼ぶ。モデルの表情（`名前.smile.exp3.json` の smile など）に読み替える
 - `startSpeaking([口の開き具合...], コマ数/秒)` で口パク、`stopSpeaking()` で止める
