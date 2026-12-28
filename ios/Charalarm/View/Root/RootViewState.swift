@@ -17,7 +17,8 @@ import SwiftUI
     private let userDefaultsRepository = UserDefaultsRepository()
     private let fileRepository: FileRepositoryProtocol = FileRepository()
 
-    /// 起動時のダウンロード。電話で画面が切り替わっても続くよう、ここで持つ
+    /// 起動時のダウンロード。電話で画面が切り替わっても続くよう、ここで持つ。
+    /// 「完了」も、「次へ」を押すまでは残し、電話のあとにまた出す
     private(set) var launchDownload: ResourceDownloadViewState?
 
     /// ホームを見せてよいか（はじめてキャラを出せたか、待たずに進むことを選んだ）。
@@ -205,10 +206,6 @@ import SwiftUI
     /// 知らせ (応答・終話) を受け取る準備をする前に状態が変わっていても、これで合わせられる
     func syncWithAnsweredCall() {
         if let call = AnsweredCallStore.shared.call {
-            // ホームに移ったあとなら「完了」は見せ終わっている。電話のあとのホームでは出さない
-            if launchDestination == .top {
-                launchDownload = nil
-            }
             // 移行前に届いた着信でも、削除済みのキャラを開かない。
             let isRetired = MyCharaRemovalMigration().isRetiredCharaID(call.charaID)
             charaID = isRetired ? MyCharaRemovalMigration.fallbackCharaID : call.charaID
