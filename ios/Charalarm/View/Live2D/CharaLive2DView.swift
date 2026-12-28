@@ -6,6 +6,8 @@ struct CharaLive2DView: View {
     /// サーバの model3.json の URL
     let modelFileURL: URL
     var framing: VRMWebView.Framing = .bust
+    /// ビューの下のほうで画面の外にはみ出している高さ。絵の下の端が、画面の中に見えないようにする
+    var hiddenBottom: CGFloat = 0
     var expression: VRMExpression = .neutral
     /// 口パク。声を流しているあいだだけ入れる
     var mouthTrack: VRMMouthTrack?
@@ -26,6 +28,7 @@ struct CharaLive2DView: View {
                 Live2DWebView(
                     modelFileURL: localModelFileURL,
                     framing: framing,
+                    hiddenBottom: hiddenBottom,
                     expression: expression,
                     mouthTrack: mouthTrack,
                     onLoaded: {
@@ -69,6 +72,8 @@ struct CharaModelView: View {
     let charaID: String
     let model: CharaModel
     var framing: VRMWebView.Framing = .bust
+    /// ビューの下のほうで画面の外にはみ出している高さ。Live2D で、絵の下の端が、画面の中に見えないようにする
+    var hiddenBottom: CGFloat = 0
     var expression: VRMExpression = .neutral
     var mouthTrack: VRMMouthTrack?
     var fallbackImage: Image?
@@ -83,7 +88,7 @@ struct CharaModelView: View {
             CharaVRMView(charaID: charaID, modelFileURL: modelFileURL, framing: framing, expression: expression,
                          mouthTrack: mouthTrack, fallbackImage: fallbackImage, onLoaded: onLoaded, onFailed: onFailed)
         case .live2D(let modelFileURL):
-            CharaLive2DView(charaID: charaID, modelFileURL: modelFileURL, framing: framing, expression: expression,
+            CharaLive2DView(charaID: charaID, modelFileURL: modelFileURL, framing: framing, hiddenBottom: hiddenBottom, expression: expression,
                             mouthTrack: mouthTrack, fallbackImage: fallbackImage, onLoaded: onLoaded, onFailed: onFailed)
         }
     }

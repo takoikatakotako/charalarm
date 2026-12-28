@@ -1,4 +1,5 @@
 // キャラの Live2D のモデルを表示する。Swift (Live2DWebView) から ?model=<model3.json のパス>&framing=<bust|full> で開く。
+// &hiddenBottom=<pt> は、ビューの下のほうで画面の外にはみ出している高さ。渡すと、絵の下の端が画面の中に見えないように大きさを合わせる。
 // 読み込みの結果は webkit.messageHandlers.live2d に { type: "loaded" | "error", message } で返す。
 // 3D (VRMViewer/viewer.js) と同じ呼び方にしている:
 //   表情は setExpression('happy') のように 3D の表情の名前で変える (モデルの表情に読み替える)。
@@ -21,6 +22,7 @@ import { CubismWebGLOffscreenManager } from '../sdk/Framework/src/rendering/cubi
 const params = new URLSearchParams(location.search);
 const modelPath = params.get('model') ?? '';
 const framing = params.get('framing') ?? 'bust';
+const hiddenBottom = Number(params.get('hiddenBottom') ?? 0);
 const shaderPath = './lib/Shaders/WebGL/';
 
 // 3D の表情の名前 → モデルの表情の名前 (exp3.json のファイル名の「名前.表情.exp3.json」の表情のところ)。前から順に、モデルにあるものを使う
@@ -315,6 +317,25 @@ function faceBounds(model: Live2DModel): { top: number; bottom: number } | null 
   return { top: Math.max(face.top, frontHair?.top ?? face.top), bottom: face.bottom };
 }
 
+/** 絵の下の端 (見えているメッシュのいちばん下。モデルの単位) */
+function modelBottom(model: Live2DModel): number {
+  const cubismModel = model.getModel();
+  let bottom = Infinity;
+  for (let index = 0; index < cubismModel.getDrawableCount(); index++) {
+    if (!cubismModel.getDrawableDynamicFlagIsVisible(index) || cubismModel.getDrawableOpacity(index) <= 0) continue;
+    const vertices = cubismModel.getDrawableVertices(index);
+    for (let i = 1; i < vertices.length; i += 2) {
+      bottom = Math.min(bottom, vertices[i]);
+    }
+  }
+  return bottom;
+}
+
+// 絵の下の端を、画面の下の端よりどれだけ下に出すか (pt)。足元は息や待機の動きで動かないので、すきまが見えないだけの分にする
+// (大きくすると、足先まで描かれているモデル (紅葉) の足先が切れてしまう)
+const bottomMargin = 2;
+
+let bottom = Infinity;
 let face: { top: number; bottom: number } | null | undefined;
 
 /** 画面に合わせた行列。full は全身、bust は胸から上を大きく出す */
@@ -324,15 +345,23 @@ function projectionMatrix(model: Live2DModel, width: number, height: number): Cu
   // 顔の位置は、最初のコマ (パラメータが既定の値) で測る
   if (face === undefined) {
     face = faceBounds(model);
+    bottom = modelBottom(model);
   }
   if (face) {
     // 画面の高さを -1〜1 にして、顔の大きさと高さを合わせる
     projection.scale(height / width, 1.0);
     const target = faceFraming[framing] ?? faceFraming.bust;
-    const scale = (target.size * 2) / (face.top - face.bottom);
+    let scale = (target.size * 2) / (face.top - face.bottom);
+    // 頭の上の端の高さ。大きくするときも、ここは動かさない
+    const headTop = target.center + target.size;
+    if (hiddenBottom > 0 && bottom < face.top) {
+      // ひざ下までしか描かれていないモデル (結衣) などで、絵の切れ目が画面の中に見えないよう、画面の下に届くまで大きくする
+      const screenBottom = -1 + (2 * (hiddenBottom - bottomMargin)) / window.innerHeight;
+      scale = Math.max(scale, (headTop - screenBottom) / (face.top - bottom));
+    }
     const matrix = model.getModelMatrix();
     matrix.scale(scale, scale);
-    matrix.translate(0, target.center - scale * ((face.top + face.bottom) / 2));
+    matrix.translate(0, headTop - scale * face.top);
     return projection;
   }
 
