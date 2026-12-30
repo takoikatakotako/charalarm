@@ -119,15 +119,12 @@ func TestUpdateCharaFieldsKeepsOtherFields(t *testing.T) {
 	require.NoError(t, repository.UpsertChara(stale))
 	t.Cleanup(func() { deleteChara(t, repository, charaID) })
 
-	styled := stale
-	styled.ConversationStyles = map[string]string{"ja": "新しい話し方", "en": "Speak gently."}
-	_, err := repository.UpdateCharaFields(styled, []string{"conversationStyles"})
-	require.NoError(t, err)
-
 	// 話し方が古いままのキャラで、名前を変え、VRM の設定を消す
+	_, err := repository.UpdateCharaFields(stale, nil, map[string]string{"ja": "新しい話し方"})
+	require.NoError(t, err)
 	stale.Name = "新しい名前"
 	stale.VRMSettings = nil
-	updated, err := repository.UpdateCharaFields(stale, []string{"name", "vrmSettings"})
+	updated, err := repository.UpdateCharaFields(stale, []string{"name", "vrmSettings"}, nil)
 	require.NoError(t, err)
 	saved, err := repository.GetChara(charaID)
 	require.NoError(t, err)
@@ -135,12 +132,38 @@ func TestUpdateCharaFieldsKeepsOtherFields(t *testing.T) {
 	assert.Equal(t, "新しい名前", saved.Name)
 	assert.Nil(t, saved.VRMSettings)
 	assert.Equal(t, "人格", saved.ConversationPrompt)
-	assert.Equal(t, styled.ConversationStyles, saved.ConversationStyles)
+	assert.Equal(t, map[string]string{"ja": "新しい話し方"}, saved.ConversationStyles)
+
+	// 渡した言語だけを変え、空なら消す
+	for _, step := range []struct{ styles, want map[string]string }{
+		{map[string]string{"en": "Speak gently."}, map[string]string{"ja": "新しい話し方", "en": "Speak gently."}},
+		{map[string]string{"ja": "もっと新しい話し方"}, map[string]string{"ja": "もっと新しい話し方", "en": "Speak gently."}},
+		{map[string]string{"ja": ""}, map[string]string{"en": "Speak gently."}},
+	} {
+		updated, err = repository.UpdateCharaFields(stale, []string{"name"}, step.styles)
+		require.NoError(t, err)
+		assert.Equal(t, step.want, updated.ConversationStyles)
+	}
 
 	// ないキャラは作らない
-	_, err = repository.UpdateCharaFields(database.Chara{CharaID: charaID + ".none", Name: "a"}, []string{"name"})
+	_, err = repository.UpdateCharaFields(database.Chara{CharaID: charaID + ".none", Name: "a"}, []string{"name"}, map[string]string{"ja": "a"})
 	var notFound *types.ConditionalCheckFailedException
 	assert.ErrorAs(t, err, &notFound)
+}
+
+// 話し方がまだないキャラにも、言語ごとに足したり消したりできる
+func TestUpdateCharaFieldsAddsFirstStyle(t *testing.T) {
+	repository := AWS{Profile: "local"}
+	charaID := "com.charalarm.test." + uuid.NewString()
+	require.NoError(t, repository.UpsertChara(database.Chara{CharaID: charaID}))
+	t.Cleanup(func() { deleteChara(t, repository, charaID) })
+
+	updated, err := repository.UpdateCharaFields(database.Chara{CharaID: charaID}, nil, map[string]string{"ja": ""})
+	require.NoError(t, err)
+	assert.Empty(t, updated.ConversationStyles)
+	updated, err = repository.UpdateCharaFields(database.Chara{CharaID: charaID}, nil, map[string]string{"en": "Speak gently."})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"en": "Speak gently."}, updated.ConversationStyles)
 }
 
 func deleteChara(t *testing.T, repository AWS, charaID string) {

@@ -163,17 +163,9 @@ func TestConversationStyles(t *testing.T) {
 	settings.ConversationStyles = map[string]string{"ja": " 廓言葉で話す。\n", "en": "  "}
 	assert.NoError(t, validateCharaSettings(settings))
 
-	var chara database.Chara
-	applyCharaSettings(&chara, settings)
-	assert.Equal(t, map[string]string{"ja": "廓言葉で話す。"}, chara.ConversationStyles)
-
-	// 話し方を送らない古い画面から保存しても残る。空を送れば消える
-	settings.ConversationStyles = nil
-	applyCharaSettings(&chara, settings)
-	assert.Equal(t, map[string]string{"ja": "廓言葉で話す。"}, chara.ConversationStyles)
-	settings.ConversationStyles = map[string]string{}
-	applyCharaSettings(&chara, settings)
-	assert.Empty(t, chara.ConversationStyles)
+	// 空の話し方は、その言語を消す指示として残す
+	assert.Equal(t, map[string]string{"ja": "廓言葉で話す。", "en": ""}, trimConversationStyles(settings.ConversationStyles))
+	assert.Empty(t, trimConversationStyles(nil))
 
 	settings.ConversationStyles = map[string]string{"de": "Sprich sanft."}
 	assert.ErrorIs(t, validateCharaSettings(settings), ErrInvalidChara)
@@ -184,7 +176,7 @@ func TestConversationStyles(t *testing.T) {
 }
 
 // applyCharaSettings が変える項目は、すべて保存の対象に入っている (項目を足したときの書き忘れを防ぐ)
-func TestUpdatedCharaFieldsMatchSettings(t *testing.T) {
+func TestCharaSettingFieldsMatchSettings(t *testing.T) {
 	mouth := 0.5
 	settings := output.CharaSettings{
 		Enable: true, Name: "a", Description: "a", Profiles: []output.CharaProfile{{Title: "a"}}, DisplayOrder: 1, Preset: true,
@@ -213,8 +205,5 @@ func TestUpdatedCharaFieldsMatchSettings(t *testing.T) {
 			changed = append(changed, field)
 		}
 	}
-	assert.ElementsMatch(t, changed, updatedCharaFields(settings))
-
-	settings.ConversationStyles = nil
-	assert.NotContains(t, updatedCharaFields(settings), "conversationStyles")
+	assert.ElementsMatch(t, changed, charaSettingFields)
 }

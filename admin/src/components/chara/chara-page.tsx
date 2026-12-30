@@ -116,8 +116,16 @@ function toSettings(chara: Chara): CharaSettings {
   };
 }
 
-function sameStyles(a: Record<string, string>, b: Record<string, string>): boolean {
-  return LANGUAGES.every(({ value }) => (a[value] ?? "") === (b[value] ?? ""));
+/** before から変わった言語の話し方だけを返す */
+function changedStyles(
+  styles: Record<string, string>,
+  before: Record<string, string>,
+): Record<string, string> {
+  return Object.fromEntries(
+    LANGUAGES.map(({ value }) => [value, styles[value] ?? ""] as const).filter(
+      ([language, style]) => style !== (before[language] ?? ""),
+    ),
+  );
 }
 
 function errorMessage(err: unknown, fallback: string): string {
@@ -332,18 +340,20 @@ function CharaForm({
         await createChara({ charaID, ...settings });
         toast.success(`${settings.name} を追加しました`);
       } else {
-        // 話し方は編集したときだけ送る。ほかの画面で先に保存された話し方を、開いたときの内容に戻さない
+        // 話し方は編集した言語だけを送る。ほかの画面で先に保存された話し方を、開いたときの内容に戻さない
         const { conversationStyles, ...rest } = settings;
-        const saved = await updateChara(
-          chara.charaID,
-          sameStyles(conversationStyles, savedStyles) ? rest : settings,
-        );
+        const changed = changedStyles(conversationStyles, savedStyles);
+        const saved = await updateChara(chara.charaID, {
+          ...rest,
+          ...(Object.keys(changed).length > 0 && { conversationStyles: changed }),
+        });
         const latest = saved.conversationStyles ?? {};
         setSavedStyles(latest);
-        // 保存中に書き足していなければ、サーバにある話し方を出す
-        setSettings((prev) =>
-          prev.conversationStyles === conversationStyles ? { ...prev, conversationStyles: latest } : prev,
-        );
+        // サーバにある話し方を出す。保存中に書き足した言語だけは、そのまま残す
+        setSettings((prev) => ({
+          ...prev,
+          conversationStyles: { ...latest, ...changedStyles(prev.conversationStyles, conversationStyles) },
+        }));
         toast.success(`${settings.name} を更新しました`);
       }
       onSaved();

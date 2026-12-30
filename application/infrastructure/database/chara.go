@@ -3,6 +3,8 @@ package database
 const (
 	CharaTableName    = "chara-table"
 	CharaTableCharaID = "charaID"
+	// CharaTableConversationStyles は言語ごとの話し方 (ConversationStyles)
+	CharaTableConversationStyles = "conversationStyles"
 )
 
 type Chara struct {

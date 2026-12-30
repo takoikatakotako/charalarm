@@ -52,7 +52,7 @@ type charaSettingsJSON struct {
 	// 会話のタイプ: "none" / "voicevox" / "gemini"
 	ConversationType   string `json:"conversationType"`
 	ConversationPrompt string `json:"conversationPrompt"`
-	// 言語ごとの話し方 (例: {"ja": "…", "en": "…"})。保存のときに省略すると、いまの話し方を変えない
+	// 言語ごとの話し方 (例: {"ja": "…", "en": "…"})。保存では、入っている言語だけを変える (空ならその言語の話し方を消す)
 	ConversationStyles map[string]string `json:"conversationStyles"`
 	VoicevoxStyleID    int               `json:"voicevoxStyleID"`
 	// 会話できる言語: "ja" / "en"。先頭が第一言語

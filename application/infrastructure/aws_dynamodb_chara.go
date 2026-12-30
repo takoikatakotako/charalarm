@@ -72,8 +72,9 @@ func (a *AWS) UpsertChara(chara database.Chara) error {
 }
 
 // UpdateCharaFields はキャラの fields (DynamoDB の項目名) だけを chara の値に書き換え、書いたあとのキャラを返す。
-// ほかの項目には触らないので、同時に保存された別の項目を古い値に戻さない。キャラがなければ ConditionalCheckFailedException を返す。
-func (a *AWS) UpdateCharaFields(chara database.Chara, fields []string) (database.Chara, error) {
+// styles は書き換える言語の話し方だけを渡す (空ならその言語の話し方を消す)。chara の話し方は使わない。
+// ほかの項目や言語には触らないので、同時に保存された内容を古い値に戻さない。キャラがなければ ConditionalCheckFailedException を返す。
+func (a *AWS) UpdateCharaFields(chara database.Chara, fields []string, styles map[string]string) (database.Chara, error) {
 	client, err := a.createDynamoDBClient()
 	if err != nil {
 		return database.Chara{}, err
@@ -83,7 +84,42 @@ func (a *AWS) UpdateCharaFields(chara database.Chara, fields []string) (database
 	if err != nil {
 		return database.Chara{}, err
 	}
+	exists := expression.AttributeExists(expression.Name(database.CharaTableCharaID))
+	key := map[string]types.AttributeValue{
+		database.CharaTableCharaID: &types.AttributeValueMemberS{Value: chara.CharaID},
+	}
+	if len(styles) > 0 {
+		// 言語ごとに書くには、入れ物が先に要る (同じ更新の中では作れない)
+		name := expression.Name(database.CharaTableConversationStyles)
+		empty := expression.Value(&types.AttributeValueMemberM{Value: map[string]types.AttributeValue{}})
+		expr, err := expression.NewBuilder().
+			WithUpdate(expression.Set(name, expression.IfNotExists(name, empty))).
+			WithCondition(exists).
+			Build()
+		if err != nil {
+			return database.Chara{}, err
+		}
+		if _, err := client.UpdateItem(context.Background(), &dynamodb.UpdateItemInput{
+			TableName:                 aws.String(database.CharaTableName),
+			Key:                       key,
+			ExpressionAttributeNames:  expr.Names(),
+			ExpressionAttributeValues: expr.Values(),
+			UpdateExpression:          expr.Update(),
+			ConditionExpression:       expr.Condition(),
+		}); err != nil {
+			return database.Chara{}, err
+		}
+	}
+
 	var update expression.UpdateBuilder
+	for language, style := range styles {
+		name := expression.Name(database.CharaTableConversationStyles + "." + language)
+		if style == "" {
+			update = update.Remove(name)
+		} else {
+			update = update.Set(name, expression.Value(style))
+		}
+	}
 	for _, field := range fields {
 		if value, ok := av[field]; ok {
 			update = update.Set(expression.Name(field), expression.Value(value))
@@ -94,17 +130,15 @@ func (a *AWS) UpdateCharaFields(chara database.Chara, fields []string) (database
 	}
 	expr, err := expression.NewBuilder().
 		WithUpdate(update).
-		WithCondition(expression.AttributeExists(expression.Name(database.CharaTableCharaID))).
+		WithCondition(exists).
 		Build()
 	if err != nil {
 		return database.Chara{}, err
 	}
 
 	output, err := client.UpdateItem(context.Background(), &dynamodb.UpdateItemInput{
-		TableName: aws.String(database.CharaTableName),
-		Key: map[string]types.AttributeValue{
-			database.CharaTableCharaID: &types.AttributeValueMemberS{Value: chara.CharaID},
-		},
+		TableName:                 aws.String(database.CharaTableName),
+		Key:                       key,
 		ExpressionAttributeNames:  expr.Names(),
 		ExpressionAttributeValues: expr.Values(),
 		UpdateExpression:          expr.Update(),

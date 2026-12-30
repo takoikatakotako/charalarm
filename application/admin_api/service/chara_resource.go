@@ -109,7 +109,7 @@ func (s *CharaResource) UpdateAssets(charaID string, expressions map[string]outp
 	chara.UpdatedAd = time.Now().Format("2006-01-02")
 
 	// ここで変える項目だけを書く。同時に保存されたキャラの設定を戻さない
-	updated, err := s.AWS.UpdateCharaFields(chara, []string{"expressions", "calls", "updated_at"})
+	updated, err := s.AWS.UpdateCharaFields(chara, []string{"expressions", "calls", "updated_at"}, nil)
 	if err != nil {
 		return output.Chara{}, err
 	}
