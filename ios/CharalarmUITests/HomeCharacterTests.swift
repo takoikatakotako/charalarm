@@ -225,20 +225,29 @@ extension ScreenTourTests {
         snap("premium-news")
     }
 
-    /// 声の見本は、アプリの表示ではなく電話で話す言語に合わせる。見本のない言語では英語であることを出す
+    /// 声の見本は、結衣が電話で実際に話す言語に合わせる。選んだ会話の言語と違うときは、何語の見本かを出す
     func testVoiceComparisonLanguage() {
-        for (language, usesEnglishInstead) in [("ja", false), ("en", false), ("de", true)] {
-            app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP", "--ui-test-settings", "-CONVERSATION_LANGUAGE", language]
-            app.launch()
-            require(app.buttons["config-premium-plan"], "設定", timeout: 30).tap()
-            let sample = require(app.buttons["voice-comparison-everyday"], "声の見本")
-            XCTAssertEqual(app.staticTexts["voice-comparison-english-sample"].exists, usesEnglishInstead, language)
-            sample.tap()
-            expectation(for: NSPredicate(format: "value == '再生中'"), evaluatedWith: sample)
-            waitForExpectations(timeout: 20)
-            snap("voice-comparison-language-\(language)")
-            app.terminate()
-        }
+        // 開発環境の結衣は日本語だけなので、英語を選んでも電話は日本語
+        checkVoiceSample(language: "ja", note: nil)
+        checkVoiceSample(language: "en", note: "見本は日本語です。")
+        checkVoiceSample(language: "en", yuiSpeaksAll: true, note: nil)
+        checkVoiceSample(language: "de", yuiSpeaksAll: true, note: "見本は英語です。")
+    }
+
+    private func checkVoiceSample(language: String, yuiSpeaksAll: Bool = false, note: String?) {
+        app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP", "--ui-test-settings", "-CONVERSATION_LANGUAGE", language]
+        if yuiSpeaksAll { app.launchArguments.append("--ui-test-yui-speaks-all") }
+        app.launch()
+        require(app.buttons["config-premium-plan"], "設定", timeout: 30).tap()
+        let sample = require(app.buttons["voice-comparison-everyday"], "声の見本")
+        sample.tap()
+        expectation(for: NSPredicate(format: "value == '再生中'"), evaluatedWith: sample)
+        waitForExpectations(timeout: 20)
+        // 流れ始めたときには、見本の言語は決まっている
+        let label = app.staticTexts["voice-comparison-sample-language"].firstMatch
+        XCTAssertEqual(label.exists ? label.label : nil, note, "\(language) \(yuiSpeaksAll)")
+        snap("voice-comparison-language-\(language)-\(yuiSpeaksAll)")
+        app.terminate()
     }
 
     /// ホームは、キャラが出るまでロゴか「完了」の画面で隠れている（後ろのボタンも、テストからは押せるように見える）。

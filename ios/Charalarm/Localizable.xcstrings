@@ -4458,7 +4458,7 @@
       }
     },
     "voice-comparison-english-sample" : {
-      "comment" : "声の聞きくらべ: 電話で話す言語の見本がなく、英語の見本を流すとき",
+      "comment" : "声の聞きくらべ: 選んだ会話の言語と違い、英語の見本を流すとき",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -4471,6 +4471,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "見本は英語です。"
+          }
+        }
+      }
+    },
+    "voice-comparison-japanese-sample" : {
+      "comment" : "声の聞きくらべ: 選んだ会話の言語と違い、日本語の見本を流すとき",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The samples are in Japanese."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見本は日本語です。"
           }
         }
       }

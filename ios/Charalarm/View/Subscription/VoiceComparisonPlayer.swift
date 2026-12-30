@@ -18,15 +18,42 @@ import UIKit
     private var task: Task<Void, Never>?
     private var textToSpeechRepository: TextToSpeechRepository?
     /// 作った無料の声。もう一度押したときに作り直さない
-    private var everydayVoice: Data?
-    /// 見本の言語。電話で話す言語に合わせる。録音は日本語と英語だけなので、ほかの言語では英語にする
-    private let language: ConversationLanguage
-    /// 電話で話す言語の見本がなく、代わりに英語を流すか
-    let usesSubstituteLanguage: Bool
+    private var everydayVoice: (language: ConversationLanguage, data: Data)?
+    /// ユーザーが選んだ会話の言語
+    private let preferredLanguage = UserDefaultsRepository().getConversationLanguage()
+    /// 見本の言語。結衣が電話で実際に話す言語に合わせる。読み込むまで nil
+    private var language: ConversationLanguage?
+    /// 結衣が話せる言語を読めたか。読めなかったら、次に押したときに読み直す
+    private var hasLoadedLanguage = false
 
-    init(conversationLanguage: ConversationLanguage = UserDefaultsRepository().getConversationLanguage()) {
-        language = conversationLanguage == .japanese ? .japanese : .english
-        usesSubstituteLanguage = language != conversationLanguage
+    /// 選んだ会話の言語と違う言語の見本になるとき、その言語
+    var substituteLanguage: ConversationLanguage? {
+        language == preferredLanguage ? nil : language
+    }
+
+    /// 結衣が話せる言語を読み、電話と同じ決め方で見本の言語を選ぶ
+    @discardableResult
+    func loadLanguage() async -> ConversationLanguage {
+        if let language, hasLoadedLanguage { return language }
+        var callLanguage = await yuiConversation()?.language(preferred: preferredLanguage)
+        #if DEBUG
+        // UI テスト: 結衣が日本語のほかも話せるときを試す（開発環境の結衣は日本語だけ）
+        if ProcessInfo.processInfo.arguments.contains("--ui-test-yui-speaks-all") { callLanguage = preferredLanguage }
+        #endif
+        hasLoadedLanguage = callLanguage != nil
+        // 読めなければ、結衣の第一言語の日本語にする。録音は日本語と英語だけなので、ほかの言語では英語にする
+        let sampleLanguage: ConversationLanguage = (callLanguage ?? .japanese) == .japanese ? .japanese : .english
+        language = sampleLanguage
+        return sampleLanguage
+    }
+
+    private func yuiConversation() async -> CharaConversation? {
+        do {
+            return try await APIRepository().fetchCharacter(charaID: "com.charalarm.yui").conversation
+        } catch {
+            CharalarmLogger.breadcrumb("声の見本: 結衣の話せる言語を読めませんでした \(error)")
+            return nil
+        }
     }
 
     /// 押した声を流す。流している声をもう一度押したら止める
@@ -81,6 +108,8 @@ import UIKit
     }
 
     private func sample(_ voice: Voice) async throws -> Data {
+        let language = await loadLanguage()
+        try Task.checkCancellation()
         switch voice {
         case .character:
             guard let data = NSDataAsset(name: "tutorial-yui-greeting-\(language.rawValue)")?.data else {
@@ -88,22 +117,20 @@ import UIKit
             }
             return data
         case .everyday:
-            if let everydayVoice { return everydayVoice }
-            let repository = textToSpeechRepository ?? makeRepository()
+            if let everydayVoice, everydayVoice.language == language { return everydayVoice.data }
+            textToSpeechRepository?.cleanupSynthesizer()
+            let repository: TextToSpeechRepository = language == .japanese
+                ? ChibiTextToSpeechRepository() : SystemTextToSpeechRepository(language: language)
             textToSpeechRepository = repository
-            let data = try await repository.synthesize(text: greeting)
-            everydayVoice = data
+            let data = try await repository.synthesize(text: Self.greeting(in: language))
+            everydayVoice = (language, data)
             return data
         }
     }
 
     /// 録音と同じ文。アプリの表示の言語ではなく、見本の言語で読む
-    private var greeting: String {
+    private static func greeting(in language: ConversationLanguage) -> String {
         let bundle = Bundle.main.path(forResource: language.rawValue, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
         return bundle.localizedString(forKey: "tutorial-yui-greeting", value: nil, table: nil)
-    }
-
-    private func makeRepository() -> TextToSpeechRepository {
-        language == .japanese ? ChibiTextToSpeechRepository() : SystemTextToSpeechRepository(language: language)
     }
 }

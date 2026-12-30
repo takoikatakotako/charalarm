@@ -14,11 +14,12 @@ struct VoiceComparisonView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if player.usesSubstituteLanguage {
-                Text(String(localized: "voice-comparison-english-sample"))
+            if let language = player.substituteLanguage {
+                Text(language == .japanese
+                     ? String(localized: "voice-comparison-japanese-sample") : String(localized: "voice-comparison-english-sample"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("voice-comparison-english-sample")
+                    .accessibilityIdentifier("voice-comparison-sample-language")
             }
             row(.everyday, title: String(localized: "voice-comparison-everyday"), note: String(localized: "voice-comparison-everyday-note"))
             row(.character, title: String(localized: "voice-comparison-character"), note: String(localized: "subscription-title"))
@@ -26,6 +27,9 @@ struct VoiceComparisonView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .task {
+            await player.loadLanguage()
+        }
         .onDisappear {
             player.close()
         }
