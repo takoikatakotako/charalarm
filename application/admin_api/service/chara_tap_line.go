@@ -168,7 +168,7 @@ func (s *CharaTapLine) Drafts(ctx context.Context, charaID string, themeKey stri
 		request += "\n次のセリフはもうあるので、これとは違うものにしてください: " + string(b)
 	}
 
-	persona := chara.ConversationPrompt
+	persona := chara.PersonaFor(language)
 	if persona == "" {
 		persona = "キャラクターの名前: " + chara.Name + "\n" + chara.Description
 	}

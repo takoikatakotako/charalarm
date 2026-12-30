@@ -52,7 +52,9 @@ type charaSettingsJSON struct {
 	// 会話のタイプ: "none" / "voicevox" / "gemini"
 	ConversationType   string `json:"conversationType"`
 	ConversationPrompt string `json:"conversationPrompt"`
-	VoicevoxStyleID    int    `json:"voicevoxStyleID"`
+	// 言語ごとの話し方 (例: {"ja": "…", "en": "…"})。保存のときに省略すると、いまの話し方を変えない
+	ConversationStyles map[string]string `json:"conversationStyles"`
+	VoicevoxStyleID    int               `json:"voicevoxStyleID"`
 	// 会話できる言語: "ja" / "en"。先頭が第一言語
 	ConversationLanguages []string `json:"conversationLanguages"`
 	GeminiVoice           string   `json:"geminiVoice"`
@@ -170,6 +172,7 @@ func toCharaSettings(req charaSettingsJSON) output.CharaSettings {
 		VRMSettings:             req.VRMSettings,
 		ConversationType:        req.ConversationType,
 		ConversationPrompt:      req.ConversationPrompt,
+		ConversationStyles:      req.ConversationStyles,
 		VoicevoxStyleID:         req.VoicevoxStyleID,
 		ConversationLanguages:   req.ConversationLanguages,
 		GeminiVoice:             req.GeminiVoice,
@@ -220,6 +223,7 @@ func toCharaResponse(c output.Chara) charaResponse {
 			VRMSettings:             s.VRMSettings,
 			ConversationType:        s.ConversationType,
 			ConversationPrompt:      s.ConversationPrompt,
+			ConversationStyles:      s.ConversationStyles,
 			VoicevoxStyleID:         s.VoicevoxStyleID,
 			ConversationLanguages:   s.ConversationLanguages,
 			GeminiVoice:             s.GeminiVoice,

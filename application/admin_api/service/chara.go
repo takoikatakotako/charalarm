@@ -135,6 +135,12 @@ func validateCharaSettings(settings output.CharaSettings) error {
 		return fmt.Errorf("%w: 見た目のタイプ %q はありません", ErrInvalidChara, settings.AppearanceType)
 	}
 
+	for language := range settings.ConversationStyles {
+		if !database.IsSupportedLanguage(language) {
+			return fmt.Errorf("%w: 話し方の言語 %q はありません", ErrInvalidChara, language)
+		}
+	}
+
 	switch settings.ConversationType {
 	case database.ConversationTypeNone:
 	case database.ConversationTypeVoicevox, database.ConversationTypeGemini:
@@ -182,6 +188,10 @@ func applyCharaSettings(chara *database.Chara, settings output.CharaSettings) {
 	// conversationType を書いたキャラは古い voiceProvider を使わない
 	chara.VoiceProvider = ""
 	chara.ConversationPrompt = settings.ConversationPrompt
+	// 話し方を知らない古い画面から保存しても、消さない
+	if settings.ConversationStyles != nil {
+		chara.ConversationStyles = trimConversationStyles(settings.ConversationStyles)
+	}
 	chara.VoicevoxStyleID = settings.VoicevoxStyleID
 	chara.ConversationLanguages = settings.ConversationLanguages
 	chara.GeminiVoice = settings.GeminiVoice
@@ -189,6 +199,28 @@ func applyCharaSettings(chara *database.Chara, settings output.CharaSettings) {
 	chara.CallOpeningPrompt = settings.CallOpeningPrompt
 	chara.CallEndingPrompt = settings.CallEndingPrompt
 	chara.CallNoInputEndingPrompt = settings.CallNoInputEndingPrompt
+}
+
+// trimConversationStyles は空の話し方を外す。
+func trimConversationStyles(styles map[string]string) map[string]string {
+	trimmed := make(map[string]string, len(styles))
+	for language, style := range styles {
+		if style = strings.TrimSpace(style); style != "" {
+			trimmed[language] = style
+		}
+	}
+	return trimmed
+}
+
+// conversationStylesOf は、いま使える言語の話し方だけを返す (返したものをそのまま保存できるように)。
+func conversationStylesOf(c database.Chara) map[string]string {
+	styles := map[string]string{}
+	for language, style := range c.ConversationStyles {
+		if database.IsSupportedLanguage(language) {
+			styles[language] = style
+		}
+	}
+	return styles
 }
 
 func toCharaOutput(c database.Chara) output.Chara {
@@ -230,6 +262,7 @@ func toCharaOutput(c database.Chara) output.Chara {
 			VRMSettings:             c.VRMSettings,
 			ConversationType:        c.ConversationTypeOf(),
 			ConversationPrompt:      c.ConversationPrompt,
+			ConversationStyles:      conversationStylesOf(c),
 			VoicevoxStyleID:         c.VoicevoxStyleID,
 			ConversationLanguages:   c.ConversationLanguagesOf(),
 			GeminiVoice:             c.GeminiVoice,

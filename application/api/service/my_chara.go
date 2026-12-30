@@ -27,9 +27,9 @@ func (c *MyCharaSettings) validate() error {
 	return nil
 }
 
-func myCharaPersona(chara database.Chara, settings *MyCharaSettings) (string, error) {
+func myCharaPersona(chara database.Chara, settings *MyCharaSettings, language string) (string, error) {
 	if settings == nil {
-		return chara.ConversationPrompt, nil
+		return chara.PersonaFor(language), nil
 	}
 	if err := settings.validate(); err != nil {
 		return "", err

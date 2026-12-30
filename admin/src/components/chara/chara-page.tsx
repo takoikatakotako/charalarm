@@ -81,6 +81,7 @@ const emptySettings: CharaSettings = {
   live2DFileName: "",
   conversationType: "none",
   conversationPrompt: "",
+  conversationStyles: {},
   voicevoxStyleID: 0,
   conversationLanguages: ["ja"],
   geminiVoice: "",
@@ -104,6 +105,7 @@ function toSettings(chara: Chara): CharaSettings {
     live2DFileName: chara.live2DFileName ?? "",
     conversationType: chara.conversationType,
     conversationPrompt: chara.conversationPrompt,
+    conversationStyles: chara.conversationStyles ?? {},
     voicevoxStyleID: chara.voicevoxStyleID,
     conversationLanguages: chara.conversationLanguages,
     geminiVoice: chara.geminiVoice,
@@ -538,13 +540,13 @@ function CharaForm({
         {talks && (
           <Field
             label="人格プロンプト"
-            hint="キャラの性格・口調。ここを変えるとアプリの更新なしで性格が変わる"
+            hint="どの言語でも変わらないこと（性格・好きなもの・ユーザーとの関係・してはいけないこと）。ここを変えるとアプリの更新なしで性格が変わる"
           >
             <textarea
               className={`${inputClass} min-h-32 resize-y font-mono`}
               value={settings.conversationPrompt}
               onChange={(e) => set("conversationPrompt", e.target.value)}
-              placeholder="例: あなたはずんだの妖精のずんだもんです。語尾に「なのだ」をつけて…"
+              placeholder="例: あなたはずんだの妖精のずんだもんです。明るくて…"
             />
           </Field>
         )}
@@ -589,6 +591,25 @@ function CharaForm({
           </Field>
         )}
 
+        {talks &&
+          languageOptions
+            .filter((option) => settings.conversationLanguages.includes(option.value))
+            .map((option) => (
+              <Field
+                key={option.value}
+                label={`話し方：${option.label}`}
+                hint="この言語で話すときだけ人格に足す。口調・一人称・ユーザーの呼び方・照れ方など。空なら人格だけで話す"
+              >
+                <textarea
+                  className={`${inputClass} min-h-24 resize-y font-mono`}
+                  value={settings.conversationStyles[option.value] ?? ""}
+                  onChange={(e) =>
+                    set("conversationStyles", { ...settings.conversationStyles, [option.value]: e.target.value })
+                  }
+                />
+              </Field>
+            ))}
+
         {settings.conversationType === "voicevox" && (
           <Field label="VOICEVOX のスタイル ID">
             <input
@@ -613,7 +634,7 @@ function CharaForm({
                 onChange={(e) => set("geminiVoice", e.target.value.trim())}
               />
             </Field>
-            <Field label="話し方の指示" hint="省略できる。例: 明るく、少し早口で">
+            <Field label="声の調子の指示" hint="省略できる。Gemini の声だけに効く。例: 明るく、少し早口で">
               <input
                 className={inputClass}
                 value={settings.geminiVoiceStyle}

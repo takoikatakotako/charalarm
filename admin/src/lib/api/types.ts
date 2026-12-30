@@ -94,7 +94,10 @@ export interface CharaSettings {
   /** Live2D のモデルの入口 (model3.json) の、キャラのフォルダからのパス（例: live2d-20261224/Yui.model3.json） */
   live2DFileName: string;
   conversationType: ConversationType;
+  /** 人格（性格・好きなもの・してはいけないこと）。どの言語でも同じ */
   conversationPrompt: string;
+  /** 言語ごとの話し方（口調・一人称・ユーザーの呼び方）。会話の言語の分だけを人格に足す */
+  conversationStyles: Record<string, string>;
   voicevoxStyleID: number;
   /** 会話できる言語（"ja" / "en"）。先頭が第一言語 */
   conversationLanguages: string[];

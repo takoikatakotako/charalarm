@@ -155,3 +155,28 @@ func TestValidateVRMSettings(t *testing.T) {
 	assert.ErrorIs(t, validateVRMSettings(&database.VRMSettings{MouthCloseSpeed: number(0)}), ErrInvalidChara)
 	assert.ErrorIs(t, validateVRMSettings(&database.VRMSettings{SmileExpressions: make([]string, 11)}), ErrInvalidChara)
 }
+
+func TestConversationStyles(t *testing.T) {
+	settings := output.CharaSettings{Name: "紅葉", AppearanceType: database.AppearanceTypeIllustration, ConversationType: database.ConversationTypeNone}
+	settings.ConversationStyles = map[string]string{"ja": " 廓言葉で話す。\n", "en": "  "}
+	assert.NoError(t, validateCharaSettings(settings))
+
+	var chara database.Chara
+	applyCharaSettings(&chara, settings)
+	assert.Equal(t, map[string]string{"ja": "廓言葉で話す。"}, chara.ConversationStyles)
+
+	// 話し方を送らない古い画面から保存しても残る。空を送れば消える
+	settings.ConversationStyles = nil
+	applyCharaSettings(&chara, settings)
+	assert.Equal(t, map[string]string{"ja": "廓言葉で話す。"}, chara.ConversationStyles)
+	settings.ConversationStyles = map[string]string{}
+	applyCharaSettings(&chara, settings)
+	assert.Empty(t, chara.ConversationStyles)
+
+	settings.ConversationStyles = map[string]string{"de": "Sprich sanft."}
+	assert.ErrorIs(t, validateCharaSettings(settings), ErrInvalidChara)
+
+	// 対応をやめた言語の話し方が保存されていても、返したものをそのまま保存できる
+	got := toCharaOutput(database.Chara{ConversationStyles: map[string]string{"de": "Sprich sanft.", "en": "Speak gently."}})
+	assert.Equal(t, map[string]string{"en": "Speak gently."}, got.Settings.ConversationStyles)
+}
