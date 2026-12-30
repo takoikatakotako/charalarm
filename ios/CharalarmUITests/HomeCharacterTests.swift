@@ -227,17 +227,19 @@ extension ScreenTourTests {
 
     /// 声の見本は、結衣が電話で実際に話す言語に合わせる。選んだ会話の言語と違うときは、何語の見本かを出す
     func testVoiceComparisonLanguage() {
-        // 開発環境の結衣は日本語だけなので、英語を選んでも電話は日本語
-        checkVoiceSample(language: "ja", note: nil)
-        checkVoiceSample(language: "en", note: "見本は日本語です。")
-        checkVoiceSample(language: "en", yuiSpeaksAll: true, note: nil)
+        // 結衣が日本語だけなら、英語を選んでも電話は日本語
+        checkVoiceSample(language: "ja", yuiLanguages: "ja", note: nil)
+        checkVoiceSample(language: "en", yuiLanguages: "ja", note: "見本は日本語です。")
+        // 英語も話せれば、選んだ言語のまま
+        checkVoiceSample(language: "ja", yuiLanguages: "ja,en", note: nil)
+        checkVoiceSample(language: "en", yuiLanguages: "ja,en", note: nil)
         // 対応をやめた言語を選んでいた人は、端末の言語（このテストでは日本語）になる
-        checkVoiceSample(language: "de", note: nil)
+        checkVoiceSample(language: "de", yuiLanguages: "ja,en", note: nil)
     }
 
-    private func checkVoiceSample(language: String, yuiSpeaksAll: Bool = false, note: String?) {
-        app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP", "--ui-test-settings", "-CONVERSATION_LANGUAGE", language]
-        if yuiSpeaksAll { app.launchArguments.append("--ui-test-yui-speaks-all") }
+    private func checkVoiceSample(language: String, yuiLanguages: String, note: String?) {
+        app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP", "--ui-test-settings", "-CONVERSATION_LANGUAGE", language,
+                               "--ui-test-yui-languages=\(yuiLanguages)"]
         app.launch()
         require(app.buttons["config-premium-plan"], "設定", timeout: 30).tap()
         let sample = require(app.buttons["voice-comparison-everyday"], "声の見本")
@@ -246,8 +248,8 @@ extension ScreenTourTests {
         waitForExpectations(timeout: 20)
         // 流れ始めたときには、見本の言語は決まっている
         let label = app.staticTexts["voice-comparison-sample-language"].firstMatch
-        XCTAssertEqual(label.exists ? label.label : nil, note, "\(language) \(yuiSpeaksAll)")
-        snap("voice-comparison-language-\(language)-\(yuiSpeaksAll)")
+        XCTAssertEqual(label.exists ? label.label : nil, note, "\(language) \(yuiLanguages)")
+        snap("voice-comparison-language-\(language)-\(yuiLanguages)")
         app.terminate()
     }
 

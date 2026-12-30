@@ -206,6 +206,10 @@ struct CharaConversation: Hashable, Equatable {
 
     /// ユーザーが選んだ言語で話せればその言語、話せなければキャラの第一言語。
     func language(preferred: ConversationLanguage) -> ConversationLanguage {
+        Self.language(preferred: preferred, from: languages)
+    }
+
+    static func language(preferred: ConversationLanguage, from languages: [ConversationLanguage]) -> ConversationLanguage {
         languages.contains(preferred) ? preferred : (languages.first ?? .japanese)
     }
 

@@ -114,13 +114,13 @@ func tapLineLanguageInstruction(language string) string {
 }
 
 // isTapLineInLanguage はセリフがその言語で書かれていそうか (日本語で書いてしまった案を外すため)。
-// 日本語以外では、漢字・かなを含まないことを見る。
+// 日本語以外では、漢字・かな・ハングルを含まないことを見る。
 func isTapLineInLanguage(text string, language string) bool {
 	if language == database.LanguageJapanese {
 		return true
 	}
 	for _, r := range text {
-		if unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han) {
+		if unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han, unicode.Hangul) {
 			return false
 		}
 	}
@@ -222,54 +222,68 @@ func (s *CharaTapLine) SaveLines(charaID string, lines []database.CharaTapLine) 
 	if err != nil {
 		return nil, err
 	}
+	saved, changed, removed, err := planTapLines(charaID, current, lines)
+	if err != nil {
+		return nil, err
+	}
+	for _, line := range changed {
+		if err := s.AWS.PutCharaTapLine(line); err != nil {
+			return nil, err
+		}
+	}
+	for _, line := range removed {
+		if err := s.AWS.DeleteCharaTapLine(charaID, line.ID); err != nil {
+			return nil, err
+		}
+	}
+	return saved, nil
+}
+
+// planTapLines は、送られた一覧 (lines) を入力チェックし、保存後の一覧 (saved)・書くセリフ (changed)・消すセリフ (removed) に分ける。
+func planTapLines(charaID string, current, lines []database.CharaTapLine) (saved, changed, removed []database.CharaTapLine, err error) {
 	currentByID := make(map[string]database.CharaTapLine, len(current))
 	for _, line := range current {
 		currentByID[line.ID] = line
 	}
 
-	saved := make([]database.CharaTapLine, 0, len(lines))
+	saved = make([]database.CharaTapLine, 0, len(lines))
 	seen := map[string]bool{}
 	for _, line := range lines {
 		if line.ID == "" {
 			line.ID = newTapLineID()
 		}
-		line.CharaID = charaID
-		line.Text = strings.TrimSpace(line.Text)
-		if err := validateTapLine(line); err != nil {
-			return nil, err
-		}
 		if seen[line.ID] {
-			return nil, fmt.Errorf("%w: セリフの ID %q が重なっています", ErrInvalidChara, line.ID)
+			return nil, nil, nil, fmt.Errorf("%w: セリフの ID %q が重なっています", ErrInvalidChara, line.ID)
 		}
 		seen[line.ID] = true
+		line.CharaID = charaID
+		line.Text = strings.TrimSpace(line.Text)
 
 		// ボイスはサーバが作ったものだけ。文が変わっていればボイスを外す
 		line.VoiceFileName = ""
-		before, ok := currentByID[line.ID]
-		if ok && before.Text == line.Text {
+		before, exists := currentByID[line.ID]
+		if exists && before.Text == line.Text {
 			line.VoiceFileName = before.VoiceFileName
 		}
 		saved = append(saved, line)
-	}
 
-	// 変わったセリフと新しいセリフだけを書く
-	for _, line := range saved {
-		if before, ok := currentByID[line.ID]; ok && sameTapLine(before, line) {
+		// 変わっていないセリフは書かず、入力チェックもしない。
+		// 対応をやめた言語のセリフが残っていても、ほかのセリフを保存できるようにする
+		if exists && sameTapLine(before, line) {
 			continue
 		}
-		if err := s.AWS.PutCharaTapLine(line); err != nil {
-			return nil, err
+		if err := validateTapLine(line); err != nil {
+			return nil, nil, nil, err
 		}
+		changed = append(changed, line)
 	}
 	// 一覧から外したセリフは消す
 	for _, line := range current {
 		if !seen[line.ID] {
-			if err := s.AWS.DeleteCharaTapLine(charaID, line.ID); err != nil {
-				return nil, err
-			}
+			removed = append(removed, line)
 		}
 	}
-	return saved, nil
+	return saved, changed, removed, nil
 }
 
 // MakeVoices は指定したセリフのボイスを Gemini TTS で作り、リソース (公開の S3 + CloudFront) に置く。
