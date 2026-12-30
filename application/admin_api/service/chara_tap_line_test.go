@@ -88,6 +88,25 @@ func TestPlanTapLinesKeepsUnsupportedLanguage(t *testing.T) {
 	assert.ErrorIs(t, err, ErrInvalidChara)
 }
 
+// 日付は 1 つずつ比べる。カンマでつないだ不正な日付を「変更なし」として通さない
+func TestPlanTapLinesChecksJoinedDates(t *testing.T) {
+	const charaID = "com.charalarm.shiori"
+	christmas := database.CharaTapLine{CharaID: charaID, ID: "aaaaaaaaaaaa", Text: "メリークリスマス！", Language: "ja", When: database.CharaTapLineWhen{Dates: []string{"12-24", "12-25"}}}
+	current := []database.CharaTapLine{christmas}
+
+	joined := christmas
+	joined.When.Dates = []string{"12-24,12-25"}
+	_, _, _, err := planTapLines(charaID, current, []database.CharaTapLine{joined})
+	assert.ErrorIs(t, err, ErrInvalidChara)
+
+	// 条件の空の配列と未設定は同じ (書き直さない)
+	same := christmas
+	same.When.Hours, same.When.Weekdays = []int{}, []int{}
+	_, changed, _, err := planTapLines(charaID, current, []database.CharaTapLine{same})
+	assert.NoError(t, err)
+	assert.Empty(t, changed)
+}
+
 func TestTapLineThemes(t *testing.T) {
 	// テーマの条件は、保存するときの入力チェックを通る
 	for _, theme := range TapLineThemes {

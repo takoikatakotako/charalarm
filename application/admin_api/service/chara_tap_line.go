@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -351,8 +352,8 @@ func tapLineVoiceFileName(lineID string, wav []byte) string {
 // sameTapLine は書き直す必要がないか (中身が同じか)。
 func sameTapLine(a, b database.CharaTapLine) bool {
 	return a.Text == b.Text && a.VoiceFileName == b.VoiceFileName && a.Theme == b.Theme &&
-		a.LanguageOf() == b.LanguageOf() && strings.Join(a.When.Dates, ",") == strings.Join(b.When.Dates, ",") &&
-		fmt.Sprint(a.When.Hours) == fmt.Sprint(b.When.Hours) && fmt.Sprint(a.When.Weekdays) == fmt.Sprint(b.When.Weekdays)
+		a.LanguageOf() == b.LanguageOf() && slices.Equal(a.When.Dates, b.When.Dates) &&
+		slices.Equal(a.When.Hours, b.When.Hours) && slices.Equal(a.When.Weekdays, b.When.Weekdays)
 }
 
 func findTapLineTheme(key string) (TapLineTheme, bool) {
