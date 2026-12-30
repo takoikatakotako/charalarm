@@ -54,8 +54,8 @@ import UIKit
         if ProcessInfo.processInfo.arguments.contains("--ui-test-yui-speaks-all") { callLanguage = preferredLanguage }
         #endif
         hasLoadedLanguage = callLanguage != nil
-        // 読めなければ、結衣の第一言語の日本語にする。録音は日本語と英語だけなので、ほかの言語では英語にする
-        let sampleLanguage: ConversationLanguage = (callLanguage ?? .japanese) == .japanese ? .japanese : .english
+        // 読めなければ、結衣の第一言語の日本語にする
+        let sampleLanguage = callLanguage ?? .japanese
         language = sampleLanguage
         return sampleLanguage
     }

@@ -108,36 +108,23 @@ func tapLineLanguageInstruction(language string) string {
 	name := database.LanguageNames[language]
 	return "IMPORTANT: Write every line in natural, spoken " + name + ", not in Japanese. " +
 		"The character settings and this request are written in Japanese; keep the same personality and tone in " + name + ". " +
-		"Do not assume the user's gender: avoid gendered words about the user (for example cansado/cansada, fatigué/fatiguée, 妳). " +
-		"Address the user in one consistent way in every line (in French always use vous). " +
+		"Do not assume the user's gender. " +
 		"Use correct punctuation, including apostrophes and question marks. " +
 		"Each line should be one or two short sentences. Output only a JSON array of strings."
 }
 
 // isTapLineInLanguage はセリフがその言語で書かれていそうか (日本語で書いてしまった案を外すため)。
-// 日本語以外ではかなを含まないこと、韓国語はハングル、中国語は漢字、ヨーロッパの言語は漢字・かな・ハングルを含まないことを見る。
+// 日本語以外では、漢字・かなを含まないことを見る。
 func isTapLineInLanguage(text string, language string) bool {
-	var kana, hangul, han bool
+	if language == database.LanguageJapanese {
+		return true
+	}
 	for _, r := range text {
-		switch {
-		case unicode.In(r, unicode.Hiragana, unicode.Katakana) && r != 'ー' && r != '・':
-			kana = true
-		case unicode.Is(unicode.Hangul, r):
-			hangul = true
-		case unicode.Is(unicode.Han, r):
-			han = true
+		if unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han) {
+			return false
 		}
 	}
-	switch language {
-	case database.LanguageJapanese:
-		return true
-	case database.LanguageKorean:
-		return hangul && !kana
-	case database.LanguageChineseSimplified, database.LanguageChineseTraditional:
-		return han && !kana && !hangul
-	default:
-		return !kana && !hangul && !han
-	}
+	return true
 }
 
 // Drafts はテーマに合わせたセリフの案を LLM に作らせる。

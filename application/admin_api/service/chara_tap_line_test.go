@@ -65,14 +65,9 @@ func TestTapLineThemes(t *testing.T) {
 
 func TestIsTapLineInLanguage(t *testing.T) {
 	assert.True(t, isTapLineInLanguage("おはようございます。", "ja"))
-	assert.True(t, isTapLineInLanguage("Guten Morgen! Hast du gut geschlafen?", "de"))
-	assert.False(t, isTapLineInLanguage("おはようございます。", "de"))
-	assert.True(t, isTapLineInLanguage("早上好，昨晚睡得好吗？", "zh-Hans"))
-	assert.False(t, isTapLineInLanguage("夜風が冷えてきましたね。", "zh-Hans"))
-	assert.True(t, isTapLineInLanguage("좋은 아침이에요.", "ko"))
-	assert.False(t, isTapLineInLanguage("おはよう。", "ko"))
-	assert.True(t, isTapLineInLanguage("¡Buenos días! ¿Dormiste bien?", "es"))
-	assert.True(t, isTapLineInLanguage("Joyeux Noël !", "fr"))
+	assert.True(t, isTapLineInLanguage("Good morning! Did you sleep well?", "en"))
+	assert.False(t, isTapLineInLanguage("おはようございます。", "en"))
+	assert.False(t, isTapLineInLanguage("Good morning、主様。", "en"))
 }
 
 // ボイスのファイル名は中身で変わる。作り直したら名前が変わり、端末が新しい声を取りに行く

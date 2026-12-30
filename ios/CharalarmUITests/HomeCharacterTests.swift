@@ -231,7 +231,8 @@ extension ScreenTourTests {
         checkVoiceSample(language: "ja", note: nil)
         checkVoiceSample(language: "en", note: "見本は日本語です。")
         checkVoiceSample(language: "en", yuiSpeaksAll: true, note: nil)
-        checkVoiceSample(language: "de", yuiSpeaksAll: true, note: "見本は英語です。")
+        // 対応をやめた言語を選んでいた人は、端末の言語（このテストでは日本語）になる
+        checkVoiceSample(language: "de", note: nil)
     }
 
     private func checkVoiceSample(language: String, yuiSpeaksAll: Bool = false, note: String?) {

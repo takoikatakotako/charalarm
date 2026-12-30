@@ -176,12 +176,6 @@ func elevenLabsVoiceOf(chara database.Chara, voice tts.Voice, model string) tts.
 
 // elevenLabsLanguage は会話の言語を ElevenLabs の言語コード (ISO 639-1) にする。
 func elevenLabsLanguage(language string) string {
-	switch language {
-	case database.LanguageChineseSimplified, database.LanguageChineseTraditional:
-		return "zh"
-	case "":
-		return ""
-	}
 	if database.IsSupportedLanguage(language) {
 		return language
 	}

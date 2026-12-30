@@ -29,8 +29,7 @@ func TestValidateChatInput(t *testing.T) {
 			Messages: []llm.Message{user},
 		}, false},
 		{"英語", ChatInput{Language: "en", Messages: []llm.Message{user}}, false},
-		{"ドイツ語", ChatInput{Language: "de", Messages: []llm.Message{user}}, false},
-		{"中国語 (繁体字)", ChatInput{Language: "zh-Hant", Messages: []llm.Message{user}}, false},
+		{"対応をやめた言語", ChatInput{Language: "de", Messages: []llm.Message{user}}, true},
 		{"知らない言語", ChatInput{Language: "xx", Messages: []llm.Message{user}}, true},
 		{"カレンダーを読める", ChatInput{Capabilities: []string{CapabilityCalendarRead}, Messages: []llm.Message{user}}, false},
 		{"知らない道具", ChatInput{Capabilities: []string{"contacts.read"}, Messages: []llm.Message{user}}, true},
@@ -258,8 +257,7 @@ func TestNoScheduleOnOpening(t *testing.T) {
 }
 
 func TestChatLanguageInstruction(t *testing.T) {
-	assert.Contains(t, chatLanguageInstruction("de"), "spoken German")
-	assert.Contains(t, chatLanguageInstruction("zh-Hans"), "Simplified Chinese")
+	assert.Contains(t, chatLanguageInstruction("en"), "spoken English")
 	// すべての言語に名前がある
 	for _, language := range database.SupportedLanguages {
 		assert.NotEmpty(t, database.LanguageNames[language], language)
