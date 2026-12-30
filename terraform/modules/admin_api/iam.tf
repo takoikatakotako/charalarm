@@ -71,6 +71,7 @@ data "aws_iam_policy_document" "admin_api_lambda_function_role_policy_document" 
     effect = "Allow"
     actions = [
       "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
     ]
     resources = [
