@@ -80,6 +80,15 @@ data "aws_iam_policy_document" "admin_api_lambda_function_role_policy_document" 
     ]
   }
 
+  # キャラの設定・リソースの保存は、変える項目だけを書く
+  statement {
+    effect  = "Allow"
+    actions = ["dynamodb:UpdateItem"]
+    resources = [
+      "arn:aws:dynamodb:ap-northeast-1:${local.account_id}:table/chara-table"
+    ]
+  }
+
   # キャラのリソースの一覧とアップロード (署名付き URL は Lambda のロールの権限で PUT する)
   statement {
     effect    = "Allow"
