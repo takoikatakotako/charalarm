@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
+	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/expression"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/takoikatakotako/charalarm/common"
@@ -51,7 +52,7 @@ func (a *AWS) GetChara(charaID string) (database.Chara, error) {
 	return chara, nil
 }
 
-// UpsertChara キャラを作成/更新する (PutItem)
+// UpsertChara キャラを作成/更新する (PutItem)。全部の項目を書き換えるので、既存のキャラの一部を変えるときは UpdateCharaFields を使う。
 func (a *AWS) UpsertChara(chara database.Chara) error {
 	client, err := a.createDynamoDBClient()
 	if err != nil {
@@ -68,6 +69,56 @@ func (a *AWS) UpsertChara(chara database.Chara) error {
 		Item:      av,
 	})
 	return err
+}
+
+// UpdateCharaFields はキャラの fields (DynamoDB の項目名) だけを chara の値に書き換え、書いたあとのキャラを返す。
+// ほかの項目には触らないので、同時に保存された別の項目を古い値に戻さない。キャラがなければ ConditionalCheckFailedException を返す。
+func (a *AWS) UpdateCharaFields(chara database.Chara, fields []string) (database.Chara, error) {
+	client, err := a.createDynamoDBClient()
+	if err != nil {
+		return database.Chara{}, err
+	}
+
+	av, err := attributevalue.MarshalMap(chara)
+	if err != nil {
+		return database.Chara{}, err
+	}
+	var update expression.UpdateBuilder
+	for _, field := range fields {
+		if value, ok := av[field]; ok {
+			update = update.Set(expression.Name(field), expression.Value(value))
+		} else {
+			// omitempty の項目が空になった
+			update = update.Remove(expression.Name(field))
+		}
+	}
+	expr, err := expression.NewBuilder().
+		WithUpdate(update).
+		WithCondition(expression.AttributeExists(expression.Name(database.CharaTableCharaID))).
+		Build()
+	if err != nil {
+		return database.Chara{}, err
+	}
+
+	output, err := client.UpdateItem(context.Background(), &dynamodb.UpdateItemInput{
+		TableName: aws.String(database.CharaTableName),
+		Key: map[string]types.AttributeValue{
+			database.CharaTableCharaID: &types.AttributeValueMemberS{Value: chara.CharaID},
+		},
+		ExpressionAttributeNames:  expr.Names(),
+		ExpressionAttributeValues: expr.Values(),
+		UpdateExpression:          expr.Update(),
+		ConditionExpression:       expr.Condition(),
+		ReturnValues:              types.ReturnValueAllNew,
+	})
+	if err != nil {
+		return database.Chara{}, err
+	}
+	updated := database.Chara{}
+	if err := attributevalue.UnmarshalMap(output.Attributes, &updated); err != nil {
+		return database.Chara{}, err
+	}
+	return updated, nil
 }
 
 // CreateChara キャラを新しく作る。同じ charaID のキャラがあれば ConditionalCheckFailedException を返す。

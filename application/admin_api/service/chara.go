@@ -101,10 +101,26 @@ func (s *Chara) UpdateChara(charaID string, settings output.CharaSettings) (outp
 	applyCharaSettings(&chara, settings)
 	chara.UpdatedAd = time.Now().Format("2006-01-02")
 
-	if err := s.AWS.UpsertChara(chara); err != nil {
+	updated, err := s.AWS.UpdateCharaFields(chara, updatedCharaFields(settings))
+	if err != nil {
 		return output.Chara{}, err
 	}
-	return toCharaOutput(chara), nil
+	return toCharaOutput(updated), nil
+}
+
+// updatedCharaFields は設定の保存で書き換える chara-table の項目。applyCharaSettings が変える項目とそろえる。
+// 話し方は送られてきたときだけ入れる。話し方を知らない古い画面の保存で、同時に保存された話し方を戻さない。
+func updatedCharaFields(settings output.CharaSettings) []string {
+	fields := []string{
+		"updated_at", "enable", "name", "description", "profiles", "displayOrder", "preset", "portraitFileName",
+		"appearanceType", "vrmFileName", "live2DFileName", "vrmSettings",
+		"conversationType", "voiceProvider", "conversationPrompt", "voicevoxStyleID", "conversationLanguages",
+		"geminiVoice", "geminiVoiceStyle", "callOpeningPrompt", "callEndingPrompt", "callNoInputEndingPrompt",
+	}
+	if settings.ConversationStyles != nil {
+		fields = append(fields, "conversationStyles")
+	}
+	return fields
 }
 
 // validateCharaSettings はタイプごとに必要な項目がそろっているかを確かめる。

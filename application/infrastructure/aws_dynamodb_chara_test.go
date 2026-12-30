@@ -1,10 +1,17 @@
 package infrastructure
 
 import (
+	"context"
 	"fmt"
-	"github.com/stretchr/testify/assert"
-	"github.com/takoikatakotako/charalarm/infrastructure/database"
 	"testing"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/takoikatakotako/charalarm/infrastructure/database"
 )
 
 func TestDynamoDBRepository_GetChara(t *testing.T) {
@@ -100,4 +107,48 @@ func TestCharaTapLines(t *testing.T) {
 	lines, err = repository.ListCharaTapLines(charaID)
 	assert.NoError(t, err)
 	assert.Empty(t, lines)
+}
+
+// 読み込んだあとに別の項目が保存されても、書き換える項目以外は戻さない
+func TestUpdateCharaFieldsKeepsOtherFields(t *testing.T) {
+	repository := AWS{Profile: "local"}
+	charaID := "com.charalarm.test." + uuid.NewString()
+	mouth := 0.5
+	stale := database.Chara{CharaID: charaID, Name: "前の名前", ConversationPrompt: "人格",
+		ConversationStyles: map[string]string{"ja": "前の話し方"}, VRMSettings: &database.VRMSettings{MouthMaxOpen: &mouth}}
+	require.NoError(t, repository.UpsertChara(stale))
+	t.Cleanup(func() { deleteChara(t, repository, charaID) })
+
+	styled := stale
+	styled.ConversationStyles = map[string]string{"ja": "新しい話し方", "en": "Speak gently."}
+	_, err := repository.UpdateCharaFields(styled, []string{"conversationStyles"})
+	require.NoError(t, err)
+
+	// 話し方が古いままのキャラで、名前を変え、VRM の設定を消す
+	stale.Name = "新しい名前"
+	stale.VRMSettings = nil
+	updated, err := repository.UpdateCharaFields(stale, []string{"name", "vrmSettings"})
+	require.NoError(t, err)
+	saved, err := repository.GetChara(charaID)
+	require.NoError(t, err)
+	assert.Equal(t, saved, updated)
+	assert.Equal(t, "新しい名前", saved.Name)
+	assert.Nil(t, saved.VRMSettings)
+	assert.Equal(t, "人格", saved.ConversationPrompt)
+	assert.Equal(t, styled.ConversationStyles, saved.ConversationStyles)
+
+	// ないキャラは作らない
+	_, err = repository.UpdateCharaFields(database.Chara{CharaID: charaID + ".none", Name: "a"}, []string{"name"})
+	var notFound *types.ConditionalCheckFailedException
+	assert.ErrorAs(t, err, &notFound)
+}
+
+func deleteChara(t *testing.T, repository AWS, charaID string) {
+	client, err := repository.createDynamoDBClient()
+	require.NoError(t, err)
+	_, err = client.DeleteItem(context.Background(), &dynamodb.DeleteItemInput{
+		TableName: aws.String(database.CharaTableName),
+		Key:       map[string]types.AttributeValue{database.CharaTableCharaID: &types.AttributeValueMemberS{Value: charaID}},
+	})
+	require.NoError(t, err)
 }

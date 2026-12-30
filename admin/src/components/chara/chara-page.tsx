@@ -591,24 +591,22 @@ function CharaForm({
           </Field>
         )}
 
-        {talks &&
-          languageOptions
-            .filter((option) => settings.conversationLanguages.includes(option.value))
-            .map((option) => (
-              <Field
-                key={option.value}
-                label={`話し方：${option.label}`}
-                hint="この言語で話すときだけ人格に足す。口調・一人称・ユーザーの呼び方・照れ方など。空なら人格だけで話す"
-              >
-                <textarea
-                  className={`${inputClass} min-h-24 resize-y font-mono`}
-                  value={settings.conversationStyles[option.value] ?? ""}
-                  onChange={(e) =>
-                    set("conversationStyles", { ...settings.conversationStyles, [option.value]: e.target.value })
-                  }
-                />
-              </Field>
-            ))}
+        {/* タップのセリフの下書きは、会話できる言語でなくても（会話しないキャラでも）作れるので、いつも全部の言語を出す */}
+        {languageOptions.map((option) => (
+          <Field
+            key={option.value}
+            label={`話し方：${option.label}`}
+            hint="この言語の会話と、タップのセリフの下書きで使う。口調・一人称・ユーザーの呼び方・照れ方など。省略できる"
+          >
+            <textarea
+              className={`${inputClass} min-h-24 resize-y font-mono`}
+              value={settings.conversationStyles[option.value] ?? ""}
+              onChange={(e) =>
+                set("conversationStyles", { ...settings.conversationStyles, [option.value]: e.target.value })
+              }
+            />
+          </Field>
+        ))}
 
         {settings.conversationType === "voicevox" && (
           <Field label="VOICEVOX のスタイル ID">
