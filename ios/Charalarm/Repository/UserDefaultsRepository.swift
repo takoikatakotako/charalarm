@@ -16,7 +16,8 @@ struct UserDefaultsRepository: UserDefaultsRepositoryProtocol {
     // Keys
     private let KEY_CHARA_DOMAIN = "CHARA_DOMAIN"
     private let KEY_CHARA_NAME = "CHARA_NAME"
-    private let KEY_ENABLE_PREMIUM_PLAN = "ENABLE_PREMIUM_PLAN"
+    /// 画面で変化を見張る（@AppStorage）のにも使う
+    static let enablePremiumPlanKey = "ENABLE_PREMIUM_PLAN"
     private let KEY_PREFERRED_APPEARANCE_PREFIX = "PREFERRED_APPEARANCE_"
     private let KEY_CONVERSATION_LANGUAGE = "CONVERSATION_LANGUAGE"
     private let KEY_USE_CALENDAR_IN_CONVERSATION = "USE_CALENDAR_IN_CONVERSATION"
@@ -72,11 +73,11 @@ struct UserDefaultsRepository: UserDefaultsRepositoryProtocol {
     }
 
     func getEnablePremiumPlan() -> Bool {
-        UserDefaults.standard.bool(forKey: KEY_ENABLE_PREMIUM_PLAN)
+        UserDefaults.standard.bool(forKey: Self.enablePremiumPlanKey)
     }
 
     func setEnablePremiumPlan(enable: Bool) {
-        UserDefaults.standard.set(enable, forKey: KEY_ENABLE_PREMIUM_PLAN)
+        UserDefaults.standard.set(enable, forKey: Self.enablePremiumPlanKey)
     }
 
     /// キャラ詳細でユーザーが選んだ見た目（3D / イラスト）。選んでいなければ nil。

@@ -287,7 +287,10 @@ final class ScreenTourTests: XCTestCase {
         snap("13b-subscription")
         close()
         require(app.navigationBars["設定"], "設定（戻った）")
-        app.swipeUp()
+        // 1 回では下まで届かないことがある
+        for _ in 0..<4 where !app.buttons["リセット"].exists {
+            app.swipeUp()
+        }
         require(app.buttons["リセット"], "設定の下のほう")
         snap("14-config-bottom")
         close()
@@ -527,7 +530,11 @@ final class ScreenTourTests: XCTestCase {
 
     /// シートを閉じる（左上の閉じるボタン）
     private func close() {
-        require(app.navigationBars.buttons["閉じる"], "閉じるボタン").tap()
+        let buttons = app.navigationBars.buttons.matching(identifier: "閉じる")
+        require(buttons.firstMatch, "閉じるボタン")
+        // シートが重なっているときは、後ろに隠れたほうではなく、いちばん手前を押す
+        let front = buttons.allElementsBoundByIndex.last(where: \.isHittable)
+        (front ?? buttons.firstMatch).tap()
         sleep(1)
     }
 

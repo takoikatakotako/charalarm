@@ -93,6 +93,33 @@ struct ConversationView: View {
         }
     }
 
+    /// 無料の声で話していることと、プレミアムで変わることを知らせる。
+    /// 通話中ずっと出すので、顔にかからないよう右上に四角く出す
+    private var otherVoiceNote: some View {
+        VStack(spacing: 4) {
+            Image(systemName: "waveform")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(Color.brand, in: Circle())
+            Text(String(localized: "conversation-other-voice"))
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.black.opacity(0.88))
+                .lineLimit(1)
+            Text(String(localized: "conversation-other-voice-premium"))
+                .font(.caption2)
+                .foregroundStyle(.black.opacity(0.68))
+                .lineLimit(2)
+        }
+        .multilineTextAlignment(.center)
+        .minimumScaleFactor(0.7)
+        .padding(8)
+        .frame(width: 104, height: 100)
+        .background(.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("conversation-other-voice")
+    }
+
     /// 相手のカメラの映像: ホームと同じ背景の前にキャラ
     private var callVideo: some View {
         GeometryReader { proxy in
@@ -145,19 +172,24 @@ struct ConversationView: View {
 
             Spacer()
 
-            // キャラの返事を報告する (#378)。話し始めてから出す
-            if let target = viewState.reportTarget {
-                Button {
-                    reportTarget = target
-                } label: {
-                    Image(systemName: "flag")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(.black.opacity(0.35), in: Circle())
+            VStack(alignment: .trailing, spacing: 10) {
+                if viewState.showsOtherVoiceNote {
+                    otherVoiceNote
                 }
-                .accessibilityLabel(String(localized: "conversation-report"))
-                .accessibilityIdentifier("conversation-report")
+                // キャラの返事を報告する (#378)。話し始めてから出す
+                if let target = viewState.reportTarget {
+                    Button {
+                        reportTarget = target
+                    } label: {
+                        Image(systemName: "flag")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
+                            .background(.black.opacity(0.35), in: Circle())
+                    }
+                    .accessibilityLabel(String(localized: "conversation-report"))
+                    .accessibilityIdentifier("conversation-report")
+                }
             }
         }
         .padding(.top, 8)

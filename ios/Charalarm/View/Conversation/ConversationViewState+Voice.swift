@@ -20,7 +20,6 @@ extension ConversationViewState {
             fillerTask = Task {
                 await self.waitForBackchannel()
                 do {
-                    // 合成は結衣の声の案内のあいだに進め、流すのと字幕を替えるのは案内のあと
                     try await self.synthesizeAndPlayVoiceInChunks(from: filler, interruptible: false, subtitle: filler)
                 } catch is CancellationError {
                     return
@@ -72,6 +71,13 @@ extension ConversationViewState {
         guard let prefetched else { return TextChunker.split(text) }
         let rest = String(text.dropFirst(prefetched.text.count))
         return [prefetched.text] + TextChunker.split(rest)
+    }
+
+    /// 「いまは別の声で話しています」を出すか。無料プランで、キャラの声の代わりに端末で作った声で話しているとき。
+    /// ホームからの電話だけに出し、アラームの電話や、ニュースの読み上げ・今日の予定では出さない
+    var showsOtherVoiceNote: Bool {
+        guard case .standalone = mode, topic.isCall else { return false }
+        return textToSpeechRepository is ChibiTextToSpeechRepository || textToSpeechRepository is SystemTextToSpeechRepository
     }
 
     /// キャラの声の出し方に合わせて音声合成を選ぶ。

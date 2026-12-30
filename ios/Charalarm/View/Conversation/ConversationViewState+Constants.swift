@@ -18,7 +18,5 @@ extension ConversationViewState {
         static let conversationTimerInterval: TimeInterval = 1.0
         /// アラームの電話で、画面が出てからこれだけたってもキャラが話し出さなければ、録音ボイスを流す
         static let firstSpeechTimeout: Duration = .seconds(20)
-        /// 時間切れで結衣の声の案内を切り上げたあと、会話の声が流れ始めるのを待つ時間。流れなければ録音ボイスにする
-        static let premiumInvitationCutGrace: Duration = .seconds(2)
     }
 }

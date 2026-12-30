@@ -243,3 +243,10 @@ struct CharaCall: Hashable, Equatable {
     let message: String
     let voiceFileURL: URL
 }
+
+extension Chara {
+    /// プレミアムで声が変わるか。サーバで作るキャラの声は、プレミアムの人だけ
+    var hasPremiumVoice: Bool {
+        conversation?.voiceProvider == .gemini
+    }
+}

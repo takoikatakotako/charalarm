@@ -14,6 +14,8 @@ struct SubscriptionView: View {
                         .multilineTextAlignment(.center)
                         .padding(.vertical, 8)
 
+                    VoiceComparisonView()
+
                     SubscriptionCardView(
                         title: String(localized: "subscription-benefit1-title"),
                         systemImageName: "alarm.waves.left.and.right",

@@ -162,6 +162,94 @@ extension ScreenTourTests {
         snap("tutorial-home")
     }
 
+    /// 無料の人には、ホームに「プレミアムプランについて」を出し、通話中は別の声で話していることを知らせる
+    func testPremiumBanner() throws {
+        app.launch()
+        let tutorialStart = app.buttons["tutorial-start"].firstMatch
+        let callButton = app.buttons["電話"].firstMatch
+        XCTAssertTrue(waitForAny([tutorialStart, callButton], timeout: 60), "チュートリアルもホームも出ませんでした")
+        if tutorialStart.exists {
+            tourTutorial()
+        }
+        waitForHome()
+
+        // ホームのバナー → プレミアムの画面で、声を聞きくらべる
+        let banner = require(app.buttons["premium-banner"], "ホームのバナー")
+        snap("premium-banner-home")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        sleep(1)
+        snap("premium-banner-home-line")
+        banner.tap()
+        let planTitle = app.navigationBars["プレミアムプラン"].firstMatch
+        require(planTitle, "プレミアムの画面")
+        for voice in ["everyday", "character"] {
+            let sample = require(app.buttons["voice-comparison-\(voice)"], "声の見本")
+            sample.tap()
+            expectation(for: NSPredicate(format: "value == '再生中'"), evaluatedWith: sample)
+            waitForExpectations(timeout: 20)
+            sleep(2)
+            snap("voice-comparison-\(voice)")
+        }
+        // もう一度押すと止まる
+        app.buttons["voice-comparison-character"].firstMatch.tap()
+        XCTAssertNotEqual(app.buttons["voice-comparison-character"].firstMatch.value as? String, "再生中")
+        planTitle.buttons["閉じる"].firstMatch.tap()
+        XCTAssertTrue(planTitle.waitForNonExistence(timeout: 5))
+
+        // 通話中は、別の声で話していることだけを知らせる
+        callButton.tap()
+        // 前のテストで年齢の確認が消えていたら、先に答える
+        let ageCheck = app.buttons["age-confirmation-check"].firstMatch
+        if ageCheck.waitForExistence(timeout: 3) {
+            ageCheck.tap()
+            app.buttons["age-confirmation-start"].firstMatch.tap()
+        }
+        require(app.buttons["通話を終了"], "会話の画面", timeout: 20)
+        require(app.descendants(matching: .any)["conversation-other-voice"], "別の声の知らせ", timeout: 20)
+        XCTAssertFalse(app.buttons["premium-banner"].isHittable)
+        // キャラが出るまで
+        sleep(8)
+        snap("premium-call-other-voice")
+        app.buttons["通話を終了"].firstMatch.tap()
+
+        // 電話ではないニュースの読み上げでは、知らせを出さない
+        app.terminate()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        // 今日はもう広告を見たことにして、広告の案内を挟まずに始める
+        app.launchArguments += ["--ui-test-trend-news", "-REWARDED_UNLOCKED_DAY_trendNews", formatter.string(from: Date())]
+        app.launch()
+        require(app.buttons["通話を終了"], "ニュースの読み上げ", timeout: 40)
+        XCTAssertFalse(app.descendants(matching: .any)["conversation-other-voice"].waitForExistence(timeout: 8))
+        snap("premium-news")
+    }
+
+    /// 声の見本は、結衣が電話で実際に話す言語に合わせる。選んだ会話の言語と違うときは、何語の見本かを出す
+    func testVoiceComparisonLanguage() {
+        // 開発環境の結衣は日本語だけなので、英語を選んでも電話は日本語
+        checkVoiceSample(language: "ja", note: nil)
+        checkVoiceSample(language: "en", note: "見本は日本語です。")
+        checkVoiceSample(language: "en", yuiSpeaksAll: true, note: nil)
+        checkVoiceSample(language: "de", yuiSpeaksAll: true, note: "見本は英語です。")
+    }
+
+    private func checkVoiceSample(language: String, yuiSpeaksAll: Bool = false, note: String?) {
+        app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP", "--ui-test-settings", "-CONVERSATION_LANGUAGE", language]
+        if yuiSpeaksAll { app.launchArguments.append("--ui-test-yui-speaks-all") }
+        app.launch()
+        require(app.buttons["config-premium-plan"], "設定", timeout: 30).tap()
+        let sample = require(app.buttons["voice-comparison-everyday"], "声の見本")
+        sample.tap()
+        expectation(for: NSPredicate(format: "value == '再生中'"), evaluatedWith: sample)
+        waitForExpectations(timeout: 20)
+        // 流れ始めたときには、見本の言語は決まっている
+        let label = app.staticTexts["voice-comparison-sample-language"].firstMatch
+        XCTAssertEqual(label.exists ? label.label : nil, note, "\(language) \(yuiSpeaksAll)")
+        snap("voice-comparison-language-\(language)-\(yuiSpeaksAll)")
+        app.terminate()
+    }
+
     /// ホームは、キャラが出るまでロゴか「完了」の画面で隠れている（後ろのボタンも、テストからは押せるように見える）。
     /// 手前の画面が消えるまで待つ
     func waitForHome(timeout: TimeInterval = 40) {

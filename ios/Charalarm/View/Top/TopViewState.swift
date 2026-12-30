@@ -100,6 +100,8 @@ struct TopConversationChara: Identifiable {
     var showingUsageLimitPrompt = false
     /// 会話を始める前の残り。会話で使い切ったら、戻ったときに案内する
     var remainingCallsBeforeConversation: Int?
+    /// 選んでいるキャラの声が、プレミアムで変わるか
+    var hasPremiumVoice = false
     /// 会話の前の年齢の確認を出している
     var showingAgeConfirmation = false
     private var ageConfirmationContinuation: CheckedContinuation<Bool, Never>?
