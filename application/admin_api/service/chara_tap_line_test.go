@@ -132,3 +132,11 @@ func TestTapLineVoiceFileName(t *testing.T) {
 	assert.Equal(t, first, tapLineVoiceFileName("morning-01", []byte("voice-1")))
 	assert.NotEqual(t, first, tapLineVoiceFileName("morning-01", []byte("voice-2")))
 }
+
+func TestTapLinePersona(t *testing.T) {
+	styles := map[string]string{"ja": "廓言葉で話す。", "en": "Speak gently."}
+	assert.Equal(t, "鬼の末裔です。\n\nSpeak gently.", tapLinePersona(database.Chara{Name: "紅葉", ConversationPrompt: "鬼の末裔です。", ConversationStyles: styles}, "en"))
+	// 会話しないキャラでも、話し方を使う
+	assert.Equal(t, "キャラクターの名前: 紅葉\n鬼の少女\n\n廓言葉で話す。", tapLinePersona(database.Chara{Name: "紅葉", Description: "鬼の少女", ConversationStyles: styles}, "ja"))
+	assert.Equal(t, "キャラクターの名前: 紅葉\n鬼の少女", tapLinePersona(database.Chara{Name: "紅葉", Description: "鬼の少女"}, "ja"))
+}

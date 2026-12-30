@@ -108,7 +108,8 @@ DynamoDB のテーブルと項目です。正は `application/infrastructure/dat
   "live2DFileName": "live2d-20261224/Yui.model3.json",
 
   "conversationType": "gemini",
-  "conversationPrompt": "{人格プロンプト}",
+  "conversationPrompt": "{人格プロンプト（どの言語でも同じ）}",
+  "conversationStyles": { "ja": "{日本語の話し方}", "en": "{英語の話し方}" },
   "conversationLanguages": ["ja", "en"],
   "voicevoxStyleID": 3,
   "voiceProvider": "gemini",
@@ -127,6 +128,7 @@ DynamoDB のテーブルと項目です。正は `application/infrastructure/dat
 - `live2DFileName`: Live2D のモデルの入口 (model3.json) の、キャラのフォルダからのパス。モデルのほかのファイルは同じフォルダに置く。端末はフォルダごとキャッシュするので、モデルを直したらフォルダの名前を変える。ビューアの組み立ては `ios/live2d-viewer/README.md`
 - `conversationType`: `none` (アラームだけ) / `voicevox` (端末で合成) / `gemini` (サーバで合成)。未設定なら古い項目から導く
 - `conversationLanguages`: 話せる言語。未設定なら日本語だけ。対応している言語は `ja` と `en`（2026-12-30 に 8 言語から減らした。前の言語が保存されていても使わない）
+- `conversationStyles`: 言語ごとの話し方（口調・一人称・ユーザーの呼び方・照れ方など）。会話の言語の分だけを `conversationPrompt` の後ろに足して LLM に渡す。なければ `conversationPrompt` だけで話す。性格・ユーザーとの関係・してはいけないことは、言語ごとにずれないように `conversationPrompt` に書く
 - キャラの編集は管理画面から行う。リソース (画像・ボイス・VRM) の置き場は [キャラクター](chara.md)
 
 

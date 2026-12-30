@@ -3,6 +3,8 @@ package database
 const (
 	CharaTableName    = "chara-table"
 	CharaTableCharaID = "charaID"
+	// CharaTableConversationStyles は言語ごとの話し方 (ConversationStyles)
+	CharaTableConversationStyles = "conversationStyles"
 )
 
 type Chara struct {
@@ -38,9 +40,13 @@ type Chara struct {
 	Live2DFileName string `dynamodbav:"live2DFileName"`
 
 	// ConversationType は会話のタイプ。空なら古い項目から導く。ConversationTypeOf で読む。
-	ConversationType   string `dynamodbav:"conversationType"`
+	ConversationType string `dynamodbav:"conversationType"`
+	// ConversationPrompt は人格 (性格・好きなもの・ユーザーとの関係・してはいけないこと)。どの言語でも同じ。PersonaFor で読む。
 	ConversationPrompt string `dynamodbav:"conversationPrompt"`
-	VoicevoxStyleID    int    `dynamodbav:"voicevoxStyleID"`
+	// ConversationStyles は言語ごとの話し方 (口調・一人称・ユーザーの呼び方など)。キーは言語 (例: "ja")。
+	// 会話の言語の分だけを人格に足す。なければ人格だけで話す。
+	ConversationStyles map[string]string `dynamodbav:"conversationStyles,omitempty"`
+	VoicevoxStyleID    int               `dynamodbav:"voicevoxStyleID"`
 	// ConversationLanguages は会話できる言語 (例: ["ja", "en"])。空なら日本語だけ。ConversationLanguagesOf で読む。
 	ConversationLanguages []string `dynamodbav:"conversationLanguages"`
 
@@ -129,6 +135,15 @@ func (c Chara) ConversationLanguageFor(preferred string) string {
 		}
 	}
 	return languages[0]
+}
+
+// PersonaFor は LLM に渡す人格を返す。共通の人格に、その言語の話し方だけを足す。
+func (c Chara) PersonaFor(language string) string {
+	style := c.ConversationStyles[language]
+	if c.ConversationPrompt == "" || style == "" {
+		return c.ConversationPrompt
+	}
+	return c.ConversationPrompt + "\n\n" + style
 }
 
 // AppearanceTypeOf は見た目のタイプを返す。未設定なら illustration。

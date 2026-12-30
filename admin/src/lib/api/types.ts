@@ -94,7 +94,10 @@ export interface CharaSettings {
   /** Live2D のモデルの入口 (model3.json) の、キャラのフォルダからのパス（例: live2d-20261224/Yui.model3.json） */
   live2DFileName: string;
   conversationType: ConversationType;
+  /** 人格（性格・好きなもの・してはいけないこと）。どの言語でも同じ */
   conversationPrompt: string;
+  /** 言語ごとの話し方（口調・一人称・ユーザーの呼び方）。会話の言語の分だけを人格に足す */
+  conversationStyles: Record<string, string>;
   voicevoxStyleID: number;
   /** 会話できる言語（"ja" / "en"）。先頭が第一言語 */
   conversationLanguages: string[];
@@ -152,6 +155,10 @@ export interface TapLineTheme {
   label: string;
   when: TapLineWhen;
 }
+
+/** 保存で送る設定。話し方は編集した言語だけを入れる（サーバは入っている言語だけを変え、空ならその言語の話し方を消す） */
+export type CharaUpdate = Omit<CharaSettings, "conversationStyles"> &
+  Partial<Pick<CharaSettings, "conversationStyles">>;
 
 export interface CharaCreate extends CharaSettings {
   charaID: string;

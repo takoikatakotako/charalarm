@@ -128,6 +128,14 @@ func isTapLineInLanguage(text string, language string) bool {
 	return true
 }
 
+// tapLinePersona は下書きに使う人格。会話しないキャラには人格がないので、名前と説明を使う。どちらでも、その言語の話し方を足す。
+func tapLinePersona(chara database.Chara, language string) string {
+	if chara.ConversationPrompt == "" {
+		chara.ConversationPrompt = "キャラクターの名前: " + chara.Name + "\n" + chara.Description
+	}
+	return chara.PersonaFor(language)
+}
+
 // Drafts はテーマに合わせたセリフの案を LLM に作らせる。
 func (s *CharaTapLine) Drafts(ctx context.Context, charaID string, themeKey string, count int, language string) ([]TapLineDraft, error) {
 	if s.LLMClient == nil {
@@ -168,16 +176,12 @@ func (s *CharaTapLine) Drafts(ctx context.Context, charaID string, themeKey stri
 		request += "\n次のセリフはもうあるので、これとは違うものにしてください: " + string(b)
 	}
 
-	persona := chara.ConversationPrompt
-	if persona == "" {
-		persona = "キャラクターの名前: " + chara.Name + "\n" + chara.Description
-	}
 	// 言語の指示は依頼の最後に置く (システムの指示に置くと、日本語の設定と依頼に引っぱられて日本語で書いてしまう)
 	if language != database.LanguageJapanese {
 		request += "\n\n" + tapLineLanguageInstruction(language)
 	}
 	messages := []llm.Message{
-		{Role: llm.RoleSystem, Content: persona},
+		{Role: llm.RoleSystem, Content: tapLinePersona(chara, language)},
 		{Role: llm.RoleSystem, Content: tapLineDraftInstruction},
 		{Role: llm.RoleUser, Content: request},
 	}

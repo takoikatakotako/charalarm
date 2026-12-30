@@ -264,11 +264,11 @@ func (s *Chat) Reply(ctx context.Context, userID string, authToken string, input
 		if err == nil {
 			chara = &found
 			openingPrompt = orDefault(found.CallOpeningPrompt, defaultCallOpeningPrompt)
-			persona, err = myCharaPersona(found, input.MyChara)
+			input.Language = found.ConversationLanguageFor(input.Language)
+			persona, err = myCharaPersona(found, input.MyChara, input.Language)
 			if err != nil {
 				return ChatReply{}, err
 			}
-			input.Language = found.ConversationLanguageFor(input.Language)
 		} else if input.MyChara != nil {
 			return ChatReply{}, errors.New(common.ErrorInvalidValue)
 		}

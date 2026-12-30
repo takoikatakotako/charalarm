@@ -12,7 +12,7 @@ import (
 func TestMyCharaPersona(t *testing.T) {
 	preset := database.Chara{Enable: true, Preset: true, ConversationType: database.ConversationTypeGemini, ConversationPrompt: "プリセット固有の人格"}
 	settings := &MyCharaSettings{Name: "みどり", Personality: "丁寧で落ち着いた友達"}
-	persona, err := myCharaPersona(preset, settings)
+	persona, err := myCharaPersona(preset, settings, "ja")
 	require.NoError(t, err)
 	require.Contains(t, persona, `"name":"みどり"`)
 	require.Contains(t, persona, settings.Personality)
@@ -22,20 +22,26 @@ func TestMyCharaPersona(t *testing.T) {
 	another := preset
 	another.CharaID = "another-appearance"
 	another.ConversationPrompt = "別の性格"
-	anotherPersona, err := myCharaPersona(another, settings)
+	anotherPersona, err := myCharaPersona(another, settings, "ja")
 	require.NoError(t, err)
 	require.Equal(t, persona, anotherPersona)
 
-	unchanged, err := myCharaPersona(preset, nil)
+	unchanged, err := myCharaPersona(preset, nil, "ja")
 	require.NoError(t, err)
 	require.Equal(t, preset.ConversationPrompt, unchanged)
+
+	// 土台のキャラの話し方は、ユーザーが作ったキャラに混ぜない
+	another.ConversationStyles = map[string]string{"ja": "語尾に「なのだ」を付ける"}
+	anotherPersona, err = myCharaPersona(another, settings, "ja")
+	require.NoError(t, err)
+	require.Equal(t, persona, anotherPersona)
 
 	for _, invalid := range []database.Chara{
 		{Enable: true, ConversationType: "gemini", ConversationPrompt: "通常キャラ"},
 		{Preset: true, ConversationType: "gemini", ConversationPrompt: "無効"},
 		{Enable: true, Preset: true, ConversationType: "none"},
 	} {
-		_, err := myCharaPersona(invalid, settings)
+		_, err := myCharaPersona(invalid, settings, "ja")
 		require.Error(t, err)
 	}
 }

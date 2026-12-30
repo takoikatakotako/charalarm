@@ -46,3 +46,13 @@ func TestCharaTypeOf(t *testing.T) {
 		}.ConversationTypeOf())
 	})
 }
+
+func TestPersonaFor(t *testing.T) {
+	chara := Chara{ConversationPrompt: "鬼の末裔です。", ConversationStyles: map[string]string{"ja": "廓言葉で話します。", "en": "Speak gently."}}
+	assert.Equal(t, "鬼の末裔です。\n\n廓言葉で話します。", chara.PersonaFor("ja"))
+	assert.Equal(t, "鬼の末裔です。\n\nSpeak gently.", chara.PersonaFor("en"))
+	// その言語の話し方がなければ、ほかの言語の話し方は使わず、人格だけにする
+	assert.Equal(t, "鬼の末裔です。", chara.PersonaFor("ko"))
+	assert.Equal(t, "結衣です。", Chara{ConversationPrompt: "結衣です。"}.PersonaFor("ja"))
+	assert.Equal(t, "", Chara{ConversationStyles: map[string]string{"ja": "話し方だけ"}}.PersonaFor("ja"))
+}

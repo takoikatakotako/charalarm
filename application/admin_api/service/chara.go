@@ -76,6 +76,12 @@ func (s *Chara) CreateChara(charaID string, settings output.CharaSettings) (outp
 		Calls:       []database.CharaCall{},
 	}
 	applyCharaSettings(&chara, settings)
+	chara.ConversationStyles = map[string]string{}
+	for language, style := range trimConversationStyles(settings.ConversationStyles) {
+		if style != "" {
+			chara.ConversationStyles[language] = style
+		}
+	}
 
 	if err := s.AWS.CreateChara(chara); err != nil {
 		var conditionalCheckFailed *types.ConditionalCheckFailedException
@@ -101,10 +107,20 @@ func (s *Chara) UpdateChara(charaID string, settings output.CharaSettings) (outp
 	applyCharaSettings(&chara, settings)
 	chara.UpdatedAd = time.Now().Format("2006-01-02")
 
-	if err := s.AWS.UpsertChara(chara); err != nil {
+	updated, err := s.AWS.UpdateCharaFields(chara, charaSettingFields, trimConversationStyles(settings.ConversationStyles))
+	if err != nil {
 		return output.Chara{}, err
 	}
-	return toCharaOutput(chara), nil
+	return toCharaOutput(updated), nil
+}
+
+// charaSettingFields は設定の保存で書き換える chara-table の項目。applyCharaSettings が変える項目とそろえる。
+// 話し方 (conversationStyles) は、送られてきた言語だけを書くので入れない。
+var charaSettingFields = []string{
+	"updated_at", "enable", "name", "description", "profiles", "displayOrder", "preset", "portraitFileName",
+	"appearanceType", "vrmFileName", "live2DFileName", "vrmSettings",
+	"conversationType", "voiceProvider", "conversationPrompt", "voicevoxStyleID", "conversationLanguages",
+	"geminiVoice", "geminiVoiceStyle", "callOpeningPrompt", "callEndingPrompt", "callNoInputEndingPrompt",
 }
 
 // validateCharaSettings はタイプごとに必要な項目がそろっているかを確かめる。
@@ -135,6 +151,12 @@ func validateCharaSettings(settings output.CharaSettings) error {
 		return fmt.Errorf("%w: 見た目のタイプ %q はありません", ErrInvalidChara, settings.AppearanceType)
 	}
 
+	for language := range settings.ConversationStyles {
+		if !database.IsSupportedLanguage(language) {
+			return fmt.Errorf("%w: 話し方の言語 %q はありません", ErrInvalidChara, language)
+		}
+	}
+
 	switch settings.ConversationType {
 	case database.ConversationTypeNone:
 	case database.ConversationTypeVoicevox, database.ConversationTypeGemini:
@@ -162,7 +184,7 @@ func validateCharaSettings(settings output.CharaSettings) error {
 	return nil
 }
 
-// applyCharaSettings は管理画面で編集する項目を chara に書く。
+// applyCharaSettings は管理画面で編集する項目を chara に書く (話し方を除く)。
 func applyCharaSettings(chara *database.Chara, settings output.CharaSettings) {
 	chara.Enable = settings.Enable
 	chara.Name = settings.Name
@@ -189,6 +211,26 @@ func applyCharaSettings(chara *database.Chara, settings output.CharaSettings) {
 	chara.CallOpeningPrompt = settings.CallOpeningPrompt
 	chara.CallEndingPrompt = settings.CallEndingPrompt
 	chara.CallNoInputEndingPrompt = settings.CallNoInputEndingPrompt
+}
+
+// trimConversationStyles は話し方の前後の空白を外す。空の話し方は、その言語の話し方を消す指示なので残す。
+func trimConversationStyles(styles map[string]string) map[string]string {
+	trimmed := make(map[string]string, len(styles))
+	for language, style := range styles {
+		trimmed[language] = strings.TrimSpace(style)
+	}
+	return trimmed
+}
+
+// conversationStylesOf は、いま使える言語の話し方だけを返す (返したものをそのまま保存できるように)。
+func conversationStylesOf(c database.Chara) map[string]string {
+	styles := map[string]string{}
+	for language, style := range c.ConversationStyles {
+		if database.IsSupportedLanguage(language) {
+			styles[language] = style
+		}
+	}
+	return styles
 }
 
 func toCharaOutput(c database.Chara) output.Chara {
@@ -230,6 +272,7 @@ func toCharaOutput(c database.Chara) output.Chara {
 			VRMSettings:             c.VRMSettings,
 			ConversationType:        c.ConversationTypeOf(),
 			ConversationPrompt:      c.ConversationPrompt,
+			ConversationStyles:      conversationStylesOf(c),
 			VoicevoxStyleID:         c.VoicevoxStyleID,
 			ConversationLanguages:   c.ConversationLanguagesOf(),
 			GeminiVoice:             c.GeminiVoice,

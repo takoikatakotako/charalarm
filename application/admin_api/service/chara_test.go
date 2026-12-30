@@ -1,8 +1,10 @@
 package service
 
 import (
+	"reflect"
 	"testing"
 
+	"github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	"github.com/stretchr/testify/assert"
 	"github.com/takoikatakotako/charalarm/admin_api/service/output"
 	"github.com/takoikatakotako/charalarm/infrastructure"
@@ -154,4 +156,54 @@ func TestValidateVRMSettings(t *testing.T) {
 	assert.ErrorIs(t, validateVRMSettings(&database.VRMSettings{MouthMaxOpen: number(1.5)}), ErrInvalidChara)
 	assert.ErrorIs(t, validateVRMSettings(&database.VRMSettings{MouthCloseSpeed: number(0)}), ErrInvalidChara)
 	assert.ErrorIs(t, validateVRMSettings(&database.VRMSettings{SmileExpressions: make([]string, 11)}), ErrInvalidChara)
+}
+
+func TestConversationStyles(t *testing.T) {
+	settings := output.CharaSettings{Name: "紅葉", AppearanceType: database.AppearanceTypeIllustration, ConversationType: database.ConversationTypeNone}
+	settings.ConversationStyles = map[string]string{"ja": " 廓言葉で話す。\n", "en": "  "}
+	assert.NoError(t, validateCharaSettings(settings))
+
+	// 空の話し方は、その言語を消す指示として残す
+	assert.Equal(t, map[string]string{"ja": "廓言葉で話す。", "en": ""}, trimConversationStyles(settings.ConversationStyles))
+	assert.Empty(t, trimConversationStyles(nil))
+
+	settings.ConversationStyles = map[string]string{"de": "Sprich sanft."}
+	assert.ErrorIs(t, validateCharaSettings(settings), ErrInvalidChara)
+
+	// 対応をやめた言語の話し方が保存されていても、返したものをそのまま保存できる
+	got := toCharaOutput(database.Chara{ConversationStyles: map[string]string{"de": "Sprich sanft.", "en": "Speak gently."}})
+	assert.Equal(t, map[string]string{"en": "Speak gently."}, got.Settings.ConversationStyles)
+}
+
+// applyCharaSettings が変える項目は、すべて保存の対象に入っている (項目を足したときの書き忘れを防ぐ)
+func TestCharaSettingFieldsMatchSettings(t *testing.T) {
+	mouth := 0.5
+	settings := output.CharaSettings{
+		Enable: true, Name: "a", Description: "a", Profiles: []output.CharaProfile{{Title: "a"}}, DisplayOrder: 1, Preset: true,
+		PortraitFileName: "a", AppearanceType: "vrm", VRMFileName: "a", Live2DFileName: "a", VRMSettings: &database.VRMSettings{MouthMaxOpen: &mouth},
+		ConversationType: "gemini", ConversationPrompt: "a", ConversationStyles: map[string]string{"ja": "a"}, VoicevoxStyleID: 1,
+		ConversationLanguages: []string{"ja"}, GeminiVoice: "a", GeminiVoiceStyle: "a",
+		CallOpeningPrompt: "a", CallEndingPrompt: "a", CallNoInputEndingPrompt: "a",
+	}
+	// 設定に項目を足したら、上にも足す
+	value := reflect.ValueOf(settings)
+	for i := range value.NumField() {
+		assert.False(t, value.Field(i).IsZero(), value.Type().Field(i).Name)
+	}
+
+	before := database.Chara{VoiceProvider: "voicevox"}
+	after := before
+	applyCharaSettings(&after, settings)
+	after.UpdatedAd = "2026-12-30"
+	beforeItem, err := attributevalue.MarshalMap(before)
+	assert.NoError(t, err)
+	afterItem, err := attributevalue.MarshalMap(after)
+	assert.NoError(t, err)
+	changed := []string{}
+	for field, v := range afterItem {
+		if !reflect.DeepEqual(beforeItem[field], v) {
+			changed = append(changed, field)
+		}
+	}
+	assert.ElementsMatch(t, changed, charaSettingFields)
 }

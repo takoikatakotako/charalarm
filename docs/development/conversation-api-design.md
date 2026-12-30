@@ -251,6 +251,7 @@ sequenceDiagram
 | 項目（chara-table） | 中身 | `/chara` で端末に返すか |
 |---|---|---|
 | `conversationPrompt` | キャラの人格プロンプト。空でなければ会話に対応する | 返さない（サーバが `/chat` で付ける） |
+| `conversationStyles` | 言語ごとの話し方。会話の言語の分だけを人格プロンプトに足す | 返さない（サーバが `/chat` で付ける） |
 | `voiceProvider` | `voicevox`（端末内で合成）か `gemini`（`/tts` で合成）。空なら `voicevox` | 返す |
 | `voicevoxStyleID` | VOICEVOX のスタイル ID | 返す |
 | `geminiVoice` / `geminiVoiceStyle` | Gemini TTS の声と話し方。空ならサーバの既定 | 返さない（サーバが `/tts` で使う） |

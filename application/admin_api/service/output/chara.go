@@ -51,6 +51,8 @@ type CharaSettings struct {
 	// ConversationType は "none" (アラーム専用)、"voicevox"、"gemini"。
 	ConversationType   string
 	ConversationPrompt string
+	// ConversationStyles は言語ごとの話し方。保存では、入っている言語だけを変える (空ならその言語の話し方を消す)
+	ConversationStyles map[string]string
 	VoicevoxStyleID    int
 	// ConversationLanguages は会話できる言語 ("ja" / "en")。先頭が第一言語
 	ConversationLanguages []string

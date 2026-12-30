@@ -1,10 +1,17 @@
 package infrastructure
 
 import (
+	"context"
 	"fmt"
-	"github.com/stretchr/testify/assert"
-	"github.com/takoikatakotako/charalarm/infrastructure/database"
 	"testing"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
+	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/takoikatakotako/charalarm/infrastructure/database"
 )
 
 func TestDynamoDBRepository_GetChara(t *testing.T) {
@@ -100,4 +107,71 @@ func TestCharaTapLines(t *testing.T) {
 	lines, err = repository.ListCharaTapLines(charaID)
 	assert.NoError(t, err)
 	assert.Empty(t, lines)
+}
+
+// 読み込んだあとに別の項目が保存されても、書き換える項目以外は戻さない
+func TestUpdateCharaFieldsKeepsOtherFields(t *testing.T) {
+	repository := AWS{Profile: "local"}
+	charaID := "com.charalarm.test." + uuid.NewString()
+	mouth := 0.5
+	stale := database.Chara{CharaID: charaID, Name: "前の名前", ConversationPrompt: "人格",
+		ConversationStyles: map[string]string{"ja": "前の話し方"}, VRMSettings: &database.VRMSettings{MouthMaxOpen: &mouth}}
+	require.NoError(t, repository.UpsertChara(stale))
+	t.Cleanup(func() { deleteChara(t, repository, charaID) })
+
+	// 話し方が古いままのキャラで、名前を変え、VRM の設定を消す
+	_, err := repository.UpdateCharaFields(stale, nil, map[string]string{"ja": "新しい話し方"})
+	require.NoError(t, err)
+	stale.Name = "新しい名前"
+	stale.VRMSettings = nil
+	updated, err := repository.UpdateCharaFields(stale, []string{"name", "vrmSettings"}, nil)
+	require.NoError(t, err)
+	saved, err := repository.GetChara(charaID)
+	require.NoError(t, err)
+	assert.Equal(t, saved, updated)
+	assert.Equal(t, "新しい名前", saved.Name)
+	assert.Nil(t, saved.VRMSettings)
+	assert.Equal(t, "人格", saved.ConversationPrompt)
+	assert.Equal(t, map[string]string{"ja": "新しい話し方"}, saved.ConversationStyles)
+
+	// 渡した言語だけを変え、空なら消す
+	for _, step := range []struct{ styles, want map[string]string }{
+		{map[string]string{"en": "Speak gently."}, map[string]string{"ja": "新しい話し方", "en": "Speak gently."}},
+		{map[string]string{"ja": "もっと新しい話し方"}, map[string]string{"ja": "もっと新しい話し方", "en": "Speak gently."}},
+		{map[string]string{"ja": ""}, map[string]string{"en": "Speak gently."}},
+	} {
+		updated, err = repository.UpdateCharaFields(stale, []string{"name"}, step.styles)
+		require.NoError(t, err)
+		assert.Equal(t, step.want, updated.ConversationStyles)
+	}
+
+	// ないキャラは作らない
+	_, err = repository.UpdateCharaFields(database.Chara{CharaID: charaID + ".none", Name: "a"}, []string{"name"}, map[string]string{"ja": "a"})
+	var notFound *types.ConditionalCheckFailedException
+	assert.ErrorAs(t, err, &notFound)
+}
+
+// 話し方がまだないキャラにも、言語ごとに足したり消したりできる
+func TestUpdateCharaFieldsAddsFirstStyle(t *testing.T) {
+	repository := AWS{Profile: "local"}
+	charaID := "com.charalarm.test." + uuid.NewString()
+	require.NoError(t, repository.UpsertChara(database.Chara{CharaID: charaID}))
+	t.Cleanup(func() { deleteChara(t, repository, charaID) })
+
+	updated, err := repository.UpdateCharaFields(database.Chara{CharaID: charaID}, nil, map[string]string{"ja": ""})
+	require.NoError(t, err)
+	assert.Empty(t, updated.ConversationStyles)
+	updated, err = repository.UpdateCharaFields(database.Chara{CharaID: charaID}, nil, map[string]string{"en": "Speak gently."})
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{"en": "Speak gently."}, updated.ConversationStyles)
+}
+
+func deleteChara(t *testing.T, repository AWS, charaID string) {
+	client, err := repository.createDynamoDBClient()
+	require.NoError(t, err)
+	_, err = client.DeleteItem(context.Background(), &dynamodb.DeleteItemInput{
+		TableName: aws.String(database.CharaTableName),
+		Key:       map[string]types.AttributeValue{database.CharaTableCharaID: &types.AttributeValueMemberS{Value: charaID}},
+	})
+	require.NoError(t, err)
 }

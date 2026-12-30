@@ -4,7 +4,7 @@ import type {
   Chara,
   CharaAssets,
   CharaCreate,
-  CharaSettings,
+  CharaUpdate,
   ResourceFileListResponse,
   TapLine,
   TapLineTheme,
@@ -25,7 +25,7 @@ export async function createChara(chara: CharaCreate): Promise<Chara> {
 
 export async function updateChara(
   charaID: string,
-  settings: CharaSettings,
+  settings: CharaUpdate,
 ): Promise<Chara> {
   return apiPut<Chara>(`/chara/${encodeURIComponent(charaID)}`, settings);
 }

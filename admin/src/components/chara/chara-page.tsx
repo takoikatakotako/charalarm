@@ -81,6 +81,7 @@ const emptySettings: CharaSettings = {
   live2DFileName: "",
   conversationType: "none",
   conversationPrompt: "",
+  conversationStyles: {},
   voicevoxStyleID: 0,
   conversationLanguages: ["ja"],
   geminiVoice: "",
@@ -104,6 +105,7 @@ function toSettings(chara: Chara): CharaSettings {
     live2DFileName: chara.live2DFileName ?? "",
     conversationType: chara.conversationType,
     conversationPrompt: chara.conversationPrompt,
+    conversationStyles: chara.conversationStyles ?? {},
     voicevoxStyleID: chara.voicevoxStyleID,
     conversationLanguages: chara.conversationLanguages,
     geminiVoice: chara.geminiVoice,
@@ -112,6 +114,18 @@ function toSettings(chara: Chara): CharaSettings {
     callEndingPrompt: chara.callEndingPrompt,
     callNoInputEndingPrompt: chara.callNoInputEndingPrompt,
   };
+}
+
+/** before から変わった言語の話し方だけを返す */
+function changedStyles(
+  styles: Record<string, string>,
+  before: Record<string, string>,
+): Record<string, string> {
+  return Object.fromEntries(
+    LANGUAGES.map(({ value }) => [value, styles[value] ?? ""] as const).filter(
+      ([language, style]) => style !== (before[language] ?? ""),
+    ),
+  );
 }
 
 function errorMessage(err: unknown, fallback: string): string {
@@ -296,6 +310,9 @@ function CharaForm({
   const [settings, setSettings] = useState<CharaSettings>(
     chara ? toSettings(chara) : emptySettings,
   );
+  // フォームを開いたとき（保存したら、そのとき）の話し方。編集したかを見分けるのに使う。
+  // chara は開いたあとに読み直されて変わることがあるので、比べる相手にしない
+  const [savedStyles, setSavedStyles] = useState(settings.conversationStyles);
   const [saving, setSaving] = useState(false);
   // VRM のファイル名はアップロード済みの .vrm から選ぶ（追加する前のキャラにはファイルがない）
   const { data: files } = useSWR(
@@ -323,7 +340,20 @@ function CharaForm({
         await createChara({ charaID, ...settings });
         toast.success(`${settings.name} を追加しました`);
       } else {
-        await updateChara(chara.charaID, settings);
+        // 話し方は編集した言語だけを送る。ほかの画面で先に保存された話し方を、開いたときの内容に戻さない
+        const { conversationStyles, ...rest } = settings;
+        const changed = changedStyles(conversationStyles, savedStyles);
+        const saved = await updateChara(chara.charaID, {
+          ...rest,
+          ...(Object.keys(changed).length > 0 && { conversationStyles: changed }),
+        });
+        const latest = saved.conversationStyles ?? {};
+        setSavedStyles(latest);
+        // サーバにある話し方を出す。保存中に書き足した言語だけは、そのまま残す
+        setSettings((prev) => ({
+          ...prev,
+          conversationStyles: { ...latest, ...changedStyles(prev.conversationStyles, conversationStyles) },
+        }));
         toast.success(`${settings.name} を更新しました`);
       }
       onSaved();
@@ -538,13 +568,13 @@ function CharaForm({
         {talks && (
           <Field
             label="人格プロンプト"
-            hint="キャラの性格・口調。ここを変えるとアプリの更新なしで性格が変わる"
+            hint="どの言語でも変わらないこと（性格・好きなもの・ユーザーとの関係・してはいけないこと）。ここを変えるとアプリの更新なしで性格が変わる"
           >
             <textarea
               className={`${inputClass} min-h-32 resize-y font-mono`}
               value={settings.conversationPrompt}
               onChange={(e) => set("conversationPrompt", e.target.value)}
-              placeholder="例: あなたはずんだの妖精のずんだもんです。語尾に「なのだ」をつけて…"
+              placeholder="例: あなたはずんだの妖精のずんだもんです。明るくて…"
             />
           </Field>
         )}
@@ -589,6 +619,23 @@ function CharaForm({
           </Field>
         )}
 
+        {/* タップのセリフの下書きは、会話できる言語でなくても（会話しないキャラでも）作れるので、いつも全部の言語を出す */}
+        {languageOptions.map((option) => (
+          <Field
+            key={option.value}
+            label={`話し方：${option.label}`}
+            hint="この言語の会話と、タップのセリフの下書きで使う。口調・一人称・ユーザーの呼び方・照れ方など。省略できる"
+          >
+            <textarea
+              className={`${inputClass} min-h-24 resize-y font-mono`}
+              value={settings.conversationStyles[option.value] ?? ""}
+              onChange={(e) =>
+                set("conversationStyles", { ...settings.conversationStyles, [option.value]: e.target.value })
+              }
+            />
+          </Field>
+        ))}
+
         {settings.conversationType === "voicevox" && (
           <Field label="VOICEVOX のスタイル ID">
             <input
@@ -613,7 +660,7 @@ function CharaForm({
                 onChange={(e) => set("geminiVoice", e.target.value.trim())}
               />
             </Field>
-            <Field label="話し方の指示" hint="省略できる。例: 明るく、少し早口で">
+            <Field label="声の調子の指示" hint="省略できる。Gemini の声だけに効く。例: 明るく、少し早口で">
               <input
                 className={inputClass}
                 value={settings.geminiVoiceStyle}
