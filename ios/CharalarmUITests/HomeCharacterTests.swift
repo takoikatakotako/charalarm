@@ -162,6 +162,51 @@ extension ScreenTourTests {
         snap("tutorial-home")
     }
 
+    /// 無料の人には、ホームに「プレミアムプランについて」を出し、通話中は別の声で話していることを知らせる
+    func testPremiumBanner() throws {
+        app.launch()
+        let tutorialStart = app.buttons["tutorial-start"].firstMatch
+        let callButton = app.buttons["電話"].firstMatch
+        XCTAssertTrue(waitForAny([tutorialStart, callButton], timeout: 60), "チュートリアルもホームも出ませんでした")
+        if tutorialStart.exists {
+            tourTutorial()
+        }
+        waitForHome()
+
+        // ホームのバナー → プレミアムの画面で、声を聞きくらべる
+        let banner = require(app.buttons["premium-banner"], "ホームのバナー")
+        snap("premium-banner-home")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        sleep(1)
+        snap("premium-banner-home-line")
+        banner.tap()
+        let planTitle = app.navigationBars["プレミアムプラン"].firstMatch
+        require(planTitle, "プレミアムの画面")
+        for voice in ["everyday", "character"] {
+            let sample = require(app.buttons["voice-comparison-\(voice)"], "声の見本")
+            sample.tap()
+            expectation(for: NSPredicate(format: "value == '再生中'"), evaluatedWith: sample)
+            waitForExpectations(timeout: 5)
+            sleep(2)
+            snap("voice-comparison-\(voice)")
+        }
+        // もう一度押すと止まる
+        app.buttons["voice-comparison-character"].firstMatch.tap()
+        XCTAssertNotEqual(app.buttons["voice-comparison-character"].firstMatch.value as? String, "再生中")
+        planTitle.buttons["閉じる"].firstMatch.tap()
+        XCTAssertTrue(planTitle.waitForNonExistence(timeout: 5))
+
+        // 通話中は、別の声で話していることだけを知らせる
+        callButton.tap()
+        require(app.buttons["通話を終了"], "会話の画面", timeout: 20)
+        require(app.descendants(matching: .any)["conversation-other-voice"], "別の声の知らせ", timeout: 20)
+        XCTAssertFalse(app.buttons["premium-banner"].isHittable)
+        // キャラが出るまで
+        sleep(8)
+        snap("premium-call-other-voice")
+        app.buttons["通話を終了"].firstMatch.tap()
+    }
+
     /// ホームは、キャラが出るまでロゴか「完了」の画面で隠れている（後ろのボタンも、テストからは押せるように見える）。
     /// 手前の画面が消えるまで待つ
     func waitForHome(timeout: TimeInterval = 40) {

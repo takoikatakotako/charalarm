@@ -4277,6 +4277,204 @@
         }
       }
     },
+    "premium-banner-title" : {
+      "comment" : "「プレミアムプランについて」のバナーの見出し（ホーム）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About the Premium Plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレミアムプランについて"
+          }
+        }
+      }
+    },
+    "premium-banner-voice-message" : {
+      "comment" : "ホームのバナーのひとこと。%@ はキャラの名前。10回はサーバの CHARALARM_PREMIUM_DAILY_CALLS",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talk 10 times a day in %@’s real voice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の本当の声で、毎日10回お話し"
+          }
+        }
+      }
+    },
+    "premium-banner-message" : {
+      "comment" : "ホームのバナーのひとこと（プレミアムで声が変わらないキャラ）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talk 10 times a day, without ads"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎日10回、広告なしでお話し"
+          }
+        }
+      }
+    },
+    "conversation-other-voice" : {
+      "comment" : "通話中に右上に出す。無料の人は、キャラの声の代わりに端末で作った声で話していること",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand-in voice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いまは別の声です"
+          }
+        }
+      }
+    },
+    "conversation-other-voice-premium" : {
+      "comment" : "通話中に右上に出す。無料の人は、キャラの声の代わりに端末で作った声で話していること",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go Premium for\ntheir real voice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレミアムにすると\n本当の声に変わるよ"
+          }
+        }
+      }
+    },
+    "voice-comparison-title" : {
+      "comment" : "プレミアムの画面の、声の聞きくらべの見出し",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hear their real voices"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャラの本当の声で話せます"
+          }
+        }
+      }
+    },
+    "voice-comparison-description" : {
+      "comment" : "声の聞きくらべの説明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On calls from Home and on alarm calls, characters talk in their own voices."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホームからの電話も、アラームの電話も、キャラ自身の声になります。"
+          }
+        }
+      }
+    },
+    "voice-comparison-everyday" : {
+      "comment" : "声の聞きくらべ: 無料の声",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyday voice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "いつもの声"
+          }
+        }
+      }
+    },
+    "voice-comparison-everyday-note" : {
+      "comment" : "声の聞きくらべ: 無料の声の説明",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made on your iPhone"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone の中で作る声"
+          }
+        }
+      }
+    },
+    "voice-comparison-character" : {
+      "comment" : "声の聞きくらべ: キャラの声（見本は結衣）",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yui Inoue’s real voice"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "井上結衣の本当の声"
+          }
+        }
+      }
+    },
+    "voice-comparison-playing" : {
+      "comment" : "声の聞きくらべ: 流しているときの読み上げ",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再生中"
+          }
+        }
+      }
+    },
     "subscription-benefit1-description" : {
       "localizations" : {
         "en" : {

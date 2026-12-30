@@ -16,6 +16,8 @@ struct LocalCharaResource: Codable {
     var tapLines: [TapLine]?
     /// 会話できるキャラか（電話で録音ボイスではなく会話画面を出す）。これより前に保存したものは nil
     var supportsConversation: Bool?
+    /// プレミアムで声が変わるキャラか。これより前に保存したものは nil
+    var hasPremiumVoice: Bool?
 
     init(chara: Chara) {
         self.charaID = chara.charaID
@@ -26,6 +28,7 @@ struct LocalCharaResource: Codable {
         self.defaultAppearance = chara.appearances.first?.kind.rawValue
         self.tapLines = chara.tapLines
         self.supportsConversation = chara.conversation != nil
+        self.hasPremiumVoice = chara.hasPremiumVoice
 
         var expressions: [String: CharaLocalExpression] = [:]
         chara.expressions.forEach { touple in

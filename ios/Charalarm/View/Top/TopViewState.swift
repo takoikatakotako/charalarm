@@ -100,6 +100,10 @@ struct TopConversationChara: Identifiable {
     var showingUsageLimitPrompt = false
     /// 会話を始める前の残り。会話で使い切ったら、戻ったときに案内する
     var remainingCallsBeforeConversation: Int?
+    /// 「プレミアムプランについて」のバナーを出すか（無料の人）
+    var showsPremiumBanner = !UserDefaultsRepository().getEnablePremiumPlan()
+    /// 選んでいるキャラの声が、プレミアムで変わるか
+    var hasPremiumVoice = false
     /// 会話の前の年齢の確認を出している
     var showingAgeConfirmation = false
     private var ageConfirmationContinuation: CheckedContinuation<Bool, Never>?
@@ -144,6 +148,7 @@ struct TopConversationChara: Identifiable {
         // 設定の画面で変えたかもしれないので読み直す
         conversationLanguage = userDefaultsRepository.getConversationLanguage()
         Task { await refreshUsage() }
+        reloadPremiumBanner()
         checkUnreadNews()
         refreshWeather()
 

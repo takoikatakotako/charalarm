@@ -43,6 +43,7 @@ struct TopView: View {
                     topBar(topInset: proxy.safeAreaInsets.top)
                     Spacer(minLength: 0)
                     dialogue
+                    premiumBanner
                     mainButtons
                 }
             }
@@ -142,6 +143,7 @@ struct TopView: View {
         }
         .sheet(item: $viewState.sheet) {
             viewState.checkUnreadNews()
+            viewState.reloadPremiumBanner()
             // プレミアムに入ったかもしれないので、おしゃべりの残りを読み直す
             Task { await viewState.refreshUsage() }
         } content: { item in
@@ -285,6 +287,16 @@ struct TopView: View {
                 // キャラをタップするじゃまをしない
                 .allowsHitTesting(false)
                 .transition(.opacity)
+        }
+    }
+
+    /// 無料の人に、いつも出しておく「プレミアムプランについて」
+    @ViewBuilder private var premiumBanner: some View {
+        if viewState.showsPremiumBanner {
+            PremiumBanner(message: viewState.premiumBannerMessage, onTap: viewState.showSubscription)
+                .padding(.horizontal, 14)
+                // 電話のボタンの「あと○回」と重ならないように離す
+                .padding(.bottom, 20)
         }
     }
 
