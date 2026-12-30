@@ -53,6 +53,60 @@ func TestValidateTapLine(t *testing.T) {
 	}
 }
 
+// 管理画面は一覧を丸ごと送る。対応をやめた言語のセリフが残っていても、ほかのセリフを保存できる
+func TestPlanTapLinesKeepsUnsupportedLanguage(t *testing.T) {
+	const charaID = "com.charalarm.shiori"
+	german := database.CharaTapLine{CharaID: charaID, ID: "aaaaaaaaaaaa", Text: "Guten Morgen!", Language: "de", VoiceFileName: "tap-a.wav"}
+	japanese := database.CharaTapLine{CharaID: charaID, ID: "bbbbbbbbbbbb", Text: "おはよう。", Language: "ja", VoiceFileName: "tap-b.wav"}
+	english := database.CharaTapLine{CharaID: charaID, ID: "cccccccccccc", Text: "Good morning!", Language: "en", VoiceFileName: "tap-c.wav"}
+	current := []database.CharaTapLine{german, japanese, english}
+
+	// 管理画面からはボイスの名前が来ない
+	unchanged := german
+	unchanged.VoiceFileName = ""
+	edited := japanese
+	edited.Text = "おはようございます。"
+	saved, changed, removed, err := planTapLines(charaID, current, []database.CharaTapLine{unchanged, edited})
+	assert.NoError(t, err)
+	edited.VoiceFileName = ""
+	assert.Equal(t, []database.CharaTapLine{german, edited}, saved)
+	assert.Equal(t, []database.CharaTapLine{edited}, changed)
+	assert.Equal(t, []database.CharaTapLine{english}, removed)
+
+	// 対応をやめた言語のセリフは、書き換えることも足すこともできない
+	rewritten := german
+	rewritten.Text = "Guten Tag!"
+	added := german
+	added.ID = ""
+	for name, line := range map[string]database.CharaTapLine{"書き換え": rewritten, "追加": added} {
+		_, _, _, err = planTapLines(charaID, current, []database.CharaTapLine{line})
+		assert.ErrorIs(t, err, ErrInvalidChara, name)
+	}
+
+	// 変わっていないセリフでも、ID の重なりは通さない
+	_, _, _, err = planTapLines(charaID, current, []database.CharaTapLine{german, german})
+	assert.ErrorIs(t, err, ErrInvalidChara)
+}
+
+// 日付は 1 つずつ比べる。カンマでつないだ不正な日付を「変更なし」として通さない
+func TestPlanTapLinesChecksJoinedDates(t *testing.T) {
+	const charaID = "com.charalarm.shiori"
+	christmas := database.CharaTapLine{CharaID: charaID, ID: "aaaaaaaaaaaa", Text: "メリークリスマス！", Language: "ja", When: database.CharaTapLineWhen{Dates: []string{"12-24", "12-25"}}}
+	current := []database.CharaTapLine{christmas}
+
+	joined := christmas
+	joined.When.Dates = []string{"12-24,12-25"}
+	_, _, _, err := planTapLines(charaID, current, []database.CharaTapLine{joined})
+	assert.ErrorIs(t, err, ErrInvalidChara)
+
+	// 条件の空の配列と未設定は同じ (書き直さない)
+	same := christmas
+	same.When.Hours, same.When.Weekdays = []int{}, []int{}
+	_, changed, _, err := planTapLines(charaID, current, []database.CharaTapLine{same})
+	assert.NoError(t, err)
+	assert.Empty(t, changed)
+}
+
 func TestTapLineThemes(t *testing.T) {
 	// テーマの条件は、保存するときの入力チェックを通る
 	for _, theme := range TapLineThemes {
@@ -65,14 +119,10 @@ func TestTapLineThemes(t *testing.T) {
 
 func TestIsTapLineInLanguage(t *testing.T) {
 	assert.True(t, isTapLineInLanguage("おはようございます。", "ja"))
-	assert.True(t, isTapLineInLanguage("Guten Morgen! Hast du gut geschlafen?", "de"))
-	assert.False(t, isTapLineInLanguage("おはようございます。", "de"))
-	assert.True(t, isTapLineInLanguage("早上好，昨晚睡得好吗？", "zh-Hans"))
-	assert.False(t, isTapLineInLanguage("夜風が冷えてきましたね。", "zh-Hans"))
-	assert.True(t, isTapLineInLanguage("좋은 아침이에요.", "ko"))
-	assert.False(t, isTapLineInLanguage("おはよう。", "ko"))
-	assert.True(t, isTapLineInLanguage("¡Buenos días! ¿Dormiste bien?", "es"))
-	assert.True(t, isTapLineInLanguage("Joyeux Noël !", "fr"))
+	assert.True(t, isTapLineInLanguage("Good morning! Did you sleep well?", "en"))
+	assert.False(t, isTapLineInLanguage("おはようございます。", "en"))
+	assert.False(t, isTapLineInLanguage("Good morning、主様。", "en"))
+	assert.False(t, isTapLineInLanguage("좋은 아침이에요.", "en"))
 }
 
 // ボイスのファイル名は中身で変わる。作り直したら名前が変わり、端末が新しい声を取りに行く

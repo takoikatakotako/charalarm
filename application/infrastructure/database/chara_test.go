@@ -15,6 +15,12 @@ func TestConversationLanguages(t *testing.T) {
 	assert.Equal(t, LanguageEnglish, shiori.ConversationLanguageFor(LanguageEnglish))
 	assert.Equal(t, LanguageJapanese, shiori.ConversationLanguageFor(""))
 	assert.Equal(t, LanguageJapanese, shiori.ConversationLanguageFor("xx"))
+
+	// 前に対応していた言語が保存されていても、使える言語だけを返す
+	old := Chara{ConversationLanguages: []string{"ja", "en", "zh-Hans", "de"}}
+	assert.Equal(t, []string{LanguageJapanese, LanguageEnglish}, old.ConversationLanguagesOf())
+	assert.Equal(t, LanguageJapanese, old.ConversationLanguageFor("de"))
+	assert.Equal(t, []string{LanguageJapanese}, Chara{ConversationLanguages: []string{"de"}}.ConversationLanguagesOf())
 }
 
 func TestCharaTypeOf(t *testing.T) {

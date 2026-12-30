@@ -65,9 +65,4 @@ func isPartOfReply(text, reply string) bool {
 var backchannelPhrases = map[string]bool{
 	"うんうん。": true, "なるほど。": true, "うん。": true, "へえ。": true,
 	"Mm-hmm.": true, "I see.": true, "Oh, okay.": true,
-	"嗯嗯。": true, "原来如此。": true, "原來如此。": true, "哦。": true,
-	"응응.": true, "그렇구나.": true, "아하.": true,
-	"Ajá.": true, "Ya veo.": true, "Mm.": true,
-	"Je vois.": true, "Ah d'accord.": true,
-	"Mhm.": true, "Verstehe.": true, "Ah, okay.": true,
 }

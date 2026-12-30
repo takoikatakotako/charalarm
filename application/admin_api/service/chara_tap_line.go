@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -108,36 +109,23 @@ func tapLineLanguageInstruction(language string) string {
 	name := database.LanguageNames[language]
 	return "IMPORTANT: Write every line in natural, spoken " + name + ", not in Japanese. " +
 		"The character settings and this request are written in Japanese; keep the same personality and tone in " + name + ". " +
-		"Do not assume the user's gender: avoid gendered words about the user (for example cansado/cansada, fatigué/fatiguée, 妳). " +
-		"Address the user in one consistent way in every line (in French always use vous). " +
+		"Do not assume the user's gender. " +
 		"Use correct punctuation, including apostrophes and question marks. " +
 		"Each line should be one or two short sentences. Output only a JSON array of strings."
 }
 
 // isTapLineInLanguage はセリフがその言語で書かれていそうか (日本語で書いてしまった案を外すため)。
-// 日本語以外ではかなを含まないこと、韓国語はハングル、中国語は漢字、ヨーロッパの言語は漢字・かな・ハングルを含まないことを見る。
+// 日本語以外では、漢字・かな・ハングルを含まないことを見る。
 func isTapLineInLanguage(text string, language string) bool {
-	var kana, hangul, han bool
+	if language == database.LanguageJapanese {
+		return true
+	}
 	for _, r := range text {
-		switch {
-		case unicode.In(r, unicode.Hiragana, unicode.Katakana) && r != 'ー' && r != '・':
-			kana = true
-		case unicode.Is(unicode.Hangul, r):
-			hangul = true
-		case unicode.Is(unicode.Han, r):
-			han = true
+		if unicode.In(r, unicode.Hiragana, unicode.Katakana, unicode.Han, unicode.Hangul) {
+			return false
 		}
 	}
-	switch language {
-	case database.LanguageJapanese:
-		return true
-	case database.LanguageKorean:
-		return hangul && !kana
-	case database.LanguageChineseSimplified, database.LanguageChineseTraditional:
-		return han && !kana && !hangul
-	default:
-		return !kana && !hangul && !han
-	}
+	return true
 }
 
 // Drafts はテーマに合わせたセリフの案を LLM に作らせる。
@@ -235,54 +223,68 @@ func (s *CharaTapLine) SaveLines(charaID string, lines []database.CharaTapLine) 
 	if err != nil {
 		return nil, err
 	}
+	saved, changed, removed, err := planTapLines(charaID, current, lines)
+	if err != nil {
+		return nil, err
+	}
+	for _, line := range changed {
+		if err := s.AWS.PutCharaTapLine(line); err != nil {
+			return nil, err
+		}
+	}
+	for _, line := range removed {
+		if err := s.AWS.DeleteCharaTapLine(charaID, line.ID); err != nil {
+			return nil, err
+		}
+	}
+	return saved, nil
+}
+
+// planTapLines は、送られた一覧 (lines) を入力チェックし、保存後の一覧 (saved)・書くセリフ (changed)・消すセリフ (removed) に分ける。
+func planTapLines(charaID string, current, lines []database.CharaTapLine) (saved, changed, removed []database.CharaTapLine, err error) {
 	currentByID := make(map[string]database.CharaTapLine, len(current))
 	for _, line := range current {
 		currentByID[line.ID] = line
 	}
 
-	saved := make([]database.CharaTapLine, 0, len(lines))
+	saved = make([]database.CharaTapLine, 0, len(lines))
 	seen := map[string]bool{}
 	for _, line := range lines {
 		if line.ID == "" {
 			line.ID = newTapLineID()
 		}
-		line.CharaID = charaID
-		line.Text = strings.TrimSpace(line.Text)
-		if err := validateTapLine(line); err != nil {
-			return nil, err
-		}
 		if seen[line.ID] {
-			return nil, fmt.Errorf("%w: セリフの ID %q が重なっています", ErrInvalidChara, line.ID)
+			return nil, nil, nil, fmt.Errorf("%w: セリフの ID %q が重なっています", ErrInvalidChara, line.ID)
 		}
 		seen[line.ID] = true
+		line.CharaID = charaID
+		line.Text = strings.TrimSpace(line.Text)
 
 		// ボイスはサーバが作ったものだけ。文が変わっていればボイスを外す
 		line.VoiceFileName = ""
-		before, ok := currentByID[line.ID]
-		if ok && before.Text == line.Text {
+		before, exists := currentByID[line.ID]
+		if exists && before.Text == line.Text {
 			line.VoiceFileName = before.VoiceFileName
 		}
 		saved = append(saved, line)
-	}
 
-	// 変わったセリフと新しいセリフだけを書く
-	for _, line := range saved {
-		if before, ok := currentByID[line.ID]; ok && sameTapLine(before, line) {
+		// 変わっていないセリフは書かず、入力チェックもしない。
+		// 対応をやめた言語のセリフが残っていても、ほかのセリフを保存できるようにする
+		if exists && sameTapLine(before, line) {
 			continue
 		}
-		if err := s.AWS.PutCharaTapLine(line); err != nil {
-			return nil, err
+		if err := validateTapLine(line); err != nil {
+			return nil, nil, nil, err
 		}
+		changed = append(changed, line)
 	}
 	// 一覧から外したセリフは消す
 	for _, line := range current {
 		if !seen[line.ID] {
-			if err := s.AWS.DeleteCharaTapLine(charaID, line.ID); err != nil {
-				return nil, err
-			}
+			removed = append(removed, line)
 		}
 	}
-	return saved, nil
+	return saved, changed, removed, nil
 }
 
 // MakeVoices は指定したセリフのボイスを Gemini TTS で作り、リソース (公開の S3 + CloudFront) に置く。
@@ -350,8 +352,8 @@ func tapLineVoiceFileName(lineID string, wav []byte) string {
 // sameTapLine は書き直す必要がないか (中身が同じか)。
 func sameTapLine(a, b database.CharaTapLine) bool {
 	return a.Text == b.Text && a.VoiceFileName == b.VoiceFileName && a.Theme == b.Theme &&
-		a.LanguageOf() == b.LanguageOf() && strings.Join(a.When.Dates, ",") == strings.Join(b.When.Dates, ",") &&
-		fmt.Sprint(a.When.Hours) == fmt.Sprint(b.When.Hours) && fmt.Sprint(a.When.Weekdays) == fmt.Sprint(b.When.Weekdays)
+		a.LanguageOf() == b.LanguageOf() && slices.Equal(a.When.Dates, b.When.Dates) &&
+		slices.Equal(a.When.Hours, b.When.Hours) && slices.Equal(a.When.Weekdays, b.When.Weekdays)
 }
 
 func findTapLineTheme(key string) (TapLineTheme, bool) {

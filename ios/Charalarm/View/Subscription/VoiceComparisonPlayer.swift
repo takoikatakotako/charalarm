@@ -48,21 +48,27 @@ import UIKit
     }
 
     private func fetchLanguage() async -> ConversationLanguage {
-        var callLanguage = await yuiConversation()?.language(preferred: preferredLanguage)
-        #if DEBUG
-        // UI テスト: 結衣が日本語のほかも話せるときを試す（開発環境の結衣は日本語だけ）
-        if ProcessInfo.processInfo.arguments.contains("--ui-test-yui-speaks-all") { callLanguage = preferredLanguage }
-        #endif
+        let callLanguage = await yuiLanguages().map {
+            CharaConversation.language(preferred: preferredLanguage, from: $0)
+        }
         hasLoadedLanguage = callLanguage != nil
-        // 読めなければ、結衣の第一言語の日本語にする。録音は日本語と英語だけなので、ほかの言語では英語にする
-        let sampleLanguage: ConversationLanguage = (callLanguage ?? .japanese) == .japanese ? .japanese : .english
+        // 読めなければ、結衣の第一言語の日本語にする
+        let sampleLanguage = callLanguage ?? .japanese
         language = sampleLanguage
         return sampleLanguage
     }
 
-    private func yuiConversation() async -> CharaConversation? {
+    /// 結衣が話せる言語。読めなければ nil
+    private func yuiLanguages() async -> [ConversationLanguage]? {
+        #if DEBUG
+        // UI テスト: 開発環境の設定が変わっても同じ結果になるように、結衣が話せる言語を決める（例: --ui-test-yui-languages=ja,en）
+        let prefix = "--ui-test-yui-languages="
+        if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }) {
+            return argument.dropFirst(prefix.count).split(separator: ",").compactMap { ConversationLanguage(rawValue: String($0)) }
+        }
+        #endif
         do {
-            return try await APIRepository().fetchCharacter(charaID: "com.charalarm.yui").conversation
+            return try await APIRepository().fetchCharacter(charaID: "com.charalarm.yui").conversation?.languages
         } catch {
             CharalarmLogger.breadcrumb("声の見本: 結衣の話せる言語を読めませんでした \(error)")
             return nil

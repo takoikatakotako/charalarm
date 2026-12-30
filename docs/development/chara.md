@@ -76,9 +76,10 @@ API キーのない環境（`CHARALARM_ELEVENLABS_API_KEY` が空）では、`ge
 - モデルは環境変数 `CHARALARM_ELEVENLABS_MODEL`（既定 `eleven_v4_turbo`）。キーは SSM の SecureString（development は `/charalarm/dev/elevenlabs-api-key`）。
 - 2026-12-19 に、結衣の声を Mai さんの声の複製（Instant Voice Clone）にすると決めた。Mai さんの了承は「結衣のみ」で、条件は有料プラン・学習に使う設定をオフ・結衣の声を作るためだけ。
 - 2026-12-19 の聞き比べ: `eleven_v4_turbo` は日本語の読み間違いがなく（$0.04 / 1,000 文字）、最初の音まで約 0.3 秒（Gemini は約 3 秒）。`eleven_flash_v2_5` と `eleven_multilingual_v2` は時刻や漢字を読み間違える。似せ具合（similarity）1.0・安定度（stability）0.5 がいちばん Mai さんらしい。
+- 2026-12-30 に、しおりを Suzu（`6awt6FKyZGV0HyQEwisX`）、紅葉を Irohauta（`uYwU1hsbnP5viqq9qhob`）にすると決めた（development に反映済み。安定度 0.5・似せ具合 0.75）。どちらも Voice Library の声で、提供をやめるときは 730 日前に知らせがある。ElevenLabs の Default voices（Jessica など）は 2026-12-31 で終わるので使わない。紅葉の声は、あとで変える前提の仮の声。紅葉を本番に出すのは、権利者の了承のあと。
 - ひらがな・カタカナを含む文は `language_code=ja` を付けて送る（漢字だけの文を中国語として読まないように）。
 - ElevenLabs で作れなかったとき（クレジットの使い切り・障害など）は、`geminiVoice` の声で読み直す。ElevenLabs は 6 秒で打ち切る（Lambda の 30 秒のうちに Gemini で読み直して返すため）。ログに `tts fallback` が出る。Starter には超過分の従量課金がなく、使い切ると次の更新日まで作れない。
-- 複製した声で読むのは、サーバが作ったそのキャラの返事と、決まった相づちだけ（了承の範囲）。`/chat` が返事に署名 `voiceToken`（ユーザー・キャラ・言語・返事の全文に HMAC、30 分有効）を付け、アプリは `/tts` に読む文・返事の全文・署名を送る。署名が合い、読む文が返事の一部なら ElevenLabs、そうでなければ `geminiVoice` で読む。署名の鍵は ElevenLabs の API キーから作る（キーを替えると、出したばかりの署名は使えなくなる）。
+- 複製した声を `/tts` で読むのは、サーバが作ったそのキャラの返事と、決まった相づちだけ（了承の範囲）。ほかに、結衣のタップのセリフを、この声で前もって作っている。`/chat` が返事に署名 `voiceToken`（ユーザー・キャラ・言語・返事の全文に HMAC、30 分有効）を付け、アプリは `/tts` に読む文・返事の全文・署名を送る。署名が合い、読む文が返事の一部なら ElevenLabs、そうでなければ `geminiVoice` で読む。署名の鍵は ElevenLabs の API キーから作る（キーを替えると、出したばかりの署名は使えなくなる）。
 - 言語は署名に入れた会話の言語を `language_code` に渡す（漢字だけの「明日」なども日本語で読む）。署名のない相づちは文から判断する。
 - 古いアプリ（署名を送らない）では、結衣も Gemini の声のまま。
 - ElevenLabs は、送った文と作った音声を標準で保存する（米国）。保存しない設定（Zero Retention Mode）は一部の Enterprise だけ。利用者向けの説明は docs/other/privacy-v5 に書いた。API で生成物を消すこともできる（未対応）。

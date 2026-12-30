@@ -7,13 +7,7 @@ import Foundation
 @MainActor final class BackchannelVoices {
     static let phrases: [ConversationLanguage: [String]] = [
         .japanese: ["うんうん。", "なるほど。", "うん。", "へえ。"],
-        .english: ["Mm-hmm.", "I see.", "Oh, okay."],
-        .chineseSimplified: ["嗯嗯。", "原来如此。", "哦。"],
-        .chineseTraditional: ["嗯嗯。", "原來如此。", "哦。"],
-        .korean: ["응응.", "그렇구나.", "아하."],
-        .spanish: ["Ajá.", "Ya veo.", "Mm."],
-        .french: ["Mm-hmm.", "Je vois.", "Ah d'accord."],
-        .german: ["Mhm.", "Verstehe.", "Ah, okay."]
+        .english: ["Mm-hmm.", "I see.", "Oh, okay."]
     ]
     private static let maxAge: TimeInterval = 7 * 24 * 60 * 60
 

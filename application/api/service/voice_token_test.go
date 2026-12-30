@@ -65,7 +65,7 @@ func TestTTSOptionsOf(t *testing.T) {
 
 func TestElevenLabsLanguage(t *testing.T) {
 	assert.Equal(t, "ja", elevenLabsLanguage("ja"))
-	assert.Equal(t, "zh", elevenLabsLanguage("zh-Hant"))
+	assert.Equal(t, "en", elevenLabsLanguage("en"))
 	assert.Equal(t, "", elevenLabsLanguage(""))
 	assert.Equal(t, "", elevenLabsLanguage("xx"))
 }

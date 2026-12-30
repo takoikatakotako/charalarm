@@ -126,7 +126,7 @@ DynamoDB のテーブルと項目です。正は `application/infrastructure/dat
 - `appearanceType`: 既定の見た目。`illustration` (立ち絵)、`vrm` か `live2d`。未設定なら立ち絵。ファイルがそろっている見た目は、すべてアプリで選べる
 - `live2DFileName`: Live2D のモデルの入口 (model3.json) の、キャラのフォルダからのパス。モデルのほかのファイルは同じフォルダに置く。端末はフォルダごとキャッシュするので、モデルを直したらフォルダの名前を変える。ビューアの組み立ては `ios/live2d-viewer/README.md`
 - `conversationType`: `none` (アラームだけ) / `voicevox` (端末で合成) / `gemini` (サーバで合成)。未設定なら古い項目から導く
-- `conversationLanguages`: 話せる言語。未設定なら日本語だけ。対応している言語は `ja` `en` `zh-Hans` `zh-Hant` `ko` `es` `fr` `de`
+- `conversationLanguages`: 話せる言語。未設定なら日本語だけ。対応している言語は `ja` と `en`（2026-12-30 に 8 言語から減らした。前の言語が保存されていても使わない）
 - キャラの編集は管理画面から行う。リソース (画像・ボイス・VRM) の置き場は [キャラクター](chara.md)
 
 

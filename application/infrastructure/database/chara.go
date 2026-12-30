@@ -82,32 +82,17 @@ const (
 
 // 会話の言語 (BCP 47)
 const (
-	LanguageJapanese           = "ja"
-	LanguageEnglish            = "en"
-	LanguageChineseSimplified  = "zh-Hans"
-	LanguageChineseTraditional = "zh-Hant"
-	LanguageKorean             = "ko"
-	LanguageSpanish            = "es"
-	LanguageFrench             = "fr"
-	LanguageGerman             = "de"
+	LanguageJapanese = "ja"
+	LanguageEnglish  = "en"
 )
 
 // SupportedLanguages は会話に使える言語。
-var SupportedLanguages = []string{
-	LanguageJapanese, LanguageEnglish, LanguageChineseSimplified, LanguageChineseTraditional,
-	LanguageKorean, LanguageSpanish, LanguageFrench, LanguageGerman,
-}
+var SupportedLanguages = []string{LanguageJapanese, LanguageEnglish}
 
 // LanguageNames は LLM への指示に使う言語の名前 (英語)。
 var LanguageNames = map[string]string{
-	LanguageJapanese:           "Japanese",
-	LanguageEnglish:            "English",
-	LanguageChineseSimplified:  "Simplified Chinese (Mandarin)",
-	LanguageChineseTraditional: "Traditional Chinese (Mandarin, as used in Taiwan)",
-	LanguageKorean:             "Korean",
-	LanguageSpanish:            "Spanish",
-	LanguageFrench:             "French",
-	LanguageGerman:             "German",
+	LanguageJapanese: "Japanese",
+	LanguageEnglish:  "English",
 }
 
 // IsSupportedLanguage は会話に使える言語か。
@@ -121,11 +106,18 @@ func IsSupportedLanguage(language string) bool {
 }
 
 // ConversationLanguagesOf は会話できる言語を返す。未設定なら日本語だけ。
+// 前に対応していた言語 (中国語など) が保存されていることがあるので、いま使える言語だけにする。
 func (c Chara) ConversationLanguagesOf() []string {
-	if len(c.ConversationLanguages) == 0 {
+	languages := make([]string, 0, len(c.ConversationLanguages))
+	for _, l := range c.ConversationLanguages {
+		if IsSupportedLanguage(l) {
+			languages = append(languages, l)
+		}
+	}
+	if len(languages) == 0 {
 		return []string{LanguageJapanese}
 	}
-	return c.ConversationLanguages
+	return languages
 }
 
 // ConversationLanguageFor はユーザーが選んだ言語で話せればその言語、話せなければキャラの最初の言語を返す。

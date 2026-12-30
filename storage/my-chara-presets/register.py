@@ -52,7 +52,7 @@ def settings(character, enabled=False):
         "conversationType": "gemini",
         "conversationPrompt": "ユーザーの朝を応援する、親しみやすく思いやりのあるキャラクターです。",
         "voicevoxStyleID": 0,
-        "conversationLanguages": ["ja", "en", "zh-Hans", "zh-Hant", "ko", "es", "fr", "de"],
+        "conversationLanguages": ["ja", "en"],
         "geminiVoice": "Zephyr",
         "geminiVoiceStyle": "",
         "callOpeningPrompt": "",
