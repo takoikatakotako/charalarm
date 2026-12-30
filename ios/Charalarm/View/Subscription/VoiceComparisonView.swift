@@ -14,6 +14,12 @@ struct VoiceComparisonView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if player.usesSubstituteLanguage {
+                Text(String(localized: "voice-comparison-english-sample"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("voice-comparison-english-sample")
+            }
             row(.everyday, title: String(localized: "voice-comparison-everyday"), note: String(localized: "voice-comparison-everyday-note"))
             row(.character, title: String(localized: "voice-comparison-character"), note: String(localized: "subscription-title"))
         }
@@ -27,6 +33,7 @@ struct VoiceComparisonView: View {
 
     private func row(_ voice: VoiceComparisonPlayer.Voice, title: String, note: String) -> some View {
         let isActive = player.active == voice
+        let status = player.isPreparing ? String(localized: "voice-comparison-preparing") : String(localized: "voice-comparison-playing")
         return Button {
             player.toggle(voice)
         } label: {
@@ -61,7 +68,7 @@ struct VoiceComparisonView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(title)
-        .accessibilityValue(isActive ? String(localized: "voice-comparison-playing") : "")
+        .accessibilityValue(isActive ? status : "")
         .accessibilityIdentifier("voice-comparison-\(voice.rawValue)")
     }
 }

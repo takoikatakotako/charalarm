@@ -4457,6 +4457,42 @@
         }
       }
     },
+    "voice-comparison-english-sample" : {
+      "comment" : "声の聞きくらべ: 電話で話す言語の見本がなく、英語の見本を流すとき",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The samples are in English."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見本は英語です。"
+          }
+        }
+      }
+    },
+    "voice-comparison-preparing" : {
+      "comment" : "声の聞きくらべ: 声を用意しているときの読み上げ",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備中"
+          }
+        }
+      }
+    },
     "voice-comparison-playing" : {
       "comment" : "声の聞きくらべ: 流しているときの読み上げ",
       "extractionState" : "manual",

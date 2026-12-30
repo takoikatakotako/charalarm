@@ -186,7 +186,7 @@ extension ScreenTourTests {
             let sample = require(app.buttons["voice-comparison-\(voice)"], "声の見本")
             sample.tap()
             expectation(for: NSPredicate(format: "value == '再生中'"), evaluatedWith: sample)
-            waitForExpectations(timeout: 5)
+            waitForExpectations(timeout: 20)
             sleep(2)
             snap("voice-comparison-\(voice)")
         }
@@ -198,6 +198,12 @@ extension ScreenTourTests {
 
         // 通話中は、別の声で話していることだけを知らせる
         callButton.tap()
+        // 前のテストで年齢の確認が消えていたら、先に答える
+        let ageCheck = app.buttons["age-confirmation-check"].firstMatch
+        if ageCheck.waitForExistence(timeout: 3) {
+            ageCheck.tap()
+            app.buttons["age-confirmation-start"].firstMatch.tap()
+        }
         require(app.buttons["通話を終了"], "会話の画面", timeout: 20)
         require(app.descendants(matching: .any)["conversation-other-voice"], "別の声の知らせ", timeout: 20)
         XCTAssertFalse(app.buttons["premium-banner"].isHittable)
@@ -205,6 +211,34 @@ extension ScreenTourTests {
         sleep(8)
         snap("premium-call-other-voice")
         app.buttons["通話を終了"].firstMatch.tap()
+
+        // 電話ではないニュースの読み上げでは、知らせを出さない
+        app.terminate()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        // 今日はもう広告を見たことにして、広告の案内を挟まずに始める
+        app.launchArguments += ["--ui-test-trend-news", "-REWARDED_UNLOCKED_DAY_trendNews", formatter.string(from: Date())]
+        app.launch()
+        require(app.buttons["通話を終了"], "ニュースの読み上げ", timeout: 40)
+        XCTAssertFalse(app.descendants(matching: .any)["conversation-other-voice"].waitForExistence(timeout: 8))
+        snap("premium-news")
+    }
+
+    /// 声の見本は、アプリの表示ではなく電話で話す言語に合わせる。見本のない言語では英語であることを出す
+    func testVoiceComparisonLanguage() {
+        for (language, usesEnglishInstead) in [("ja", false), ("en", false), ("de", true)] {
+            app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP", "--ui-test-settings", "-CONVERSATION_LANGUAGE", language]
+            app.launch()
+            require(app.buttons["config-premium-plan"], "設定", timeout: 30).tap()
+            let sample = require(app.buttons["voice-comparison-everyday"], "声の見本")
+            XCTAssertEqual(app.staticTexts["voice-comparison-english-sample"].exists, usesEnglishInstead, language)
+            sample.tap()
+            expectation(for: NSPredicate(format: "value == '再生中'"), evaluatedWith: sample)
+            waitForExpectations(timeout: 20)
+            snap("voice-comparison-language-\(language)")
+            app.terminate()
+        }
     }
 
     /// ホームは、キャラが出るまでロゴか「完了」の画面で隠れている（後ろのボタンも、テストからは押せるように見える）。

@@ -19,7 +19,15 @@ import UIKit
     private var textToSpeechRepository: TextToSpeechRepository?
     /// 作った無料の声。もう一度押したときに作り直さない
     private var everydayVoice: Data?
-    private let isJapanese = Bundle.main.preferredLocalizations.first?.hasPrefix("ja") ?? false
+    /// 見本の言語。電話で話す言語に合わせる。録音は日本語と英語だけなので、ほかの言語では英語にする
+    private let language: ConversationLanguage
+    /// 電話で話す言語の見本がなく、代わりに英語を流すか
+    let usesSubstituteLanguage: Bool
+
+    init(conversationLanguage: ConversationLanguage = UserDefaultsRepository().getConversationLanguage()) {
+        language = conversationLanguage == .japanese ? .japanese : .english
+        usesSubstituteLanguage = language != conversationLanguage
+    }
 
     /// 押した声を流す。流している声をもう一度押したら止める
     func toggle(_ voice: Voice) {
@@ -66,15 +74,16 @@ import UIKit
         try AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers)
         let player = try AVAudioPlayer(data: data)
         audioPlayer = player
-        isPreparing = false
         guard player.play() else { throw ConversationError.audioPlaybackFailed }
+        // 実際に流れ始めてから「再生中」にする
+        isPreparing = false
         try await Task.sleep(for: .seconds(player.duration))
     }
 
     private func sample(_ voice: Voice) async throws -> Data {
         switch voice {
         case .character:
-            guard let data = NSDataAsset(name: "tutorial-yui-greeting-\(isJapanese ? "ja" : "en")")?.data else {
+            guard let data = NSDataAsset(name: "tutorial-yui-greeting-\(language.rawValue)")?.data else {
                 throw ConversationError.audioPlaybackFailed
             }
             return data
@@ -82,13 +91,19 @@ import UIKit
             if let everydayVoice { return everydayVoice }
             let repository = textToSpeechRepository ?? makeRepository()
             textToSpeechRepository = repository
-            let data = try await repository.synthesize(text: String(localized: "tutorial-yui-greeting"))
+            let data = try await repository.synthesize(text: greeting)
             everydayVoice = data
             return data
         }
     }
 
+    /// 録音と同じ文。アプリの表示の言語ではなく、見本の言語で読む
+    private var greeting: String {
+        let bundle = Bundle.main.path(forResource: language.rawValue, ofType: "lproj").flatMap(Bundle.init(path:)) ?? .main
+        return bundle.localizedString(forKey: "tutorial-yui-greeting", value: nil, table: nil)
+    }
+
     private func makeRepository() -> TextToSpeechRepository {
-        isJapanese ? ChibiTextToSpeechRepository() : SystemTextToSpeechRepository(language: .english)
+        language == .japanese ? ChibiTextToSpeechRepository() : SystemTextToSpeechRepository(language: language)
     }
 }

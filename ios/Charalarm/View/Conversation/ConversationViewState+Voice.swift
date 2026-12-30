@@ -74,9 +74,9 @@ extension ConversationViewState {
     }
 
     /// 「いまは別の声で話しています」を出すか。無料プランで、キャラの声の代わりに端末で作った声で話しているとき。
-    /// アラームの電話では出さない
+    /// ホームからの電話だけに出し、アラームの電話や、ニュースの読み上げ・今日の予定では出さない
     var showsOtherVoiceNote: Bool {
-        guard case .standalone = mode else { return false }
+        guard case .standalone = mode, topic.isCall else { return false }
         return textToSpeechRepository is ChibiTextToSpeechRepository || textToSpeechRepository is SystemTextToSpeechRepository
     }
 

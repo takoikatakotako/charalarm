@@ -18,6 +18,8 @@ struct TopView: View {
     @State private var loadedModel: CharaModel?
     /// 起動してからはじめてキャラを出せたか。出せるまではロゴで隠し、キャラのいないホームを見せない
     @State private var hasShownChara = false
+    /// 購入の状態は RevenueCat からあとで届くことがあるので、保存した値の変化を見張る
+    @AppStorage(UserDefaultsRepository.enablePremiumPlanKey) private var isPremium = false
     @AppStorage(TopBackground.defaultsKey) private var selectedBackground = TopBackground.washitsu.rawValue
 
     var body: some View {
@@ -143,7 +145,6 @@ struct TopView: View {
         }
         .sheet(item: $viewState.sheet) {
             viewState.checkUnreadNews()
-            viewState.reloadPremiumBanner()
             // プレミアムに入ったかもしれないので、おしゃべりの残りを読み直す
             Task { await viewState.refreshUsage() }
         } content: { item in
@@ -292,7 +293,7 @@ struct TopView: View {
 
     /// 無料の人に、いつも出しておく「プレミアムプランについて」
     @ViewBuilder private var premiumBanner: some View {
-        if viewState.showsPremiumBanner {
+        if !isPremium {
             PremiumBanner(message: viewState.premiumBannerMessage, onTap: viewState.showSubscription)
                 .padding(.horizontal, 14)
                 // 電話のボタンの「あと○回」と重ならないように離す
