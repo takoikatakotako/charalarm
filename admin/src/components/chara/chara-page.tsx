@@ -116,6 +116,10 @@ function toSettings(chara: Chara): CharaSettings {
   };
 }
 
+function sameStyles(a: Record<string, string>, b: Record<string, string>): boolean {
+  return LANGUAGES.every(({ value }) => (a[value] ?? "") === (b[value] ?? ""));
+}
+
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof ApiClientError ? err.message : fallback;
 }
@@ -298,6 +302,9 @@ function CharaForm({
   const [settings, setSettings] = useState<CharaSettings>(
     chara ? toSettings(chara) : emptySettings,
   );
+  // フォームを開いたとき（保存したら、そのとき）の話し方。編集したかを見分けるのに使う。
+  // chara は開いたあとに読み直されて変わることがあるので、比べる相手にしない
+  const [savedStyles, setSavedStyles] = useState(settings.conversationStyles);
   const [saving, setSaving] = useState(false);
   // VRM のファイル名はアップロード済みの .vrm から選ぶ（追加する前のキャラにはファイルがない）
   const { data: files } = useSWR(
@@ -325,7 +332,18 @@ function CharaForm({
         await createChara({ charaID, ...settings });
         toast.success(`${settings.name} を追加しました`);
       } else {
-        await updateChara(chara.charaID, settings);
+        // 話し方は編集したときだけ送る。ほかの画面で先に保存された話し方を、開いたときの内容に戻さない
+        const { conversationStyles, ...rest } = settings;
+        const saved = await updateChara(
+          chara.charaID,
+          sameStyles(conversationStyles, savedStyles) ? rest : settings,
+        );
+        const latest = saved.conversationStyles ?? {};
+        setSavedStyles(latest);
+        // 保存中に書き足していなければ、サーバにある話し方を出す
+        setSettings((prev) =>
+          prev.conversationStyles === conversationStyles ? { ...prev, conversationStyles: latest } : prev,
+        );
         toast.success(`${settings.name} を更新しました`);
       }
       onSaved();

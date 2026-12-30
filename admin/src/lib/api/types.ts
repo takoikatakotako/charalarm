@@ -156,6 +156,10 @@ export interface TapLineTheme {
   when: TapLineWhen;
 }
 
+/** 保存で送る設定。話し方は編集したときだけ入れる（省略すると、サーバはいまの話し方を変えない） */
+export type CharaUpdate = Omit<CharaSettings, "conversationStyles"> &
+  Partial<Pick<CharaSettings, "conversationStyles">>;
+
 export interface CharaCreate extends CharaSettings {
   charaID: string;
 }
