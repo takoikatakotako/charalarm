@@ -25,6 +25,8 @@ import UIKit
     private var language: ConversationLanguage?
     /// 結衣が話せる言語を読めたか。読めなかったら、次に押したときに読み直す
     private var hasLoadedLanguage = false
+    /// 進行中の読み込み。画面を出したときと再生を押したときが重なっても、1 つの結果を使う
+    private var languageTask: Task<ConversationLanguage, Never>?
 
     /// 選んだ会話の言語と違う言語の見本になるとき、その言語
     var substituteLanguage: ConversationLanguage? {
@@ -35,6 +37,17 @@ import UIKit
     @discardableResult
     func loadLanguage() async -> ConversationLanguage {
         if let language, hasLoadedLanguage { return language }
+        if let languageTask { return await languageTask.value }
+        let task = Task {
+            let language = await fetchLanguage()
+            languageTask = nil
+            return language
+        }
+        languageTask = task
+        return await task.value
+    }
+
+    private func fetchLanguage() async -> ConversationLanguage {
         var callLanguage = await yuiConversation()?.language(preferred: preferredLanguage)
         #if DEBUG
         // UI テスト: 結衣が日本語のほかも話せるときを試す（開発環境の結衣は日本語だけ）
